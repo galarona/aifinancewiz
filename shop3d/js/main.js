@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildWorld, FRONT_Z } from './world.js';
+import { buildWorld, FRONT_Z, BACK_PATH_Z } from './world.js';
 import { buildItem, money, amazonUrl } from './products.js';
 import { tourSteps } from './tour.js';
 import { addModels } from './assets.js';
@@ -186,7 +186,7 @@ function endPtr(e) {
   const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
   if (e.pointerId === joyId) { joyId = null; joy = { x: 0, y: 0 }; joyEl.style.display = 'none'; joyEl.firstElementChild.style.transform = ''; return; }
   if (p && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6 && performance.now() - p.t < 500 && mode === 'walk') {
-    const it = itemAt(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); if (it) openCard(it);
+    const nx = e.clientX / innerWidth * 2 - 1, ny = -(e.clientY / innerHeight) * 2 + 1, it = itemAt(nx, ny); if (it) openCard(it); else navTap(nx, ny);
   }
 }
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
@@ -220,6 +220,84 @@ function drawMap() {
   houses.forEach((h) => { const b = h.bounds; mg.fillStyle = '#f4efe6'; mg.fillRect(mx(b.x0), mz(b.z0), mx(b.x1) - mx(b.x0), mz(b.z1) - mz(b.z0)); mg.strokeStyle = '#333'; mg.strokeRect(mx(b.x0), mz(b.z0), mx(b.x1) - mx(b.x0), mz(b.z1) - mz(b.z0)); mg.fillStyle = '#ff9900'; mg.fillRect(mx(h.door.x) - 2, mz(h.door.z) - 1, 4, 3); });
   const px = mx(player.x), pz = mz(player.z); mg.fillStyle = '#007aff'; mg.beginPath(); mg.arc(px, pz, 3.5, 0, 7); mg.fill();
   mg.strokeStyle = '#007aff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(px, pz); mg.lineTo(px - Math.sin(player.yaw) * 9, pz - Math.cos(player.yaw) * 9); mg.stroke(); mg.lineWidth = 1;
+}
+
+// ---------- tap-to-walk: white circles at houses, front doors, rooms and backyards ----------
+const NAV = { x0: -70, z0: -40, cs: 0.25, nx: 560, nz: 240 }, navGrid = new Uint8Array(NAV.nx * NAV.nz);
+for (const c of colliders) {
+  const r = 0.2, i0 = Math.max(0, Math.floor((c.minX - r - NAV.x0) / NAV.cs)), i1 = Math.min(NAV.nx - 1, Math.floor((c.maxX + r - NAV.x0) / NAV.cs));
+  const j0 = Math.max(0, Math.floor((c.minZ - r - NAV.z0) / NAV.cs)), j1 = Math.min(NAV.nz - 1, Math.floor((c.maxZ + r - NAV.z0) / NAV.cs));
+  if (i0 <= i1) for (let j = j0; j <= j1; j++) navGrid.fill(1, j * NAV.nx + i0, j * NAV.nx + i1 + 1);
+}
+const navCell = (x, z) => { const i = Math.floor((x - NAV.x0) / NAV.cs), j = Math.floor((z - NAV.z0) / NAV.cs); return i < 0 || j < 0 || i >= NAV.nx || j >= NAV.nz ? -1 : j * NAV.nx + i; };
+const navXZ = (k) => [NAV.x0 + (k % NAV.nx + 0.5) * NAV.cs, NAV.z0 + (Math.floor(k / NAV.nx) + 0.5) * NAV.cs];
+const navFree = (k) => k >= 0 && !navGrid[k];
+function navNearFree(k, maxR = 8) {
+  if (k < 0 || navFree(k)) return k; const ci = k % NAV.nx, cj = Math.floor(k / NAV.nx);
+  for (let r = 1; r <= maxR; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+    if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const i = ci + di, j = cj + dj;
+    if (i >= 0 && j >= 0 && i < NAV.nx && j < NAV.nz && !navGrid[j * NAV.nx + i]) return j * NAV.nx + i;
+  }
+  return -1;
+}
+function navSight(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / (NAV.cs * 0.5)); for (let s = 1; s < n; s++) if (!navFree(navCell(ax + (bx - ax) * s / n, az + (bz - az) * s / n))) return false; return true; }
+function navPath(sx, sz, tx, tz) {
+  const s = navNearFree(navCell(sx, sz)), t = navNearFree(navCell(tx, tz)); if (s < 0 || t < 0) return null;
+  const N = NAV.nx * NAV.nz, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const ti = t % NAV.nx, tj = Math.floor(t / NAV.nx), hq = (k) => { const dx = Math.abs(k % NAV.nx - ti), dz = Math.abs(Math.floor(k / NAV.nx) - tj); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+  const heap = [], push = (f, k) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  g[s] = 0; push(hq(s), s);
+  while (heap.length) {
+    const [, k] = pop(); if (done[k]) continue; done[k] = 1; if (k === t) break;
+    const i = k % NAV.nx, j = Math.floor(k / NAV.nx);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= NAV.nx || nj >= NAV.nz) continue;
+      const nk = nj * NAV.nx + ni; if (navGrid[nk] || done[nk]) continue;
+      if (di && dj && (navGrid[j * NAV.nx + ni] || navGrid[nj * NAV.nx + i])) continue; // no cutting corners
+      const ng = g[k] + (di && dj ? 1.414 : 1); if (ng < g[nk]) { g[nk] = ng; from[nk] = k; push(ng + hq(nk), nk); }
+    }
+  }
+  if (!done[t]) return null;
+  const cells = []; for (let k = t; k !== -1; k = from[k]) cells.push(navXZ(k)); cells.reverse();
+  if (navFree(navCell(tx, tz))) cells[cells.length - 1] = [tx, tz];
+  const out = []; let a = [sx, sz];
+  for (let i = 0; i < cells.length;) { let j = i; while (j + 1 < cells.length && navSight(a[0], a[1], cells[j + 1][0], cells[j + 1][1])) j++; a = cells[j]; out.push(a); i = j + 1; }
+  return out;
+}
+const navPts = [], navHits = [], navGroup = new THREE.Group(); scene.add(navGroup);
+const navRingGeo = new THREE.RingGeometry(0.17, 0.25, 32).rotateX(-Math.PI / 2), navDotGeo = new THREE.CircleGeometry(0.07, 20).rotateX(-Math.PI / 2), navHitGeo = new THREE.CircleGeometry(0.7, 12).rotateX(-Math.PI / 2);
+const navMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }), navHitMat = new THREE.MeshBasicMaterial({ visible: false });
+function addNavPoint(x, z) {
+  const k = navNearFree(navCell(x, z), 6); if (k < 0) return; if (!navFree(navCell(x, z))) [x, z] = navXZ(k);
+  const m = new THREE.Group(); m.position.set(x, 0.04, z); navGroup.add(m);
+  const ring = new THREE.Mesh(navRingGeo, navMat), dot = new THREE.Mesh(navDotGeo, navMat), hit = new THREE.Mesh(navHitGeo, navHitMat);
+  ring.renderOrder = dot.renderOrder = 3; m.add(ring, dot, hit); const p = { x, z, m, ring }; hit.userData.nav = p; navHits.push(hit); navPts.push(p);
+}
+for (const h of houses) {
+  addNavPoint(h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), 1);   // the house, from the sidewalk
+  addNavPoint(h.door.x, FRONT_Z + 1.2);                                    // front door
+  for (const r of h.rooms) addNavPoint((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
+  if (h.data.backDoor != null) addNavPoint(h.data.cx + h.data.backDoor, h.bounds.z0 - 1.2);
+  addNavPoint(h.data.cx, BACK_PATH_Z);                                     // backyard
+}
+let nav = null; const navRay = new THREE.Raycaster(); navRay.far = 45;
+function navTap(nx, ny) {
+  if (tour && !tour.done) return;
+  navRay.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const hit = navRay.intersectObjects([...navHits.filter((h) => h.parent.visible), ...blockers], false)[0], p = hit?.object.userData.nav;
+  if (!p) return; const path = navPath(player.x, player.z, p.x, p.z); nav = path && path.length ? { path, i: 0 } : null;
+}
+function navStep(dt) {
+  const [tx, tz] = nav.path[nav.i], dx = tx - player.x, dz = tz - player.z, dist = Math.hypot(dx, dz), sp = 3.2 * SPEEDS[speedIdx] * dt;
+  if (dist > 0.05) player.yaw = turnToward(player.yaw, Math.atan2(-dx, -dz), 3.5 * dt);
+  if (dist <= sp) { player.x = tx; player.z = tz; if (++nav.i >= nav.path.length) nav = null; } else { player.x += dx / dist * sp; player.z += dz / dist * sp; }
+  bob += dt * 9;
+}
+function updateNavPoints(t) {
+  navGroup.visible = mode === 'walk' && !(tour && !tour.done); if (!navGroup.visible) return;
+  const s = 1 + Math.sin(t * 3) * 0.08;
+  for (const p of navPts) { const d = Math.hypot(p.x - player.x, p.z - player.z); p.m.visible = d > 1.2 && d < 40; p.ring.scale.set(s, 1, s); }
 }
 
 // ---------- tour (scripted walk-through) ----------
@@ -294,8 +372,10 @@ function update(dt) {
       const stuck = collide(player.x, player.z); // e.g. left mid-tour inside furniture: let the player walk out
       if (stuck || !collide(player.x + dx / n, player.z)) player.x += dx / n; if (stuck || !collide(player.x, player.z + dz / n)) player.z += dz / n;
     }
+    if (l > 0.05 || keys.ArrowLeft || keys.ArrowRight) nav = null; else if (nav) navStep(dt);
     if (l > 0.05) bob += dt * 9;
   }
+  updateNavPoints(performance.now() / 1000);
   // doors
   for (const h of houses) { const d = Math.hypot(h.door.x - player.x, h.door.z - player.z), target = d < 3.2 ? 1 : 0; h.open += (target - h.open) * Math.min(1, dt * 3); h.pivots.forEach(({ p, dir }) => { p.rotation.y = dir * h.open * 1.75; }); }
   // lights follow the nearest house

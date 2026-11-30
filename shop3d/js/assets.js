@@ -27,6 +27,9 @@ function retarget(target, source) {
   const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion());
   const restPose = (root, g) => { pose(root === sRoot ? sm : mm, clip(g, 'TPose'), 0); root.updateMatrixWorld(true); };
   restPose(sRoot, source); restPose(mRoot, target);
+  // The rigs face opposite ways in their T-poses; replaying the soldier's world-space motion unrotated bends Michelle's knees backward.
+  const facing = (root) => { const f = root.getObjectByName('mixamorigLeftFoot'), t = root.getObjectByName('mixamorigLeftToeBase'); if (!f || !t) return 0; const d = t.getWorldPosition(new THREE.Vector3()).sub(f.getWorldPosition(new THREE.Vector3())); return Math.atan2(d.x, d.z); };
+  const yawFix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), facing(mRoot) - facing(sRoot)), yawInv = yawFix.clone().invert();
   const sT = new Map(), mT = new Map(), sB = new Map(bones.map((b) => [b.name, sRoot.getObjectByName(b.name)]));
   // Michelle's T-pose arms sit higher than the soldier's: lower each arm chain about the axis that swings it toward the ground.
   const armDeg = 165, corr = {};
@@ -45,7 +48,7 @@ function retarget(target, source) {
     const t = Math.min(src.duration - 1e-4, i / fps); times[i] = t; pose(sm, src, t); sRoot.updateMatrixWorld(true);
     const mW = new Map();
     for (const b of bones) {
-      const w = wq(sB.get(b.name)).multiply(sT.get(b.name)).multiply(mT.get(b.name)); mW.set(b.name, w);
+      const w = yawFix.clone().multiply(wq(sB.get(b.name)).multiply(sT.get(b.name))).multiply(yawInv).multiply(mT.get(b.name)); mW.set(b.name, w);
       const pw = mW.get(b.parent?.name) || wq(b.parent);
       pw.clone().invert().multiply(w).toArray(vals.get(b.name), i * 4);
     }
