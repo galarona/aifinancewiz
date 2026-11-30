@@ -1,0 +1,369 @@
+import * as THREE from 'three';
+import { buildWorld, FRONT_Z } from './world.js';
+import { buildItem, money, amazonUrl } from './products.js';
+import { tourSteps } from './tour.js';
+import { addModels } from './assets.js';
+
+const params = new URLSearchParams(location.search);
+const CAPTURE = params.has('capture');
+
+// ---------- renderer / scene ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: CAPTURE });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x8d7f9a, 55, 170);
+const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 400); camera.rotation.order = 'YXZ';
+
+const hemi = new THREE.HemisphereLight(0xfff6e8, 0x6b5a48, 1.5); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+const roomLights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffe8c8, 12, 13, 1.6); scene.add(l); return l; });
+
+try { const f = new FontFace('Great Vibes', 'url(vendor/fonts/GreatVibes-Regular.ttf)'); await f.load(); document.fonts.add(f); } catch (e) { console.warn('sign font', e); }
+const world = buildWorld(scene);
+let tickModels = () => {};
+const modelsReady = addModels(scene, world).then((t) => { tickModels = t; });
+if (CAPTURE) await modelsReady;
+const pmrem = new THREE.PMREMGenerator(renderer), envCache = new Map();
+const { colliders, shoppables, blockers, houses } = world;
+
+// ---------- time of day ----------
+const skyTex = (stops) => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256); stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+// Sunset sky panorama (equirectangular): indigo zenith -> violet -> magenta -> coral -> gold horizon, sun glow + lit clouds.
+function sunsetTex() {
+  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, H / 2);
+  [[0, '#0f1640'], [0.35, '#2c2a6e'], [0.58, '#6a3a8c'], [0.74, '#b2467f'], [0.85, '#e8616a'], [0.93, '#fb8f4f'], [1, '#ffc35c']].forEach(([o, col]) => gr.addColorStop(o, col));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H / 2); g.fillStyle = '#3b2a3e'; g.fillRect(0, H / 2, W, H / 2);
+  const su = 0.893 * W, sv = H / 2 - 30;
+  for (const dx of [-W, 0, W]) { const rg = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 700); rg.addColorStop(0, 'rgba(255,236,170,.95)'); rg.addColorStop(0.08, 'rgba(255,190,90,.75)'); rg.addColorStop(0.35, 'rgba(255,120,70,.35)'); rg.addColorStop(1, 'rgba(255,90,90,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H / 2); }
+  g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(su, sv, 26, 0, 7); g.fill();
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.filter = 'blur(5px)';
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * W, y = H / 2 - 40 - Math.pow(rnd(), 1.6) * 300, w = 120 + rnd() * 420, h = 8 + rnd() * 22;
+    const d = Math.min(Math.abs(x - su), W - Math.abs(x - su)) / (W / 2), warm = 1 - d;
+    const top = `rgba(${Math.round(120 + 100 * warm)},${Math.round(60 + 50 * warm)},${Math.round(130 - 40 * warm)},.55)`;
+    const bot = `rgba(255,${Math.round(120 + 90 * warm)},${Math.round(110 - 30 * warm)},.8)`;
+    const cg = g.createLinearGradient(0, y - h, 0, y + h); cg.addColorStop(0, top); cg.addColorStop(1, bot); g.fillStyle = cg;
+    for (const dx of [-W, 0, W]) { g.beginPath(); g.ellipse(x + dx, y, w / 2, h, 0, 0, 7); g.fill(); }
+  }
+  g.filter = 'none';
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping; return t;
+}
+const PRESETS = {
+  dusk: { sky: sunsetTex(), fog: 0xa8708a, hemi: [0xa9bde6, 0x3a2e28, 0.95], sun: [0xffc394, 1.6], sunOff: [-30, 13, 24], exposure: 1.1, glows: true, glass: [0xffb25a, 0.65, 0.8], lamp: 1.8, room: 14 },
+  day: { sky: skyTex([[0, '#3f7fcf'], [0.6, '#9ccbf2'], [1, '#e3f0fa']]), fog: 0xcfe3f2, hemi: [0xfff6e8, 0x6b5a48, 1.5], sun: [0xfff1dd, 2.4], sunOff: [14, 30, 10], exposure: 1.05, glows: false, glass: [0x9cc7ee, 0.12, 0.55], lamp: 0.25, room: 10 },
+};
+let sky = 'dusk';
+function applySky(name) {
+  sky = name; const p = PRESETS[name];
+  if (!envCache.has(p)) envCache.set(p, pmrem.fromEquirectangular(p.sky).texture);
+  for (const m of world.carMats) { m.envMap = envCache.get(p); m.envMapIntensity = 1.3 * (m.userData.envScale ?? 1); m.needsUpdate = true; }
+  scene.background = p.sky; scene.fog.color.setHex(p.fog); hemi.color.setHex(p.hemi[0]); hemi.groundColor.setHex(p.hemi[1]); hemi.intensity = p.hemi[2];
+  sun.color.setHex(p.sun[0]); sun.intensity = p.sun[1]; renderer.toneMappingExposure = p.exposure; world.glows.visible = p.glows;
+  world.litGlass.emissive.setHex(p.glass[0]); world.litGlass.emissiveIntensity = p.glass[1]; world.litGlass.opacity = p.glass[2]; world.lampGlass.emissiveIntensity = p.lamp;
+  roomLights.forEach((l) => { l.intensity = p.room; }); $('bSky').textContent = name === 'dusk' ? 'Day' : 'Dusk';
+}
+const shopMeshes = []; shoppables.forEach((g) => g.traverse((o) => o.isMesh && shopMeshes.push(o)));
+const rayTargets = [...shopMeshes, ...blockers];
+
+// ---------- state ----------
+const player = { x: -56, z: 1, yaw: -Math.PI / 2, pitch: -0.05 };
+let mode = 'walk';                 // walk | aerial
+const aerial = { angle: 0.3, dist: 50, t: 0 };
+const keys = {};
+const BUDGET = { monthly: 500, spentMonth: 310, cats: { Electronics: { limit: 150, spent: 60 }, 'Pet Supplies': { limit: 80, spent: 20 } } };
+const cart = [];
+
+// ---------- HUD ----------
+const $ = (id) => document.getElementById(id);
+const fmtBar = (spent, limit) => `<div class="bar ${spent > limit ? 'over' : ''}"><i style="width:${Math.min(100, spent / limit * 100)}%"></i></div>`;
+function renderCart() {
+  const total = cart.reduce((s, p) => s + p.cents, 0), month = BUDGET.spentMonth * 100 + total;
+  $('cart').innerHTML = `<div class="row1"><b>Cart</b><span>${cart.length} item${cart.length === 1 ? '' : 's'} · <b>${money(total)}</b></span></div>
+    <div class="muted">This month ${money(month)} / $${BUDGET.monthly}</div>${fmtBar(month / 100, BUDGET.monthly)}
+    ${month / 100 > BUDGET.monthly ? '<div class="warn">Over monthly budget</div>' : ''}
+    ${cart.length ? `<ul class="lines">${cart.slice(-4).reverse().map((p) => `<li>${p.title}<span>${money(p.cents)}</span></li>`).join('')}</ul>` : ''}`;
+}
+renderCart(); applySky(params.get('sky') === 'day' ? 'day' : 'dusk');
+modelsReady.then(() => applySky(sky));
+let toastT = 0; function toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; toastT = 2.2; }
+
+// product card with a live 3D preview of the item
+// Recordings run on a software GPU that breaks the main view once a second WebGL context starts drawing (scene goes
+// black or blank after the first card opens), so capture mode draws the preview with the main renderer and copies it.
+const previewRenderer = CAPTURE ? null : new THREE.WebGLRenderer({ canvas: $('preview'), antialias: true, alpha: true });
+if (previewRenderer) { previewRenderer.setPixelRatio(Math.min(devicePixelRatio, 2)); previewRenderer.setSize(272, 150, false); previewRenderer.toneMapping = THREE.ACESFilmicToneMapping; }
+const pRT = CAPTURE ? new THREE.WebGLRenderTarget(272, 150, { samples: 4 }) : null, pPx = CAPTURE ? new Uint8Array(272 * 150 * 4) : null;
+const p2d = CAPTURE ? $('preview').getContext('2d') : null, pImg = CAPTURE ? p2d.createImageData(272, 150) : null;
+if (pRT) pRT.texture.colorSpace = THREE.SRGBColorSpace;
+function renderPreview() {
+  if (previewRenderer) { previewRenderer.render(pScene, pCam); return; }
+  const a = renderer.getClearAlpha(); renderer.setClearAlpha(0); renderer.setRenderTarget(pRT); renderer.render(pScene, pCam);
+  renderer.readRenderTargetPixels(pRT, 0, 0, 272, 150, pPx); renderer.setRenderTarget(null); renderer.setClearAlpha(a);
+  for (let y = 0; y < 150; y++) pImg.data.set(pPx.subarray((149 - y) * 1088, (150 - y) * 1088), y * 1088); // GL rows are bottom-up
+  p2d.putImageData(pImg, 0, 0);
+}
+const pScene = new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.2)); const pl = new THREE.DirectionalLight(0xffffff, 2); pl.position.set(1, 2, 2); pScene.add(pl);
+const pCam = new THREE.PerspectiveCamera(35, 272 / 150, 0.01, 50); let pItem = null; let openItem = null;
+function openCard(item) {
+  const p = item.userData.product; openItem = item;
+  if (pItem) pScene.remove(pItem);
+  pItem = buildItem(item.userData.key); const b = new THREE.Box3().setFromObject(pItem), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  pItem.position.sub(c); const holder = new THREE.Group(); holder.add(pItem); pScene.add(holder); pItem = holder;
+  const r = Math.max(size.x, size.y, size.z); pCam.position.set(0, r * 0.45, r * 2.1); pCam.lookAt(0, 0, 0);
+  const total = cart.reduce((s, q) => s + q.cents, 0), after = BUDGET.spentMonth * 100 + total + p.cents;
+  const cb = BUDGET.cats[p.cat], catAfter = cb ? cb.spent * 100 + cart.filter((q) => q.cat === p.cat).reduce((s, q) => s + q.cents, 0) + p.cents : 0;
+  const house = houses.find((h) => h.data.id === item.userData.house);
+  $('info').innerHTML = `<div class="muted">${house ? house.data.name + ' · ' : ''}${p.cat}</div><h3>${p.title}</h3>
+    <div class="muted">${p.brand} · ★ ${p.stars} (${p.reviews.toLocaleString()})</div><div class="price">${money(p.cents)}</div>
+    <ul>${p.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>
+    <div class="muted">Month after purchase: ${money(after)} / $${BUDGET.monthly}</div>${fmtBar(after / 100, BUDGET.monthly)}
+    ${cb ? `<div class="muted">${p.cat}: ${money(catAfter)} / $${cb.limit}</div>${fmtBar(catAfter / 100, cb.limit)}` : ''}`;
+  $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon ? 'block' : 'none';
+}
+function closeCard() { $('panel').style.display = 'none'; openItem = null; }
+function addToCart() { if (!openItem) return; const p = openItem.userData.product; cart.push(p); renderCart(); toast('Added to cart: ' + p.title); closeCard(); }
+$('add').onclick = addToCart; $('close').onclick = closeCard;
+$('amz').onclick = () => { if (openItem) window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
+
+// hover tag (one shared sprite)
+const tagCanvas = document.createElement('canvas'); tagCanvas.width = 512; tagCanvas.height = 150;
+const tagTex = new THREE.CanvasTexture(tagCanvas); tagTex.colorSpace = THREE.SRGBColorSpace;
+const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex, transparent: true, depthTest: false })); tag.scale.set(0.62, 0.18, 1); tag.renderOrder = 99; tag.visible = false; scene.add(tag);
+function drawTag(p) {
+  const g = tagCanvas.getContext('2d'); g.clearRect(0, 0, 512, 150);
+  g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.roundRect(4, 4, 504, 142, 26); g.fill(); g.fillStyle = '#ff9900'; g.beginPath(); g.roundRect(4, 116, 504, 30, [0, 0, 26, 26]); g.fill();
+  g.fillStyle = '#111'; g.font = '600 32px -apple-system,system-ui,sans-serif'; let t = p.title; while (g.measureText(t).width > 470) t = t.slice(0, -2); if (t !== p.title) t += '…';
+  g.fillText(t, 22, 50); g.font = '800 42px -apple-system,system-ui,sans-serif'; g.fillText(money(p.cents), 22, 100);
+  g.font = '600 24px -apple-system,system-ui,sans-serif'; g.fillStyle = '#555'; g.fillText('★ ' + p.stars + '   tap to view', 250, 100); tagTex.needsUpdate = true;
+}
+let hovered = null;
+function setGlow(item, on) {
+  if (!item) return;
+  item.traverse((o) => { if (o.isMesh && o.userData.e0) { o.material.emissive.setHex(on ? 0xff9900 : o.userData.e0.c); o.material.emissiveIntensity = on ? 0.45 : o.userData.e0.i; } });
+}
+function setHovered(item) {
+  if (item === hovered) return; setGlow(hovered, false); hovered = item; setGlow(item, true);
+  if (item) { drawTag(item.userData.product); const b = new THREE.Box3().setFromObject(item); tag.position.set((b.min.x + b.max.x) / 2, b.max.y + 0.16, (b.min.z + b.max.z) / 2); }
+  tag.visible = !!item;
+}
+
+// ---------- picking ----------
+const ray = new THREE.Raycaster(); ray.far = 6;
+function itemAt(ndcX, ndcY) {
+  ray.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+  const hit = ray.intersectObjects(rayTargets, false)[0];
+  return hit && hit.object.userData.root ? hit.object.userData.root : null;
+}
+
+// ---------- input ----------
+addEventListener('keydown', (e) => { keys[e.code] = true; if (tour && tour.done) stopTour(); if (e.code === 'Escape') closeCard(); });
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+const ptrs = new Map(); let joyId = null, joyStart = null, joy = { x: 0, y: 0 }; const joyEl = $('joy');
+canvas.addEventListener('pointerdown', (e) => {
+  stopTour(); canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
+  if (e.pointerType === 'touch' && e.clientX < innerWidth / 2 && joyId === null && mode === 'walk') {
+    joyId = e.pointerId; joyStart = { x: e.clientX, y: e.clientY }; joyEl.style.display = 'block'; joyEl.style.left = e.clientX - 55 + 'px'; joyEl.style.top = e.clientY - 55 + 'px';
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) { if (e.pointerType === 'mouse' && mode === 'walk') { const it = itemAt(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); mouseHover = it; } return; }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (e.pointerId === joyId) { let vx = e.clientX - joyStart.x, vy = e.clientY - joyStart.y; const l = Math.hypot(vx, vy), m = 45; if (l > m) { vx *= m / l; vy *= m / l; } joy = { x: vx / m, y: vy / m }; joyEl.firstElementChild.style.transform = `translate(${vx}px,${vy}px)`; return; }
+  if (!p.drag) { if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6) return; p.drag = true; }
+  if (mode === 'walk') { player.yaw -= dx * 0.004; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * 0.004)); }
+  else { aerial.angle -= dx * 0.005; aerial.dist = Math.max(20, Math.min(90, aerial.dist + dy * 0.1)); }
+});
+let mouseHover = null;
+function endPtr(e) {
+  const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
+  if (e.pointerId === joyId) { joyId = null; joy = { x: 0, y: 0 }; joyEl.style.display = 'none'; joyEl.firstElementChild.style.transform = ''; return; }
+  if (p && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6 && performance.now() - p.t < 500 && mode === 'walk') {
+    const it = itemAt(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); if (it) openCard(it);
+  }
+}
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('wheel', (e) => { if (mode === 'aerial') aerial.dist = Math.max(20, Math.min(90, aerial.dist + e.deltaY * 0.03)); });
+
+function setMode(m) {
+  mode = m; $('bWalk').classList.toggle('on', m === 'walk'); $('bAerial').classList.toggle('on', m === 'aerial');
+  houses.forEach((h) => { h.roofGroup.visible = m === 'walk'; h.ceiling.visible = m === 'walk'; });
+  $('cross').style.display = m === 'walk' ? 'block' : 'none'; if (m !== 'walk') setHovered(null);
+}
+$('bWalk').onclick = () => { stopTour(); setMode('walk'); }; $('bAerial').onclick = () => { stopTour(); setMode('aerial'); };
+$('bTour').onclick = () => startTour();
+$('bSky').onclick = () => applySky(sky === 'dusk' ? 'day' : 'dusk');
+// walking speed
+const SPEEDS = [0.5, 0.75, 1, 1.5, 2, 3]; let speedIdx = 2;
+const setSpeed = (i) => { speedIdx = Math.max(0, Math.min(SPEEDS.length - 1, i)); $('spVal').textContent = SPEEDS[speedIdx] + '×'; };
+$('spUp').onclick = () => setSpeed(speedIdx + 1); $('spDn').onclick = () => setSpeed(speedIdx - 1); setSpeed(speedIdx);
+addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === '+' || e.key === '=') setSpeed(speedIdx + 1); else if (e.key === '-' || e.key === '_') setSpeed(speedIdx - 1); });
+
+// house picker
+let pickedHouse = null;
+$('housesList').innerHTML = houses.map((h, i) => `<button data-i="${i}"><b>${h.data.name}</b><span>${h.data.blurb} · ${new Set(shoppables.filter((s) => s.userData.house === h.data.id).map((s) => s.userData.key)).size} items</span></button>`).join('');
+$('housesList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const h = houses[+b.dataset.i]; pickedHouse = h; stopTour(); setMode('walk'); Object.assign(player, { x: h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), z: 3, yaw: 0, pitch: -0.05 }); $('houses').classList.remove('open'); };
+$('bHouses').onclick = () => $('houses').classList.toggle('open');
+
+// ---------- minimap ----------
+const map = $('map'), mg = map.getContext('2d'), MX0 = -60, MX1 = 60, MZ0 = -28, MZ1 = 28;
+const mx = (x) => (x - MX0) / (MX1 - MX0) * 200, mz = (z) => (z - MZ0) / (MZ1 - MZ0) * 84;
+function drawMap() {
+  mg.fillStyle = '#9cc47f'; mg.fillRect(0, 0, 200, 84); mg.fillStyle = '#5a5c60'; mg.fillRect(0, mz(2), 200, mz(16) - mz(2)); mg.fillStyle = '#7fae62'; mg.fillRect(0, mz(7.5), 200, mz(10.5) - mz(7.5));
+  houses.forEach((h) => { const b = h.bounds; mg.fillStyle = '#f4efe6'; mg.fillRect(mx(b.x0), mz(b.z0), mx(b.x1) - mx(b.x0), mz(b.z1) - mz(b.z0)); mg.strokeStyle = '#333'; mg.strokeRect(mx(b.x0), mz(b.z0), mx(b.x1) - mx(b.x0), mz(b.z1) - mz(b.z0)); mg.fillStyle = '#ff9900'; mg.fillRect(mx(h.door.x) - 2, mz(h.door.z) - 1, 4, 3); });
+  const px = mx(player.x), pz = mz(player.z); mg.fillStyle = '#007aff'; mg.beginPath(); mg.arc(px, pz, 3.5, 0, 7); mg.fill();
+  mg.strokeStyle = '#007aff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(px, pz); mg.lineTo(px - Math.sin(player.yaw) * 9, pz - Math.cos(player.yaw) * 9); mg.stroke(); mg.lineWidth = 1;
+}
+
+// ---------- tour (scripted walk-through) ----------
+let tour = null;
+function startTour() {
+  stopTour(); closeCard(); setMode('walk');
+  const savedCart = cart.splice(0); renderCart();
+  const s = tourSteps[0]; Object.assign(player, { x: s.x, z: s.z, yaw: s.yaw, pitch: -0.05 });
+  tour = { i: 1, t: 0, done: false, savedCart }; $('caption').style.display = 'block';
+}
+// The tour shops with its own cart; the shopper's cart comes back when it ends.
+function stopTour() {
+  if (!tour) return;
+  closeCard(); cart.splice(0, cart.length, ...tour.savedCart); renderCart(); setHovered(null);
+  tour = null; $('caption').style.display = 'none';
+}
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const turnToward = (cur, target, maxStep) => cur + Math.max(-maxStep, Math.min(maxStep, wrap(target - cur)));
+const findItem = (house, key) => shoppables.find((s) => s.userData.house === house && s.userData.key === key);
+const itemCenter = (item) => item.userData.c || (item.userData.c = new THREE.Box3().setFromObject(item).getCenter(new THREE.Vector3()));
+const itemPitch = (item) => { const c = itemCenter(item); return Math.atan2(c.y - 1.62, Math.hypot(c.x - player.x, c.z - player.z)); };
+function tourStep(dt) {
+  if (!tour || tour.done) return;
+  const s = tourSteps[tour.i]; if (!s) { tour.done = true; return; }
+  if (s.caption !== undefined) $('caption').textContent = s.caption;
+  tour.t += dt;
+  const next = () => { tour.i++; tour.t = 0; };
+  if (s.go) {
+    const [tx, tz] = s.go, dx = tx - player.x, dz = tz - player.z, dist = Math.hypot(dx, dz), sp = (s.speed || 1.7) * dt;
+    const heading = Math.atan2(-dx, -dz);
+    if (dist > 0.05) player.yaw = turnToward(player.yaw, s.look !== undefined ? s.look : heading, 2.4 * dt);
+    if (dist <= sp) { player.x = tx; player.z = tz; next(); } else { player.x += dx / dist * sp; player.z += dz / dist * sp; }
+    player.pitch += ((s.pitch ?? -0.05) - player.pitch) * Math.min(1, dt * 3);
+  } else if (s.turn !== undefined) {
+    const nx = tourSteps[tour.i + 1], aim = s.pitch === undefined && nx && nx.buy ? itemPitch(findItem(nx.house, nx.buy)) : (s.pitch ?? -0.05);
+    player.yaw = turnToward(player.yaw, s.turn, (s.rate || 1.2) * dt); player.pitch += (aim - player.pitch) * Math.min(1, dt * 2.5);
+    if (Math.abs(wrap(s.turn - player.yaw)) < 0.01 && tour.t > (s.hold || 0)) next();
+  } else if (s.wait) { if (tour.t >= s.wait) next(); }
+  else if (s.buy) {
+    const item = findItem(s.house, s.buy), wp = itemCenter(item), dx = wp.x - player.x, dz = wp.z - player.z;
+    player.yaw = turnToward(player.yaw, Math.atan2(-dx, -dz), 2 * dt);
+    player.pitch += (itemPitch(item) - player.pitch) * Math.min(1, dt * 2.5);
+    if (tour.t > 0.9 && !tour.hoverShown) { setHovered(item); tour.hoverShown = true; }
+    if (tour.t > 1.8 && !openItem) openCard(item);
+    if (tour.t > 4.0 && !tour.pressed) { $('add').classList.add('pressed'); tour.pressed = true; }
+    if (tour.t > 4.4) { addToCart(); setHovered(null); tour.hoverShown = tour.pressed = false; next(); }
+  } else if (s.aerial) {
+    if (mode !== 'aerial') { setMode('aerial'); aerial.t = 0; aerial.from = camera.position.clone(); aerial.fromQ = camera.quaternion.clone(); }
+    if (tour.t >= s.aerial) next();
+  } else next();
+}
+
+// ---------- main loop ----------
+function collide(x, z) { const r = 0.28; for (const c of colliders) if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return true; return false; }
+function currentPlace() {
+  for (const h of houses) { const b = h.bounds; if (player.x > b.x0 && player.x < b.x1 && player.z > b.z0 && player.z < b.z1) { const r = h.rooms.find((r) => player.x >= r.x0 && player.x < r.x1 && player.z >= r.z0 && player.z < r.z1); return { house: h, room: r }; } }
+  return { house: null };
+}
+function nearestHouse() { let best = null, bd = Infinity; for (const h of houses) { const d = Math.hypot(h.door.x - player.x, h.door.z - player.z); if (d < bd) { bd = d; best = h; } } return { h: best, d: bd }; }
+let lightHouse = null, bob = 0;
+function update(dt) {
+  world.tick(dt); tickModels(dt);
+  if (tour && !tour.done) tourStep(dt);
+  else if (mode === 'walk') {
+    let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y, s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
+    if (keys.ArrowLeft) player.yaw += 1.8 * dt; if (keys.ArrowRight) player.yaw -= 1.8 * dt;
+    const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
+    const sp = (keys.ShiftLeft || keys.ShiftRight ? 8 : 4.5) * SPEEDS[speedIdx] * dt, sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+    const dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp;
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.08)); // small sub-steps so fast walking can't skip a wall
+    for (let i = 0; i < n; i++) {
+      const stuck = collide(player.x, player.z); // e.g. left mid-tour inside furniture: let the player walk out
+      if (stuck || !collide(player.x + dx / n, player.z)) player.x += dx / n; if (stuck || !collide(player.x, player.z + dz / n)) player.z += dz / n;
+    }
+    if (l > 0.05) bob += dt * 9;
+  }
+  // doors
+  for (const h of houses) { const d = Math.hypot(h.door.x - player.x, h.door.z - player.z), target = d < 3.2 ? 1 : 0; h.open += (target - h.open) * Math.min(1, dt * 3); h.pivots.forEach(({ p, dir }) => { p.rotation.y = dir * h.open * 1.75; }); }
+  // lights follow the nearest house
+  const { h: nh, d: nd } = nearestHouse();
+  if (nh !== lightHouse) { lightHouse = nh; roomLights.forEach((l, i) => { const r = nh.rooms[i]; l.visible = !!r; if (r) l.position.set((r.x0 + r.x1) / 2, 2.45, (r.z0 + r.z1) / 2); }); }
+  // camera
+  if (mode === 'walk') { camera.position.set(player.x, 1.62 + Math.sin(bob) * 0.025, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
+  else {
+    aerial.t += dt; if (!tour || tour.done) aerial.angle += dt * 0.04;
+    const target = new THREE.Vector3(Math.sin(aerial.angle) * aerial.dist * 0.6, aerial.dist * 0.95, -12 + Math.cos(aerial.angle) * aerial.dist * 0.6);
+    const look = new THREE.Vector3(0, 0, -12);
+    if (aerial.from && aerial.t < 3) { const k = aerial.t / 3, e = k * k * (3 - 2 * k); camera.position.lerpVectors(aerial.from, target, e); const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(target, look, new THREE.Vector3(0, 1, 0))); camera.quaternion.slerpQuaternions(aerial.fromQ, q, e); }
+    else { camera.position.copy(target); camera.lookAt(look); }
+  }
+  const so = PRESETS[sky].sunOff; sun.position.set(player.x + so[0], so[1], player.z + so[2]); sun.target.position.set(player.x, 0, player.z);
+  if (mode === 'aerial') { sun.position.set(so[0], so[1] + 10, so[2] - 8); sun.target.position.set(0, 0, -8); sun.shadow.camera.left = sun.shadow.camera.bottom = -60; sun.shadow.camera.right = sun.shadow.camera.top = 60; }
+  else { sun.shadow.camera.left = sun.shadow.camera.bottom = -26; sun.shadow.camera.right = sun.shadow.camera.top = 26; }
+  sun.shadow.camera.updateProjectionMatrix();
+  // hover: center ray (walk), or mouse
+  if (mode === 'walk' && !(tour && !tour.done)) setHovered(mouseHover || itemAt(0, 0));
+  // HUD
+  const place = currentPlace();
+  const named = mode === 'walk' ? place.house || (pickedHouse && Math.hypot(player.x - pickedHouse.door.x, player.z - pickedHouse.door.z) < 14 ? pickedHouse : null) : null;
+  const hn = named ? named.data.name : ''; if ($('hname').textContent !== hn) { $('hname').textContent = hn; $('hname').style.display = hn ? 'block' : 'none'; }
+  $('room').textContent = place.house ? `${place.house.data.name}${place.room ? ' · ' + place.room.name : ''}` : 'Maple Street';
+  const prompt = !place.house && nd < 10 && mode === 'walk' ? `${nh.data.name} · ${nh.data.blurb} — walk through the front door to shop` : '';
+  $('prompt').textContent = prompt; $('prompt').style.display = prompt ? 'block' : 'none';
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.display = 'none'; }
+  if (pItem && openItem) pItem.rotation.y += dt * 0.9;
+  updateSeen(dt, place);
+}
+// faint bottom-left list of the products in view in the current house
+const seenEl = $('seen'), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), seeRay = new THREE.Raycaster();
+let seenT = 0, seenScroll = 0, seenKey = '';
+function updateSeen(dt, place) {
+  seenT -= dt;
+  if (seenEl.scrollHeight > seenEl.clientHeight + 2) { seenScroll += dt * 10; const max = seenEl.scrollHeight - seenEl.clientHeight; seenEl.scrollTop = seenScroll % (max + 40) > max ? max : seenScroll % (max + 40); } else seenScroll = 0;
+  if (seenT > 0) return; seenT = 0.4;
+  const list = [];
+  if (mode === 'walk' && place.house) {
+    camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const seen = new Map();
+    for (const s of shoppables) {
+      if (s.userData.house !== place.house.data.id) continue;
+      const c = itemCenter(s);
+      const dd = c.distanceTo(camera.position); if (dd > 9 || !frustum.containsPoint(c)) continue;
+      seeRay.set(camera.position, c.clone().sub(camera.position).normalize()); seeRay.far = dd + 0.05;
+      const hit = seeRay.intersectObjects(rayTargets, false)[0]; if (hit && !hit.object.userData.root && hit.distance < dd - 0.15) continue; // hidden behind a wall or furniture
+      const p = s.userData.product; if (!seen.has(p.title) || seen.get(p.title).dd > dd) seen.set(p.title, { p, dd });
+    }
+    list.push(...[...seen.values()].sort((a, b) => a.dd - b.dd));
+  }
+  const key = list.map((e) => e.p.title).join('|'); if (key === seenKey) return; seenKey = key;
+  seenEl.innerHTML = list.map(({ p }) => `<div>${p.title} · ${money(p.cents)}</div>`).join(''); seenEl.style.display = list.length ? 'block' : 'none';
+}
+function render() { renderer.render(scene, camera); if (openItem) renderPreview(); drawMap(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+if (CAPTURE) {
+  window.__startTour = startTour;
+  window.__advance = (dt, n = 1) => { for (let i = 0; i < n; i++) update(dt); render(); return !!(tour && tour.done); };
+  window.__skip = (dt, n) => { for (let i = 0; i < n; i++) update(dt); return tour ? tour.i : -1; };
+  update(0); render();
+} else {
+  let last = performance.now();
+  const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); render(); requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+  if (params.has('tour')) startTour();
+}
+window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z };

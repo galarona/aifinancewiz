@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ShopBudget · Walk-in 3D Neighborhood</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#111;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:#1d1d1f}
+canvas#c{display:block;width:100%;height:100%;touch-action:none}
+.card{position:absolute;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.muted{color:#666;font-size:12px}.warn{color:#ff3b30;font-weight:600;font-size:12px}
+.bar{height:8px;border-radius:4px;background:#e5e5ea;overflow:hidden;margin:4px 0 6px}.bar i{display:block;height:100%;background:#34c759}.bar.over i{background:#ff3b30}
+#cart{top:12px;left:12px;padding:10px 14px;width:250px;font-size:13px}#cart .row1{display:flex;justify-content:space-between;margin-bottom:4px}
+#cart .lines{margin:6px 0 0;padding:0;list-style:none;font-size:12px}#cart .lines li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #eee}
+#cart .lines li{white-space:nowrap;overflow:hidden}#cart .lines span{font-weight:600}
+#room{top:12px;left:50%;transform:translateX(-50%);padding:6px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+#mini{top:12px;right:12px;padding:6px;line-height:0}#mini canvas{border-radius:8px}
+#prompt{top:52px;left:50%;transform:translateX(-50%);padding:6px 14px;font-size:13px;display:none;white-space:nowrap}
+#caption{bottom:70px;left:50%;transform:translateX(-50%);padding:10px 18px;font-size:17px;font-weight:600;display:none;background:rgba(20,20,22,.78);color:#fff;white-space:nowrap}
+@font-face{font-family:'Great Vibes';src:url(vendor/fonts/GreatVibes-Regular.ttf)}
+#hname{position:fixed;z-index:5;top:46px;left:50%;transform:translateX(-50%);padding:0 26px 6px;background:#1c1c1e;border:5px solid #c08a52;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.35);color:#d6a062;font:46px/1.25 'Great Vibes',cursive;white-space:nowrap;display:none;pointer-events:none}
+#speed{top:50%;right:12px;transform:translateY(-50%);padding:5px;display:flex;flex-direction:column;align-items:center;gap:4px}#speed button{width:38px;height:38px;padding:0;font-size:22px;line-height:1}#spVal{font-size:12px;font-weight:700}
+#seen{position:fixed;left:14px;bottom:96px;max-width:340px;max-height:132px;overflow:hidden;display:none;pointer-events:none;opacity:.5;color:#fff;font-size:12px;line-height:1.5;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.6)}#seen div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#help{bottom:12px;left:12px;padding:8px 12px;font-size:12px;color:#444;max-width:380px}
+#modes{bottom:12px;right:12px;padding:6px;display:flex;gap:6px}
+button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:#e5e5ea;cursor:pointer}
+button.primary{background:#ff9900;color:#111;font-weight:600}button.on{background:#1d1d1f;color:#fff}button.pressed{transform:scale(.94);filter:brightness(.85)}
+#panel{top:110px;right:12px;width:300px;padding:14px;display:none;max-height:calc(100% - 180px);overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:520px){#panel{top:56px;max-height:calc(100% - 68px)}#preview{height:90px}}
+#preview{width:272px;height:150px;border-radius:10px;background:linear-gradient(#f3f4f6,#dfe3e8);display:block}
+#panel h3{margin:4px 0 2px;font-size:16px}#panel .price{font-size:22px;font-weight:700;margin:6px 0}
+#panel ul{margin:6px 0;padding-left:18px;font-size:12px;color:#333}#panel .row{display:flex;gap:8px;margin-top:10px}#panel .row button{flex:1}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;border:2px solid rgba(255,255,255,.85);pointer-events:none}
+#joy{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:none;pointer-events:none}
+#joy i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.7)}
+#toast{bottom:128px;left:50%;transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none;white-space:nowrap}
+#houses{bottom:64px;right:12px;padding:8px;display:none;width:280px}#houses.open{display:block}
+#houses button{display:block;width:100%;text-align:left;margin:4px 0;background:#f2f2f5}#houses span{display:block;font-size:12px;color:#666}
+@media (max-width:700px){#help{display:none}#seen{bottom:150px;max-width:60%}#modes{left:12px;flex-wrap:wrap;justify-content:flex-end}#modes button{padding:7px 9px;font-size:13px}#cart{width:190px}#mini{display:none}#panel{left:12px;right:12px;width:auto;top:auto;bottom:70px}#caption{font-size:14px;white-space:normal;width:90%}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head><body>
+<canvas id="c"></canvas><div id="cross"></div><div id="joy"><i></i></div>
+<div id="cart" class="card"></div>
+<div id="room" class="card">Maple Street</div>
+<div id="hname"></div>
+<div id="speed" class="card" title="Walking speed (+/− keys)"><button id="spUp" aria-label="Faster">+</button><div id="spVal">1×</div><button id="spDn" aria-label="Slower">−</button></div>
+<div id="prompt" class="card"></div>
+<div id="mini" class="card"><canvas id="map" width="200" height="84"></canvas></div>
+<div id="panel" class="card"><canvas id="preview" width="272" height="150"></canvas><div id="info"></div>
+  <div class="row"><button class="primary" id="add">Add to Cart</button><button id="amz" style="display:none">Buy on Amazon</button><button id="close">Close</button></div></div>
+<div id="toast" class="card"></div>
+<div id="caption" class="card"></div>
+<div id="seen"></div><div id="help" class="card"><b>Walk:</b> WASD / arrows (Shift or +/− = speed), drag to look. <b>Shop:</b> click a glowing item. <b>Phone:</b> left thumb walks, right thumb looks, tap items.</div>
+<div id="houses" class="card"><div class="muted" style="padding:2px 4px">Go to a house</div><div id="housesList"></div></div>
+<div id="modes" class="card"><button id="bHouses">Houses</button><button id="bTour">Watch tour</button><button id="bSky">Day</button><button id="bWalk" class="on">Walk</button><button id="bAerial">Aerial</button></div>
+<script type="module" src="./js/main.js"></script>
+</body></html>

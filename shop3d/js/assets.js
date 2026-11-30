@@ -1,0 +1,108 @@
+// Free glTF models layered on top of the procedural world: a detailed Ferrari, and people walking dogs.
+// Credits and licenses: vendor/models/CREDITS.md
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from '../vendor/addons/loaders/DRACOLoader.js';
+import { clone as skClone } from '../vendor/addons/utils/SkeletonUtils.js';
+
+const FERRARI_YAW = 0, PERSON_YAW = 0, DOG_YAW = 0;
+const loader = new GLTFLoader();
+const draco = new DRACOLoader(); draco.setDecoderPath('vendor/addons/libs/draco/gltf/'); loader.setDRACOLoader(draco);
+const load = (f) => loader.loadAsync('vendor/models/' + f).catch((e) => { console.warn('model failed', f, e); return null; });
+// Height-fit using skinned (posed) bounds; plain geometry bounds of rigged models ignore the bone scale.
+const fit = (obj, size) => {
+  obj.updateMatrixWorld(true); const box = new THREE.Box3();
+  obj.traverse((c) => { if (c.isSkinnedMesh) { c.skeleton.update(); c.computeBoundingBox(); box.union(c.boundingBox.clone().applyMatrix4(c.matrixWorld)); } else if (c.isMesh) box.expandByObject(c); });
+  obj.scale.multiplyScalar(size / box.getSize(new THREE.Vector3()).y); return obj;
+};
+const shadows = (o) => o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } });
+
+// Re-express the soldier's Mixamo walk on Michelle's rig: per-bone world-space rotation deltas from each rig's T-pose.
+function retarget(target, source) {
+  const clip = (g, n) => g.animations.find((a) => a.name === n), src = clip(source, 'Walk');
+  const sRoot = source.scene, mRoot = target.scene, bones = [];
+  mRoot.traverse((o) => { if (o.isBone && sRoot.getObjectByName(o.name)) bones.push(o); });
+  const sm = new THREE.AnimationMixer(sRoot), mm = new THREE.AnimationMixer(mRoot);
+  const pose = (mixer, c, t) => { mixer.stopAllAction(); mixer.clipAction(c).reset().play(); mixer.setTime(t); };
+  const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion());
+  const restPose = (root, g) => { pose(root === sRoot ? sm : mm, clip(g, 'TPose'), 0); root.updateMatrixWorld(true); };
+  restPose(sRoot, source); restPose(mRoot, target);
+  const sT = new Map(), mT = new Map(), sB = new Map(bones.map((b) => [b.name, sRoot.getObjectByName(b.name)]));
+  // Michelle's T-pose arms sit higher than the soldier's: lower each arm chain about the axis that swings it toward the ground.
+  const armDeg = 165, corr = {};
+  for (const side of ['Left', 'Right']) {
+    const a = mRoot.getObjectByName(`mixamorig${side}Arm`), f = mRoot.getObjectByName(`mixamorig${side}ForeArm`);
+    if (!a || !f) continue; const dir = f.getWorldPosition(new THREE.Vector3()).sub(a.getWorldPosition(new THREE.Vector3())).normalize();
+    corr[side] = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, -1, 0)).normalize(), THREE.MathUtils.degToRad(armDeg));
+  }
+  for (const b of bones) {
+    sT.set(b.name, wq(sB.get(b.name)).invert()); const m = wq(b), side = /(Left|Right)(Arm|ForeArm|Hand)/.exec(b.name)?.[1];
+    if (side && corr[side]) m.premultiply(corr[side]);
+    mT.set(b.name, m);
+  }
+  const fps = 30, n = Math.ceil(src.duration * fps) + 1, times = new Float32Array(n), vals = new Map(bones.map((b) => [b.name, new Float32Array(n * 4)]));
+  for (let i = 0; i < n; i++) {
+    const t = Math.min(src.duration - 1e-4, i / fps); times[i] = t; pose(sm, src, t); sRoot.updateMatrixWorld(true);
+    const mW = new Map();
+    for (const b of bones) {
+      const w = wq(sB.get(b.name)).multiply(sT.get(b.name)).multiply(mT.get(b.name)); mW.set(b.name, w);
+      const pw = mW.get(b.parent?.name) || wq(b.parent);
+      pw.clone().invert().multiply(w).toArray(vals.get(b.name), i * 4);
+    }
+  }
+  sm.stopAllAction(); mm.stopAllAction();
+  return new THREE.AnimationClip('Walk', src.duration, bones.map((b) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, vals.get(b.name))));
+}
+
+export async function addModels(scene, world) {
+  const [ferrari, michelle, soldier, shiba, husky] = await Promise.all(['ferrari.glb', 'michelle.glb', 'soldier.glb', 'shiba.glb', 'husky.glb'].map(load));
+  const tickers = [];
+  if (ferrari) {
+    const ao = await new THREE.TextureLoader().loadAsync('vendor/models/ferrari_ao.png').catch(() => null);
+    for (const spot of world.carSpots.filter((s) => s.kind === 'ferrari')) {
+      const car = ferrari.scene.clone(true);
+      const body = new THREE.MeshPhysicalMaterial({ color: spot.color ?? 0xd4141c, metalness: spot.color == null ? 0.9 : 0.15, roughness: spot.color == null ? 0.35 : 0.2, clearcoat: 1, clearcoatRoughness: 0.03 });
+      if (spot.color != null) body.userData.envScale = body.envMapIntensity = 0.3; // black paint otherwise mirrors the sunset sky as bronze
+      const details = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.3 });
+      const glass = new THREE.MeshPhysicalMaterial({ color: 0x223040, metalness: 0.3, roughness: 0, transparent: true, opacity: 0.45 });
+      const set = (n, m) => car.getObjectByName(n)?.traverse((c) => { if (c.isMesh) c.material = m; });
+      set('body', body); ['rim_fl', 'rim_fr', 'rim_rr', 'rim_rl', 'trim'].forEach((n) => set(n, details)); set('glass', glass);
+      world.carMats.push(body, details, glass); shadows(car);
+      if (ao) { const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4), new THREE.MeshBasicMaterial({ map: ao, blending: THREE.MultiplyBlending, toneMapped: false, transparent: true })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; sh.renderOrder = 2; car.add(sh); }
+      car.position.set(spot.x, 0, spot.z); car.rotation.y = spot.rot + FERRARI_YAW; scene.add(car);
+      spot.group.visible = false;
+    }
+  }
+  if (michelle && soldier) {
+    const walk = retarget(michelle, soldier);
+    const dogs = [shiba, husky].filter(Boolean);
+    const routes = [{ z: 17.3, x0: -55, x1: 55, x: -30, dir: 1, dog: 0 }, { z: 17.0, x0: -55, x1: 55, x: 24, dir: -1, dog: 1 }, { z: 0.85, x0: -45, x1: 45, x: -4, dir: -1, dog: 0 }];
+    for (const r of routes) {
+      const root = new THREE.Group(); scene.add(root);
+      const person = fit(skClone(michelle.scene), 1.68); person.rotation.y = PERSON_YAW; shadows(person); root.add(person);
+      const pm = new THREE.AnimationMixer(person); pm.clipAction(walk).play(); pm.update((Math.abs(r.x) * 0.37) % walk.duration);
+      const hand = person.getObjectByName('mixamorigRightHand');
+      (window.__walkers ||= []).push({ root, person, hand: () => hand?.getWorldPosition(new THREE.Vector3()) });
+      const dg = dogs[r.dog % Math.max(1, dogs.length)]; let dog = null, dm = null;
+      if (dg) {
+        dog = fit(skClone(dg.scene), 0.55); dog.rotation.y = DOG_YAW; dog.position.set(-0.65, 0, 0.6); shadows(dog); root.add(dog);
+        dm = new THREE.AnimationMixer(dog); const clip = dg.animations.find((c) => c.name === 'Walk'); if (clip) dm.clipAction(clip).play();
+      }
+      const pts = Array.from({ length: 10 }, () => new THREE.Vector3());
+      const leash = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1a })); leash.frustumCulled = false; if (dog && hand) scene.add(leash);
+      const hp = new THREE.Vector3(), dp = new THREE.Vector3();
+      let x = r.x, dir = r.dir;
+      tickers.push((dt) => {
+        x += dir * 1.15 * dt; if (x > r.x1) { x = r.x1; dir = -1; } else if (x < r.x0) { x = r.x0; dir = 1; }
+        root.position.set(x, 0, r.z); root.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        pm.update(dt); dm?.update(dt);
+        if (dog && hand) {
+          root.updateMatrixWorld(true); hand.getWorldPosition(hp); dog.getWorldPosition(dp); dp.x += dir * 0.28; dp.y = 0.36;
+          pts.forEach((p, i) => { const t = i / (pts.length - 1); p.lerpVectors(hp, dp, t); p.y -= Math.sin(t * Math.PI) * 0.22; });
+          leash.geometry.setFromPoints(pts);
+        }
+      });
+    }
+  }
+  return (dt) => { for (const t of tickers) t(dt); };
+}
