@@ -652,7 +652,7 @@ export function buildWorld(scene) {
     for (const [x1, z1, x2, z2, gaps] of h.walls) {
       const horiz = z1 === z2; let cur = horiz ? Math.min(x1, x2) : Math.min(z1, z2); const end = horiz ? Math.max(x1, x2) : Math.max(z1, z2);
       const piece = (a, b, y0, collide) => { const len = b - a, mid = (a + b) / 2; if (len <= 0) return; if (horiz) box(g, len, H - y0, 0.14, interior, mid, y0, z1, { collide }); else box(g, 0.14, H - y0, len, interior, x1, y0, mid, { collide }); };
-      for (const [a, b] of gaps) { piece(cur, a, 0, true); piece(a, b, 2.15, false); cur = b; }
+      for (const [a, b] of gaps.slice().sort((p, q) => p[0] - q[0])) { piece(cur, a, 0, true); piece(a, b, 2.15, false); cur = b; }
       piece(cur, end, 0, true);
     }
     // shoppable baseboards and crown molding around every room, broken at doorways
