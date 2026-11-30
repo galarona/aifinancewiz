@@ -3,6 +3,12 @@
 | File | Model | Author / source | License |
 |---|---|---|---|
 | `ferrari.glb`, `ferrari_ao.png` | Ferrari 458 Italia | vicent091036 on Sketchfab, as distributed in the three.js examples (`examples/models/gltf`) | See the original Sketchfab listing: https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6 |
+| `porsche.glb` | (FREE) Porsche 911 Carrera 4S | Karol Miklas, https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf | CC-BY-SA 4.0. Changed: paint made black, compressed (Draco, 1K WebP textures); this adapted file is shared under CC-BY-SA 4.0 |
+| `lotus.glb` | LOTUS ÉLISE | Stéphane Agullo, https://sketchfab.com/3d-models/lotus-elise-75e9045ac1af4cdbb69318108c81edfd | CC-BY 4.0. Changed: ground removed, compressed (Draco, 1K WebP textures) |
+| `honda.glb` | Honda NR750 1994 | Comrade1280, https://sketchfab.com/3d-models/honda-nr750-1994-89a79e0a3c334b23830561961f9644c8 | CC-BY 4.0. Changed: floor removed, compressed (Draco, 1K WebP textures) |
+| `jaguar.glb` | Jaguar XJ220 1991 | Comrade1280, https://sketchfab.com/3d-models/jaguar-xj220-1991-d99bb7b0fc0e4e3c9553246679dd067f | CC-BY 4.0. Changed: floor removed, compressed (Draco, 1K WebP textures) |
+| `mustang.glb` | 1965 Ford Mustang Convertible | Kristian LaGrange, https://sketchfab.com/3d-models/1965-ford-mustang-convertible-05f2a294087541ab82f681136d134344 | CC-BY 4.0. Changed: compressed (Draco, 1K WebP textures) |
+| `supra.glb` | Toyota Supra MK IV (1994) | Martin Trafas, https://sketchfab.com/3d-models/toyota-supra-mk-iv-1994-eb9bb1eb41db431cb078088ae1ce45f8 | CC-BY 4.0. Changed: compressed (Draco, 1K WebP textures) |
 | `michelle.glb` | Michelle character | Mixamo (Adobe), as distributed in the three.js examples | Mixamo terms: royalty-free use in projects |
 | `soldier.glb` (walk animation only) | Soldier / Walk clip | Mixamo (Adobe), as distributed in the three.js examples | Mixamo terms: royalty-free use in projects |
 | `shiba.glb` | Shiba Inu | Quaternius (poly.pizza/m/y4wdQpg767) | CC0 1.0 |

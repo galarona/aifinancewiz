@@ -65,8 +65,20 @@ export function paintFerrari(car, color) {
   return [body, details, glass];
 }
 
+// Imported vehicle GLBs (already black): scale to real size, wheels on the ground, nose toward +z. Returns { car, mats }.
+export const GLB_CARS = { porsche: { scale: 1.03, y: 0.65, yaw: 0 }, lotus: { scale: 0.665, y: 0.01, yaw: Math.PI }, honda: { scale: 1, y: 0, yaw: 0 },
+  jaguar: { scale: 1, y: 0.01, yaw: 0 }, mustang: { scale: 0.0535, y: 0.003, yaw: 0 }, supra: { scale: 1, y: 0.015, yaw: 0 } };
+export function glbCar(kind, src) {
+  const k = GLB_CARS[kind], car = new THREE.Group(), body = src.clone(true);
+  body.scale.setScalar(k.scale); body.position.y = k.y; body.rotation.y = k.yaw; car.add(body);
+  const mats = new Set();
+  body.traverse((c) => { if (c.isMesh && !c.material.transparent) { c.material.userData.envScale = c.material.envMapIntensity = 0.3; mats.add(c.material); } }); // black paint otherwise mirrors the sunset as bronze
+  return { car, mats: [...mats] };
+}
+
 export async function addModels(scene, world) {
   const [ferrari, michelle, soldier, shiba, husky] = await Promise.all(['ferrari.glb', 'michelle.glb', 'soldier.glb', 'shiba.glb', 'husky.glb'].map(load));
+  const glbs = Object.fromEntries(await Promise.all(Object.keys(GLB_CARS).map(async (k) => [k, await load(k + '.glb')])));
   const tickers = [];
   if (ferrari) {
     const ao = await new THREE.TextureLoader().loadAsync('vendor/models/ferrari_ao.png').catch(() => null);
@@ -77,6 +89,14 @@ export async function addModels(scene, world) {
       car.position.set(spot.x, 0, spot.z); car.rotation.y = spot.rot + FERRARI_YAW; scene.add(car);
       spot.group.visible = false;
     }
+  }
+  for (const spot of world.carSpots) {
+    const g = glbs[spot.kind]; if (!g) continue;
+    const { car, mats } = glbCar(spot.kind, g.scene); world.carMats.push(...mats); shadows(car);
+    car.traverse((c) => { if (c.isMesh && /SHADE|^Plane_0/.test(c.name)) c.castShadow = false; }); // baked ground shadows
+    car.position.set(spot.x, 0, spot.z); car.rotation.y = spot.rot; scene.add(car);
+    if (spot.group) spot.group.visible = false;
+    else { car.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(car); world.colliders.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }); }
   }
   if (michelle && soldier) {
     const walk = retarget(michelle, soldier);

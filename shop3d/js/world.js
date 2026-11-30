@@ -330,7 +330,7 @@ export function buildWorld(scene) {
     gwagon: (x, z, r) => suv(x, z, r, { color: 0xf4f3ef, gwagon: true }),
     defender: (x, z, r) => suv(x, z, r, { color: 0x4a4d52, matte: true }),
   };
-  CARS.porsche(-12, 3.4, Math.PI / 2); carSpots.push({ kind: 'ferrari', x: -36.5, z: 3.4, rot: Math.PI / 2, group: CARS.ferrari(-36.5, 3.4, Math.PI / 2) }); // red Ferrari at the curb where the tour starts CARS.gwagon(22, 14.4, -Math.PI / 2);
+  carSpots.push({ kind: 'porsche', x: -12, z: 3.4, rot: Math.PI / 2, group: CARS.porsche(-12, 3.4, Math.PI / 2) }, { kind: 'lotus', x: 12, z: 3.4, rot: Math.PI / 2 }, { kind: 'honda', x: 18, z: 3.4, rot: Math.PI / 2 }, { kind: 'jaguar', x: 26, z: 3.4, rot: Math.PI / 2 }, { kind: 'mustang', x: -20, z: 3.4, rot: Math.PI / 2 }, { kind: 'supra', x: -28, z: 3.4, rot: Math.PI / 2 }); // GLB-only vehicles (assets.js) carSpots.push({ kind: 'ferrari', x: -36.5, z: 3.4, rot: Math.PI / 2, group: CARS.ferrari(-36.5, 3.4, Math.PI / 2) }); // red Ferrari at the curb where the tour starts CARS.gwagon(22, 14.4, -Math.PI / 2);
 
   // ---------- shared house pieces ----------
   const litGlass = new THREE.MeshStandardMaterial({ color: 0xffd9a8, emissive: 0xffb25a, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.8, depthWrite: false });

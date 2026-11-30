@@ -1,7 +1,7 @@
 """Rebuild gallery.json, the list behind gallery.html: every 3D model the app uses except the houses.
 
 Finds, without a hand-kept list:
-  cars          CARS builders in js/world.js (+ the paint colours houses.js gives them); ferrari uses vendor/models/ferrari.glb
+  cars          CARS builders in js/world.js (+ the paint colours houses.js gives them); a car uses vendor/models/<kind>.glb when that file exists
   people/dogs   vendor/models/*.glb
   trees/plants  models/flora (baked tree atlases from impostors.json, plant GLBs)
   decor         GLB products in js/products.js (Poly Haven etc.) and any other GLB under models/
@@ -14,7 +14,7 @@ Usage:
 import argparse, json, os, re
 from pathlib import Path
 
-CAR_NAMES = {'ferrari': 'Ferrari 458 Italia', 'porsche': 'Porsche 911 (built in code)', 'gwagon': 'Mercedes G-Wagon (built in code)',
+CAR_NAMES = {'ferrari': 'Ferrari 458 Italia', 'porsche': 'Porsche 911 Carrera 4S', 'lotus': 'Lotus Elise', 'honda': 'Honda NR750 motorcycle', 'jaguar': 'Jaguar XJ220', 'mustang': '1965 Ford Mustang convertible', 'supra': 'Toyota Supra Mk IV', 'gwagon': 'Mercedes G-Wagon (built in code)',
              'defender': 'Land Rover Defender (built in code)'}
 COLOR_NAMES = {0xe0141f: 'red', 0xd4141c: 'red', 0x0b0b0d: 'black', 0x101012: 'black', 0xf4f3ef: 'white', 0x4a4d52: 'grey'}
 VENDOR_NAMES = {'michelle': 'Michelle (dog walker)', 'soldier': 'Soldier (walk animation source, not shown)', 'shiba': 'Shiba Inu dog', 'husky': 'Husky dog'}
@@ -37,12 +37,18 @@ def find(web):
         colors = [None] + [int(c, 16) for c in re.findall(rf"car: '{kind}', carColor: (0x[0-9a-fA-F]+)", houses)]
         for c in dict.fromkeys(colors):
             name = CAR_NAMES.get(kind, pretty(kind)) + (f' ({COLOR_NAMES.get(c, hex(c))})' if c is not None else '')
-            src = 'vendor/models/ferrari.glb' if kind == 'ferrari' else None
+            src = f'vendor/models/{kind}.glb' if (web / f'vendor/models/{kind}.glb').exists() else None
             out.append({'id': f'car:{kind}:{c}', 'group': 'Cars', 'type': 'car', 'kind': kind, 'color': c, 'name': name,
                         'src': src, 'bytes': size(web, src) if src else None})
+    # Vehicles that exist only as GLBs (parked by assets.js), not as CARS builders.
+    for kind in CAR_NAMES:
+        src = f'vendor/models/{kind}.glb'
+        if kind not in cars and (web / src).exists():
+            out.append({'id': f'car:{kind}:None', 'group': 'Cars', 'type': 'car', 'kind': kind, 'color': None, 'name': CAR_NAMES[kind],
+                        'src': src, 'bytes': size(web, src)})
     # Rigged people and dogs.
     for f in sorted((web / 'vendor/models').glob('*.glb')):
-        if f.stem == 'ferrari': continue
+        if f.stem in CAR_NAMES: continue
         out.append({'id': f'glb:vendor/models/{f.name}', 'group': 'People & animals', 'type': 'glb', 'src': f'vendor/models/{f.name}',
                     'name': VENDOR_NAMES.get(f.stem, pretty(f.stem)), 'bytes': f.stat().st_size})
     # Trees baked to billboard atlases.

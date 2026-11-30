@@ -27,9 +27,9 @@
   "type": "car",
   "kind": "porsche",
   "color": null,
-  "name": "Porsche 911 (built in code)",
-  "src": null,
-  "bytes": null,
+  "name": "Porsche 911 Carrera 4S",
+  "src": "vendor/models/porsche.glb",
+  "bytes": 1135528,
   "n": 3
  },
  {
@@ -701,8 +701,63 @@
   "group": "Other",
   "type": "glb",
   "src": "../reindeer3d/reindeer.glb",
-  "name": "Gold reindeer (from your video, TripoSR)",
+  "name": "Gold reindeer (from your video)",
   "bytes": 2856144,
   "n": 84
+ },
+ {
+  "id": "car:lotus:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "lotus",
+  "color": null,
+  "name": "Lotus Elise",
+  "src": "vendor/models/lotus.glb",
+  "bytes": 1128420,
+  "n": 85
+ },
+ {
+  "id": "car:honda:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "honda",
+  "color": null,
+  "name": "Honda NR750 motorcycle",
+  "src": "vendor/models/honda.glb",
+  "bytes": 2211076,
+  "n": 86
+ },
+ {
+  "id": "car:jaguar:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "jaguar",
+  "color": null,
+  "name": "Jaguar XJ220",
+  "src": "vendor/models/jaguar.glb",
+  "bytes": 1163372,
+  "n": 87
+ },
+ {
+  "id": "car:mustang:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "mustang",
+  "color": null,
+  "name": "1965 Ford Mustang convertible",
+  "src": "vendor/models/mustang.glb",
+  "bytes": 937832,
+  "n": 88
+ },
+ {
+  "id": "car:supra:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "supra",
+  "color": null,
+  "name": "Toyota Supra Mk IV",
+  "src": "vendor/models/supra.glb",
+  "bytes": 1469828,
+  "n": 89
  }
 ]

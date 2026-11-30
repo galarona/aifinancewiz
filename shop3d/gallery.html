@@ -29,26 +29,30 @@ import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
 import { buildItem } from './js/products.js';
 import { buildWorld } from './js/world.js';
-import { paintFerrari } from './js/assets.js';
+import { paintFerrari, glbCar } from './js/assets.js';
 import { modelViews, modelStats } from './js/modelviews.js';
 
 const items = await fetch('gallery.json').then((r) => r.json());
 const loader = new GLTFLoader(); const draco = new DRACOLoader(); draco.setDecoderPath('vendor/addons/libs/draco/gltf/'); loader.setDRACOLoader(draco);
 const mv = modelViews(document.getElementById('c'));
 const mb = (b) => b ? (b / 1e6).toFixed(b < 1e5 ? 2 : 1) + ' MB' : '';
-let world = null, ferrari = null;
+let world = null; const carGlb = {};
 async function make(it) {
   if (it.type === 'tree') return { image: it.src, views: it.views };
   if (it.type === 'product') return { obj: buildItem(it.key) };
-  if (it.type === 'car' && it.kind !== 'ferrari') { world ||= buildWorld(new THREE.Scene()); return { obj: world.cars[it.kind](0, 0, 0, it.color ?? undefined) }; }
-  if (it.type === 'car') { ferrari ||= loader.loadAsync(it.src); const car = (await ferrari).scene.clone(true); paintFerrari(car, it.color ?? undefined); return { obj: car }; }
+  if (it.type === 'car' && !it.src) { world ||= buildWorld(new THREE.Scene()); return { obj: world.cars[it.kind](0, 0, 0, it.color ?? undefined) }; }
+  if (it.type === 'car') {
+    const src = (await (carGlb[it.src] ||= loader.loadAsync(it.src))).scene;
+    if (it.kind !== 'ferrari') return { obj: glbCar(it.kind, src).car };
+    const car = src.clone(true); paintFerrari(car, it.color ?? undefined); return { obj: car };
+  }
   const g = await loader.loadAsync(it.src);
   let mixer = null;
   if (g.animations.length) { mixer = new THREE.AnimationMixer(g.scene); mixer.clipAction(g.animations.find((a) => a.name === 'Walk') || g.animations[0]).play(); mixer.update(0.4); }
   return { obj: g.scene, mixer };
 }
 function label(el, it, obj) {
-  const q = el.querySelector('.q'), st = el.querySelector('.st'), code = it.type === 'product' || (it.type === 'car' && it.kind !== 'ferrari');
+  const q = el.querySelector('.q'), st = el.querySelector('.st'), code = it.type === 'product' || (it.type === 'car' && !it.src);
   if (it.type === 'tree') { q.className = 'q m'; q.textContent = 'Medium'; st.textContent = `flat picture, ${it.views} angles · ${mb(it.bytes)}`; return; }
   if (!obj) { st.textContent = 'failed to load'; return; }
   const s = modelStats(obj);
