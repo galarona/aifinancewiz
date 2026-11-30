@@ -257,8 +257,8 @@ export function buildWorld(scene) {
   }
   const conc = (w, d) => { const t = textures.concrete(); t.repeat.set(w / 1.5, d / 1.5); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
   const flag = (w, d) => { const t = textures.flagstone(); t.repeat.set(w / 2.4, d / 2.4); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 }); };
-  box(scene, SL, 0.06, 2, flag(SL, 2), 0, 0, 1, { shadow: false, block: false });
-  box(scene, SL, 0.06, 2, flag(SL, 2), 0, 0, 19.6, { shadow: false, block: false });
+  box(scene, SL, 0.06, 4, flag(SL, 4), 0, 0, 0, { shadow: false, block: false });
+  box(scene, SL, 0.06, 4, flag(SL, 4), 0, 0, 20.6, { shadow: false, block: false });
   // Each procedural tree is swapped for a photoreal Poly Haven billboard (js/flora.js) once its atlas loads.
   const realTree = (model, x, z, h, build) => { const c0 = leafCards.length, objs = build(); flora.push({ model, x, z, h, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs, cards: [c0, leafCards.length] }); };
   const tree = (x, z, s = 1) => {
@@ -578,7 +578,7 @@ export function buildWorld(scene) {
   const ironM = M(0x121214, { roughness: 0.4, metalness: 0.7 });
   function entryGate(ex, half, pal = {}, house = null) {
     const gate = new THREE.Group(); scene.add(gate);
-    const z = -0.3, F = (ww, hh) => pal.face ? pal.face(ww, hh) : capM, capT = pal.cap || capM;
+    const z = -2.3, F = (ww, hh) => pal.face ? pal.face(ww, hh) : capM, capT = pal.cap || capM;
     for (const s of [-1, 1]) {
       const px = ex + s * (half + 0.3);
       box(scene, 0.62, 1.9, 0.62, F(0.62, 1.9), px, 0, z, { collide: true }); box(scene, 0.74, 0.1, 0.74, capT, px, 1.9, z); box(scene, 0.5, 0.16, 0.5, capT, px, 2.0, z);
@@ -721,7 +721,7 @@ export function buildWorld(scene) {
     if (y.planters) for (const s of [-1, 1]) { const [wx, wz] = W(h.doorX + s * (doorW / 2 + 0.45), 0.45); planter(wx, wz); }
     if (y.tree) { const [wx, wz] = W(y.tree[0], y.tree[1]); bed(wx - 1.3, wx + 1.3, wz - 1.1, wz + 1.1); orchard(wx, wz); for (let i = 0; i < 5; i++) { const a = i * 1.26; plantAt(i % 2 ? 'box' : (y.accent || 'white'), wx + Math.cos(a) * 0.95, wz + Math.sin(a) * 0.75); } }
     if (y.walk === 'curved') {
-      const P0 = new THREE.Vector2(dwx + 2.4, 0), P1 = new THREE.Vector2(dwx + 2.4, -4.5), P2 = new THREE.Vector2(dwx, FRONT_Z + 1.4);
+      const P0 = new THREE.Vector2(dwx + 2.4, -2), P1 = new THREE.Vector2(dwx + 2.4, -5.2), P2 = new THREE.Vector2(dwx, FRONT_Z + 1.4);
       const curve = new THREE.QuadraticBezierCurve(P0, P1, P2), N = 22, pts = curve.getPoints(N);
       for (let i = 0; i < N; i++) {
         const a = pts[i], b = pts[i + 1], len = a.distanceTo(b) + 0.06, rot = Math.atan2(b.x - a.x, b.y - a.y), mx = (a.x + b.x) / 2, mz = (a.y + b.y) / 2;
@@ -730,15 +730,15 @@ export function buildWorld(scene) {
       }
       [0.12, 0.32, 0.52, 0.72, 0.9].forEach((t, i) => { const p = curve.getPoint(t), tg = curve.getTangent(t), s = i % 2 ? 1 : -1; lantern(p.x + tg.y * s * 1.05, p.y - tg.x * s * 1.05); });
       for (const t of [0.25, 0.6]) { const p = curve.getPoint(t); flowerBush(p.x - 1.9, p.y, 'white', 0.55); flowerBush(p.x + 1.9, p.y + 0.4, 'white', 0.5); shrub(p.x - 2.7, p.y - 0.6, 0.5, 1); }
-      if (y.stoneWall) { const sw = box(scene, 0.4, 0.6, 3.6, pal.face(3.6, 0.6), dwx - 2.2, 0, FRONT_Z + 4.2); sw.rotation.y = 0.18; addCollider(sw); bed(dwx - 4.2, dwx - 2.4, FRONT_Z + 2.2, FRONT_Z + 6.2); for (let z = 2.6; z < 6; z += 0.9) flowerBush(dwx - 3.1, FRONT_Z + z, 'white', 0.45); }
+      if (y.stoneWall) { const sw = box(scene, 0.4, 0.6, 3.6, pal.face(3.6, 0.6), dwx - 2.2, 0, FRONT_Z + 3.5); sw.rotation.y = 0.18; addCollider(sw); bed(dwx - 4.2, dwx - 2.4, FRONT_Z + 2.2, FRONT_Z + 5.2); for (let z = 2.6; z < 5; z += 0.9) flowerBush(dwx - 3.1, FRONT_Z + z, 'white', 0.45); }
     } else {
       const len = -FRONT_Z - 1.4, cz = FRONT_Z + 1.4 + len / 2;
       if (y.walk === 'gravel') { box(scene, walkW, 0.04, len, conc(walkW, len), dwx, 0, cz, { shadow: false, block: false }); for (const s of [-1, 1]) box(scene, 0.32, 0.03, len, S('gravel', 0.32, len), dwx + s * (walkW / 2 + 0.16), 0, cz, { shadow: false, block: false }); }
       else box(scene, walkW, 0.04, len, S('pavers', walkW, len), dwx, 0, cz, { shadow: false, block: false });
-      if (y.flowerBeds) for (const s of [1, -1]) { const bx = dwx + s * (walkW / 2 + 0.85); bed(bx - 0.45, bx + 0.45, FRONT_Z + 1.8, FRONT_Z + 6.2); ['red', 'yellow', 'pink', 'purple', 'red', 'yellow'].forEach((c, i) => flowerBush(bx + (i % 2 ? 0.12 : -0.12), FRONT_Z + 2.1 + i * 0.75, c, 0.32));
-        const fb = new THREE.Group(), hit = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 4.4), new THREE.MeshStandardMaterial({ visible: false })); // flowers are instanced, so tap an invisible box over the bed
-        hit.position.y = 0.28; hit.userData.e0 = { c: 0, i: 1 }; fb.add(hit); fb.position.set(bx, 0, FRONT_Z + 4); fb.userData = { key: 'flowers', product: catalog.flowers }; scene.add(fb); register(fb, h); }
-      for (let z = FRONT_Z + 2.2, i = 0; z < -0.6; z += 2.1, i++) {
+      if (y.flowerBeds) for (const s of [1, -1]) { const bx = dwx + s * (walkW / 2 + 0.85); bed(bx - 0.45, bx + 0.45, FRONT_Z + 1.8, FRONT_Z + 4.8); ['red', 'yellow', 'pink', 'purple', 'red', 'yellow'].forEach((c, i) => flowerBush(bx + (i % 2 ? 0.12 : -0.12), FRONT_Z + 2.1 + i * 0.5, c, 0.32));
+        const fb = new THREE.Group(), hit = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 3.0), new THREE.MeshStandardMaterial({ visible: false })); // flowers are instanced, so tap an invisible box over the bed
+        hit.position.y = 0.28; hit.userData.e0 = { c: 0, i: 1 }; fb.add(hit); fb.position.set(bx, 0, FRONT_Z + 3.3); fb.userData = { key: 'flowers', product: catalog.flowers }; scene.add(fb); register(fb, h); }
+      for (let z = FRONT_Z + 2.2, i = 0; z < -2.9; z += 2.1, i++) {
         const off = walkW / 2 + (y.flowerBeds ? 0.2 : 0.45);
         if (y.lights === 'lanterns') { const lx = dwx + (i % 2 ? off : -off), fb = new THREE.Group(), hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.34), new THREE.MeshStandardMaterial({ visible: false })); lantern(lx, z); hit.position.y = 0.25; hit.userData.e0 = { c: 0, i: 1 }; fb.add(hit); fb.position.set(lx, 0, z); fb.userData = { key: 'lantern', product: catalog.lantern }; scene.add(fb); register(fb, h); } else { bollard(dwx - off, z); bollard(dwx + off, z); }
       }
@@ -746,19 +746,19 @@ export function buildWorld(scene) {
     // driveway + mailbox + sign
     box(scene, 3, 0.03, -FRONT_Z + 2, conc(3, 10), h.cx + w / 2 + 2.2, 0, FRONT_Z / 2 + 1, { shadow: false, block: false });
     if (h.car) carSpots.push({ kind: h.car, x: h.cx + w / 2 + 2.2, z: -3.4, rot: 0, color: h.carColor });
-    for (let z = FRONT_Z + 0.5; z < -0.5; z += 2.4) bollard(h.cx + w / 2 + 0.55, z);
+    for (let z = FRONT_Z + 0.5; z < -2.5; z += 2.4) bollard(h.cx + w / 2 + 0.55, z);
     const mbx = dwx + (y.walk === 'curved' ? 4.0 : 1.6);
-    mailbox(h.mailbox || 'classic', mbx, -1.0, h.num || '');
-    const bnx = h.cx + w / 2 + 4.2; trashBin(bnx, -0.75); trashBin(bnx + 0.68, -0.75, 0.15);
+    mailbox(h.mailbox || 'classic', mbx, -3.0, h.num || '');
+    const bnx = h.cx + w / 2 + 4.2; trashBin(bnx, -2.75); trashBin(bnx + 0.68, -2.75, 0.15);
     const sign = label(h.name, h.blurb); sign.position.set(dwx, 3.9, 0.4); scene.add(sign);
-    const sgx = dwx - 2.7, sgz = -1.0;
+    const sgx = dwx - 2.7, sgz = -3.0;
     for (const sx of [-0.78, 0.78]) box(scene, 0.15, 1.3, 0.15, S('cedar', 0.15, 1.3), sgx + sx, 0, sgz, { collide: true });
     box(scene, 1.95, 0.64, 0.08, S('cedar', 1.95, 0.64), sgx, 0.64, sgz);
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 0.5), new THREE.MeshStandardMaterial({ map: signTex(h.name, h.signSub), roughness: 0.45, metalness: 0.35 }));
     plate.position.set(sgx, 0.96, sgz + 0.045); scene.add(plate); pool(sgx, sgz + 0.5, 0.9);
     { const ex = y.walk === 'curved' ? dwx + 2.4 : dwx, half = (y.walk === 'curved' ? 0.9 : walkW / 2) + 0.25, x0 = h.cx - w / 2 - 1.2, x1 = h.cx + w / 2 + 0.3;
-      for (const [a, b] of runs(x0, x1, [[ex - half, ex + half]])) stoneWall(a, b, -0.3, 0.6, pal);
-      for (const [a, b] of runs(x0, x1, [[ex - half - 0.5, ex + half + 0.5], [sgx - 1.15, sgx + 1.15], [mbx - 0.6, mbx + 0.6]])) hedgeRow(a, b, -1.0);
+      for (const [a, b] of runs(x0, x1, [[ex - half, ex + half]])) stoneWall(a, b, -2.3, 0.6, pal);
+      for (const [a, b] of runs(x0, x1, [[ex - half - 0.5, ex + half + 0.5], [sgx - 1.15, sgx + 1.15], [mbx - 0.6, mbx + 0.6]])) hedgeRow(a, b, -3.0);
       entryGate(ex, half, pal, h); }
     // furniture + items
     const inner = new THREE.Group(), roomGroups = h.rooms.map(() => inner.add(new THREE.Group()).children.at(-1)); g.add(inner);
@@ -921,8 +921,8 @@ export function buildWorld(scene) {
   for (const [dh, hx, near] of decorAll) {
     const x0 = hx - dh.w / 2 - 1, x1 = hx + dh.w / 2 + 1;
     if (!near) { trashBin(hx + 2.2, 18.0, Math.PI); trashBin(hx + 2.9, 18.0, Math.PI + 0.1); }
-    for (const [a, b] of runs(x0, x1, [[hx - 1.0, hx + 1.0]])) stoneWall(a, b, near ? -0.3 : 18.3);
-    for (const [a, b] of runs(x0, x1, [[hx - 1.5, hx + 1.5]])) hedgeRow(a, b, near ? -1.0 : 19.0);
+    for (const [a, b] of runs(x0, x1, [[hx - 1.0, hx + 1.0]])) stoneWall(a, b, near ? -2.3 : 22.9);
+    for (const [a, b] of runs(x0, x1, [[hx - 1.5, hx + 1.5]])) hedgeRow(a, b, near ? -3.0 : 23.5);
   }
   golfCourse();
   // flowers: one instanced mesh per color
