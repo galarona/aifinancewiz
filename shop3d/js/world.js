@@ -950,7 +950,7 @@ export function buildWorld(scene) {
       fetchModel('vendor/models/p/envpalm.bin').then(({ scene: src }) => { src.updateMatrixWorld(true); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), parts = []; src.traverse((o) => { if (o.isMesh) parts.push(o); });
         return Promise.all(parts.map((o) => { const im = new THREE.InstancedMesh(o.geometry, o.material, px.length); px.forEach((x, k) => { const s = 0.46 * (0.92 + ((k * 7) % 5) * 0.04); m4.compose(new THREE.Vector3(x, 0.12, 9), q.setFromAxisAngle(up, (k * 2.39996) % 6.283), new THREE.Vector3(s, s, s)).multiply(o.matrixWorld); im.setMatrixAt(k, m4); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); return warm(im).then(() => scene.add(im)); })); }).catch((e) => console.warn('median palms failed', e)); }
     const pit = (x, z, palm) => {
-      box(scene, 1.0, 0.12, 1.0, curbM, x, 0, z, { block: false }); box(scene, 0.86, 0.02, 0.86, soilM, x, 0.1, z, { shadow: false, block: false });
+      box(scene, 1.0, 0.12, 1.0, curbM, x, 0, z, { block: false }); box(scene, 0.86, 0.02, 0.86, soilM, x, 0.112, z, { shadow: false, block: false });
       
       if (palm) palmTree(x, z, 4.6); else { realTree('jacaranda_tree', x, z, 4.8, () => []); colliders.push({ minX: x - 0.2, maxX: x + 0.2, minZ: z - 0.2, maxZ: z + 0.2 }); }
     };
