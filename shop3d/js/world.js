@@ -833,7 +833,7 @@ export function buildWorld(scene) {
       for (const sx of [-0.55, 0.55]) for (const sz of [-0.75, 0.75]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 16), cartBlack); w.rotation.z = Math.PI / 2; w.position.set(sx, 0.22, sz); cg.add(w); }
       let u = c / 5, speed = (4.5 + c * 0.6) / len;
       const place = () => { path.getPointAt(u, tmp); const x = tmp.x, z = tmp.z; path.getTangentAt(u, tmp); cg.position.set(x, hgt(x, z), z); cg.rotation.y = Math.atan2(tmp.x, tmp.z); };
-      place(); tickers.push((dt) => { u = (u + speed * dt) % 1; place(); });
+      place(); tickers.push((dt) => { u = (u + speed * Math.max(0, dt || 0)) % 1; place(); });
     }
   }
   // ---------- decorative houses across the street (closed, facing the street) ----------

@@ -29,6 +29,7 @@ try { const f = new FontFace('Great Vibes', 'url(vendor/fonts/GreatVibes-Regular
 const world = buildWorld(scene);
 let tickModels = () => {};
 addFlora(scene, world);
+world.onCar = () => applySky(sky);
 const modelsReady = addModels(scene, world).then((t) => { tickModels = t; });
 if (CAPTURE) await modelsReady;
 const pmrem = new THREE.PMREMGenerator(renderer), envCache = new Map();
@@ -502,7 +503,7 @@ if (CAPTURE) {
   update(0); render();
 } else {
   let last = performance.now();
-  const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; spinPreview(dt); if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
+  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; // first rAF stamp can predate `last` last = now; spinPreview(dt); if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }

@@ -29,7 +29,7 @@
   "color": null,
   "name": "Porsche 911 Carrera 4S",
   "src": "vendor/models/porsche.glb",
-  "bytes": 1135528,
+  "bytes": 279076,
   "n": 3
  },
  {
@@ -40,7 +40,7 @@
   "color": null,
   "name": "Mercedes-Benz G63 AMG",
   "src": "vendor/models/gwagon.glb",
-  "bytes": 2564192,
+  "bytes": 1389972,
   "n": 4
  },
  {
@@ -713,7 +713,7 @@
   "color": null,
   "name": "Honda NR750 motorcycle",
   "src": "vendor/models/honda.glb",
-  "bytes": 2211076,
+  "bytes": 920652,
   "n": 86
  },
  {
@@ -724,7 +724,7 @@
   "color": null,
   "name": "Jaguar XJ220",
   "src": "vendor/models/jaguar.glb",
-  "bytes": 1163372,
+  "bytes": 489252,
   "n": 87
  },
  {
@@ -735,7 +735,7 @@
   "color": null,
   "name": "1965 Ford Mustang convertible",
   "src": "vendor/models/mustang.glb",
-  "bytes": 937832,
+  "bytes": 317252,
   "n": 88
  },
  {
@@ -746,7 +746,7 @@
   "color": null,
   "name": "Toyota Supra Mk IV",
   "src": "vendor/models/supra.glb",
-  "bytes": 1469828,
+  "bytes": 500624,
   "n": 89
  },
  {
@@ -757,7 +757,7 @@
   "color": null,
   "name": "BMW M4 CSL",
   "src": "vendor/models/bmw.glb",
-  "bytes": 1835880,
+  "bytes": 108592,
   "n": 90
  },
  {
@@ -768,7 +768,7 @@
   "color": null,
   "name": "Lamborghini Centenario LP-770",
   "src": "vendor/models/lambo.glb",
-  "bytes": 1447180,
+  "bytes": 666060,
   "n": 91
  }
 ]
