@@ -44,17 +44,6 @@
   "n": 4
  },
  {
-  "id": "car:defender:None",
-  "group": "Cars",
-  "type": "car",
-  "kind": "defender",
-  "color": null,
-  "name": "Land Rover Defender (built in code)",
-  "src": null,
-  "bytes": null,
-  "n": 5
- },
- {
   "id": "glb:vendor/models/husky.glb",
   "group": "People & animals",
   "type": "glb",
@@ -697,15 +686,6 @@
   "n": 83
  },
  {
-  "id": "glb:../reindeer3d/reindeer.glb",
-  "group": "Other",
-  "type": "glb",
-  "src": "../reindeer3d/reindeer.glb",
-  "name": "Gold reindeer (from your video)",
-  "bytes": 2856144,
-  "n": 84
- },
- {
   "id": "car:honda:None",
   "group": "Cars",
   "type": "car",
@@ -770,5 +750,14 @@
   "src": "vendor/models/lambo.glb",
   "bytes": 666060,
   "n": 91
+ },
+ {
+  "id": "glb:../reindeer3d/reindeer.glb",
+  "group": "Other",
+  "type": "glb",
+  "src": "../reindeer3d/reindeer.glb",
+  "name": "Gold reindeer (from your video)",
+  "bytes": null,
+  "n": 92
  }
 ]

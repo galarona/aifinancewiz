@@ -5,6 +5,7 @@ import { modelViews } from './modelviews.js';
 import { tourSteps } from './tour.js';
 import { addModels } from './assets.js';
 import { addFlora } from './flora.js';
+import { setWarm } from './warm.js';
 
 const params = new URLSearchParams(location.search);
 const CAPTURE = params.has('capture');
@@ -28,6 +29,16 @@ const roomLights = Array.from({ length: 4 }, () => { const l = new THREE.PointLi
 try { const f = new FontFace('Great Vibes', 'url(vendor/fonts/GreatVibes-Regular.ttf)'); await f.load(); document.fonts.add(f); } catch (e) { console.warn('sign font', e); }
 const world = buildWorld(scene);
 let tickModels = () => {};
+const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+let warmChain = Promise.resolve();
+setWarm((obj) => (warmChain = warmChain.then(async () => {
+  const texs = new Set();
+  obj.traverse((o) => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture) texs.add(v); });
+  for (const t of texs) { renderer.initTexture(t); await nextFrame(); }
+  await renderer.compileAsync(obj, camera, scene).catch(() => {});
+  await nextFrame();
+  return obj;
+})));
 addFlora(scene, world);
 world.onCar = () => applySky(sky);
 const modelsReady = addModels(scene, world).then((t) => { tickModels = t; });
@@ -89,12 +100,13 @@ const $ = (id) => document.getElementById(id);
 const fmtBar = (spent, limit) => `<div class="bar ${spent > limit ? 'over' : ''}"><i style="width:${Math.min(100, spent / limit * 100)}%"></i></div>`;
 function renderCart() {
   const total = cart.reduce((s, p) => s + p.cents, 0), month = BUDGET.spentMonth * 100 + total;
-  $('cart').innerHTML = `<div class="row1"><b>Cart</b><span>${cart.length} item${cart.length === 1 ? '' : 's'} · <b>${money(total)}</b></span></div>
+  $('cart').innerHTML = `<div class="icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/></svg>${cart.length ? `<b>${cart.length}</b>` : ''}</div><div class="row1"><b>Cart</b><span>${cart.length} item${cart.length === 1 ? '' : 's'} · <b>${money(total)}</b></span></div>
     <div class="muted">This month ${money(month)} / $${BUDGET.monthly}</div>${fmtBar(month / 100, BUDGET.monthly)}
     ${month / 100 > BUDGET.monthly ? '<div class="warn">Over monthly budget</div>' : ''}
     ${cart.length ? `<ul class="lines">${cart.slice(-4).reverse().map((p) => `<li>${p.title}<span>${money(p.cents)}</span></li>`).join('')}</ul>` : ''}`;
   $('shopCart').textContent = cart.length ? `Cart: ${cart.length} · ${money(total)}` : '';
 }
+$('cart').onclick = () => $('cart').classList.toggle('open');
 renderCart(); applySky(params.get('sky') === 'day' ? 'day' : 'dusk');
 modelsReady.then(() => applySky(sky));
 let toastT = 0; function toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; toastT = 2.2; }

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/addons/loaders/DRACOLoader.js';
 import { clone as skClone } from '../vendor/addons/utils/SkeletonUtils.js';
+import { warm } from './warm.js';
 
 const FERRARI_YAW = 0, PERSON_YAW = 0, DOG_YAW = 0;
 const loader = new GLTFLoader();
@@ -139,7 +140,7 @@ export async function addModels(scene, world) {
     const g = await (glbs[spot.kind] ||= load(spot.kind + '.glb')); if (!g) continue;
     const { car, mats } = glbCar(spot.kind, g.scene); world.carMats.push(...mats); shadows(car);
     car.traverse((c) => { if (c.isMesh && /SHADE|^Plane_0/.test(c.name)) c.castShadow = false; }); // baked ground shadows
-    car.position.set(spot.x, 0, spot.z); car.rotation.y = spot.rot; scene.add(car);
+    car.position.set(spot.x, 0, spot.z); car.rotation.y = spot.rot; await warm(car); scene.add(car);
     if (spot.group) spot.group.visible = false;
     else { car.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(car); world.colliders.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }); }
     world.onCar?.();

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { scanned } from './scanned.js';
+import { warm } from './warm.js';
 
 // Mirrors ShopBudget's DemoCatalog (ids B0DEMO00xx) plus home-decor items for the 3D houses (B0DEMO01xx).
 const P = (n, title, brand, cents, cat, stars, reviews, bullets) =>
@@ -344,7 +345,7 @@ const polyhaven = [
 ];
 
 // GLB products: an invisible box of the real size is the click target right away, and the GLB fills in once loaded.
-const gltf = new GLTFLoader();
+const gltf = new GLTFLoader(), glbCache = {};
 export const modelOf = {}; // product key → GLB path, for GLB-backed products
 for (const s of [...scanned, ...polyhaven]) {
   modelOf[s.key] = s.model;
@@ -353,7 +354,8 @@ for (const s of [...scanned, ...polyhaven]) {
     const [w, h, d] = s.size;
     const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ visible: false }));
     hit.position.y = h / 2; g.add(hit);
-    gltf.loadAsync(s.model).then(({ scene }) => {
+    (glbCache[s.model] ||= gltf.loadAsync(s.model)).then(({ scene: src }) => {
+      const scene = src.clone(true);
       const b = new THREE.Box3().setFromObject(scene), k = h / (b.max.y - b.min.y || 1), c = b.getCenter(new THREE.Vector3());
       scene.scale.setScalar(k); scene.position.set(-c.x * k, -b.min.y * k, -c.z * k);
       scene.traverse((o) => {
@@ -361,7 +363,7 @@ for (const s of [...scanned, ...polyhaven]) {
         o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); o.userData.root = g;
         o.userData.e0 = { c: o.material.emissive.getHex(), i: o.material.emissiveIntensity };
       });
-      g.add(scene);
+      return warm(scene).then(() => g.add(scene));
     }).catch((e) => console.warn('scanned model failed', s.model, e));
   };
 }

@@ -328,9 +328,9 @@ export function buildWorld(scene) {
     ferrari: (x, z, r, color = 0xe0141f) => sportsCar(x, z, r, { color, seat: 0x1a1a1a, quadTail: true, spoiler: true, profile: [[-2.25, 0.28], [2.2, 0.22], [2.32, 0.4], [1.3, 0.64], [0.5, 0.76], [-0.9, 0.78], [-1.6, 0.9], [-2.3, 0.82]] }),
     porsche: (x, z, r) => sportsCar(x, z, r, { color: 0x101012, seat: 0xa3262a, roundLights: true, profile: [[-2.2, 0.3], [2.2, 0.28], [2.3, 0.46], [1.7, 0.66], [0.6, 0.76], [-0.5, 0.8], [-1.5, 0.78], [-2.15, 0.6]] }),
     gwagon: (x, z, r) => suv(x, z, r, { color: 0xf4f3ef, gwagon: true }),
-    defender: (x, z, r) => suv(x, z, r, { color: 0x4a4d52, matte: true }),
   };
-  carSpots.push({ kind: 'porsche', x: -12, z: 3.4, rot: Math.PI / 2, group: CARS.porsche(-12, 3.4, Math.PI / 2) }, { kind: 'bmw', x: 12, z: 3.4, rot: Math.PI / 2 }, { kind: 'lambo', x: -4, z: 3.4, rot: Math.PI / 2 }, { kind: 'honda', x: 18, z: 3.4, rot: Math.PI / 2 }, { kind: 'jaguar', x: 26, z: 3.4, rot: Math.PI / 2 }, { kind: 'mustang', x: -20, z: 3.4, rot: Math.PI / 2 }, { kind: 'supra', x: -28, z: 3.4, rot: Math.PI / 2 }); // GLB-only vehicles (assets.js) carSpots.push({ kind: 'ferrari', x: -36.5, z: 3.4, rot: Math.PI / 2, group: CARS.ferrari(-36.5, 3.4, Math.PI / 2) }); // red Ferrari at the curb where the tour starts CARS.gwagon(22, 14.4, -Math.PI / 2);
+  carSpots.push({ kind: 'porsche', x: -12, z: 3.4, rot: Math.PI / 2, group: CARS.porsche(-12, 3.4, Math.PI / 2) }, { kind: 'bmw', x: 12, z: 3.4, rot: Math.PI / 2 }, { kind: 'lambo', x: -4, z: 3.4, rot: Math.PI / 2 }, { kind: 'honda', x: 18, z: 3.4, rot: Math.PI / 2 }, { kind: 'jaguar', x: 26, z: 3.4, rot: Math.PI / 2 }, { kind: 'mustang', x: -20, z: 3.4, rot: Math.PI / 2 }, { kind: 'supra', x: -28, z: 3.4, rot: Math.PI / 2 });
+  carSpots.push({ kind: 'ferrari', x: -36.5, z: 3.4, rot: Math.PI / 2, group: CARS.ferrari(-36.5, 3.4, Math.PI / 2) });
 
   // ---------- shared house pieces ----------
   const litGlass = new THREE.MeshStandardMaterial({ color: 0xffd9a8, emissive: 0xffb25a, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.8, depthWrite: false });

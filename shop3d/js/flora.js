@@ -2,6 +2,7 @@
 // Trees are baked billboards (tools/bake_impostor.py); potted plants are shrunk meshes (tools/flora_lod.py).
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
+import { warm } from './warm.js';
 
 const BASE = 'models/flora/';
 
@@ -43,12 +44,13 @@ export async function addFlora(scene, world) {
     if (meta[name]) {
       const tex = await texLoader.loadAsync(BASE + meta[name].file).catch(() => null);
       if (!tex) return;
-      scene.add(impostorMesh(meta[name], tex, list));
+      scene.add(await warm(impostorMesh(meta[name], tex, list)));
     } else {
       const g = await gl.loadAsync(BASE + name + '.glb').catch(() => null);
       if (!g) return;
       const box = new THREE.Box3().setFromObject(g.scene), h = box.max.y - box.min.y;
       g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      await warm(g.scene);
       for (const r of list) {
         const c = g.scene.clone(true), s = r.h / h; c.scale.setScalar(s); c.rotation.y = r.rot; c.position.set(r.x, r.y || 0, r.z);
         (r.parent || scene).add(c);
