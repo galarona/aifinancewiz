@@ -31,24 +31,21 @@ function retarget(target, source) {
   const facing = (root) => { const f = root.getObjectByName('mixamorigLeftFoot'), t = root.getObjectByName('mixamorigLeftToeBase'); if (!f || !t) return 0; const d = t.getWorldPosition(new THREE.Vector3()).sub(f.getWorldPosition(new THREE.Vector3())); return Math.atan2(d.x, d.z); };
   const yawFix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), facing(mRoot) - facing(sRoot)), yawInv = yawFix.clone().invert();
   const sT = new Map(), mT = new Map(), sB = new Map(bones.map((b) => [b.name, sRoot.getObjectByName(b.name)]));
-  // Michelle's T-pose arms sit higher than the soldier's: lower each arm chain about the axis that swings it toward the ground.
-  const armDeg = 165, corr = {};
+  // Arms ignore the soldier's motion (it threw Michelle's arms up): they hang at her sides with a gentle swing.
+  const arm = {};
   for (const side of ['Left', 'Right']) {
     const a = mRoot.getObjectByName(`mixamorig${side}Arm`), f = mRoot.getObjectByName(`mixamorig${side}ForeArm`);
-    if (!a || !f) continue; const dir = f.getWorldPosition(new THREE.Vector3()).sub(a.getWorldPosition(new THREE.Vector3())).normalize();
-    corr[side] = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, -1, 0)).normalize(), THREE.MathUtils.degToRad(armDeg));
+    if (!a || !f) continue; const dir = f.getWorldPosition(new THREE.Vector3()).sub(a.getWorldPosition(new THREE.Vector3())).normalize(), out = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+    arm[side] = { down: new THREE.Quaternion().setFromUnitVectors(dir, new THREE.Vector3(out.x * 0.12, -1, out.z * 0.12).normalize()), axis: out, sign: side === 'Left' ? 1 : -1 };
   }
-  for (const b of bones) {
-    sT.set(b.name, wq(sB.get(b.name)).invert()); const m = wq(b), side = /(Left|Right)(Arm|ForeArm|Hand)/.exec(b.name)?.[1];
-    if (side && corr[side]) m.premultiply(corr[side]);
-    mT.set(b.name, m);
-  }
+  for (const b of bones) { sT.set(b.name, wq(sB.get(b.name)).invert()); mT.set(b.name, wq(b)); }
   const fps = 30, n = Math.ceil(src.duration * fps) + 1, times = new Float32Array(n), vals = new Map(bones.map((b) => [b.name, new Float32Array(n * 4)]));
   for (let i = 0; i < n; i++) {
     const t = Math.min(src.duration - 1e-4, i / fps); times[i] = t; pose(sm, src, t); sRoot.updateMatrixWorld(true);
     const mW = new Map();
     for (const b of bones) {
-      const w = yawFix.clone().multiply(wq(sB.get(b.name)).multiply(sT.get(b.name))).multiply(yawInv).multiply(mT.get(b.name)); mW.set(b.name, w);
+      const side = /(Left|Right)(Arm|ForeArm|Hand)$/.exec(b.name)?.[1], A = side && arm[side];
+      const w = A ? new THREE.Quaternion().setFromAxisAngle(A.axis, A.sign * 0.2 * Math.sin(2 * Math.PI * t / src.duration)).multiply(A.down).multiply(mT.get(b.name)) : yawFix.clone().multiply(wq(sB.get(b.name)).multiply(sT.get(b.name))).multiply(yawInv).multiply(mT.get(b.name)); mW.set(b.name, w);
       const pw = mW.get(b.parent?.name) || wq(b.parent);
       pw.clone().invert().multiply(w).toArray(vals.get(b.name), i * 4);
     }

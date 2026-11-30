@@ -186,7 +186,7 @@ function endPtr(e) {
   const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
   if (e.pointerId === joyId) { joyId = null; joy = { x: 0, y: 0 }; joyEl.style.display = 'none'; joyEl.firstElementChild.style.transform = ''; return; }
   if (p && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6 && performance.now() - p.t < 500 && mode === 'walk') {
-    const nx = e.clientX / innerWidth * 2 - 1, ny = -(e.clientY / innerHeight) * 2 + 1, it = itemAt(nx, ny); if (it) openCard(it); else navTap(nx, ny);
+    const nx = e.clientX / innerWidth * 2 - 1, ny = -(e.clientY / innerHeight) * 2 + 1, it = itemAt(nx, ny); if (it && itemDist(it) < 3) openCard(it); else navTap(nx, ny);
   }
 }
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
@@ -284,16 +284,27 @@ for (const h of houses) {
   addNavPoint(h.data.cx, BACK_PATH_Z);                                     // backyard
 }
 let nav = null; const navRay = new THREE.Raycaster(); navRay.far = 45;
+const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+const itemDist = (it) => { const c = new THREE.Box3().setFromObject(it).getCenter(new THREE.Vector3()); return Math.hypot(c.x - player.x, c.z - player.z); };
+// Tap anywhere: walk to a white circle, to the tapped spot, or up to the tapped object (opening its card when it's for sale).
 function navTap(nx, ny) {
   if (tour && !tour.done) return;
   navRay.setFromCamera(new THREE.Vector2(nx, ny), camera);
-  const hit = navRay.intersectObjects([...navHits.filter((h) => h.parent.visible), ...blockers], false)[0], p = hit?.object.userData.nav;
-  if (!p) return; const path = navPath(player.x, player.z, p.x, p.z); nav = path && path.length ? { path, i: 0 } : null;
+  const hit = navRay.intersectObjects(scene.children, true).find((o) => o.object.isMesh && (o.object.userData.nav ? navGroup.visible && shown(o.object) : o.object.material.visible !== false && shown(o.object)));
+  if (!hit) return;
+  const o = hit.object, item = o.userData.root || null, d = navRay.ray.direction;
+  let gx = hit.point.x, gz = hit.point.z;
+  if (o.userData.nav) [gx, gz] = [o.userData.nav.x, o.userData.nav.z];
+  else if (item) { const c = new THREE.Box3().setFromObject(item).getCenter(new THREE.Vector3()), dx = player.x - c.x, dz = player.z - c.z, l = Math.hypot(dx, dz) || 1; [gx, gz] = [c.x + dx / l * 1.3, c.z + dz / l * 1.3]; }
+  else if (!hit.face || hit.face.normal.clone().transformDirection(o.matrixWorld).y < 0.7) { const l = Math.hypot(d.x, d.z) || 1; gx -= d.x / l * 0.6; gz -= d.z / l * 0.6; }
+  const path = navPath(player.x, player.z, gx, gz);
+  nav = path && path.length ? { path, i: 0, item } : null;
+  if (!nav && item) openCard(item);
 }
 function navStep(dt) {
   const [tx, tz] = nav.path[nav.i], dx = tx - player.x, dz = tz - player.z, dist = Math.hypot(dx, dz), sp = 3.2 * SPEEDS[speedIdx] * dt;
   if (dist > 0.05) player.yaw = turnToward(player.yaw, Math.atan2(-dx, -dz), 3.5 * dt);
-  if (dist <= sp) { player.x = tx; player.z = tz; if (++nav.i >= nav.path.length) nav = null; } else { player.x += dx / dist * sp; player.z += dz / dist * sp; }
+  if (dist <= sp) { player.x = tx; player.z = tz; if (++nav.i >= nav.path.length) { const it = nav.item; nav = null; if (it) { const c = new THREE.Box3().setFromObject(it).getCenter(new THREE.Vector3()); player.yaw = Math.atan2(-(c.x - player.x), -(c.z - player.z)); openCard(it); } } } else { player.x += dx / dist * sp; player.z += dz / dist * sp; }
   bob += dt * 9;
 }
 function updateNavPoints(t) {
