@@ -130,6 +130,7 @@ export function buildWorld(scene) {
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.08 * Math.sin(v.x * 9 + v.y * 7) * Math.cos(v.z * 8 - v.y * 5) + 0.05 * Math.sin(v.x * 23 + v.z * 19)); p.setXYZ(i, v.x, v.y, v.z); }
     g.computeVertexNormals(); return g; })();
   // foliage: each leafy blob gets a slightly shrunken core plus instanced alpha-tested leaf-sprig cards over its surface
+  const flora = []; let leafIM = null;
   const leafCards = [], cardQ = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), cardN = new THREE.Vector3(), cardP = new THREE.Vector3();
   let seed = 1234567; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const addMesh = (geo, m, x, y, z, sx, sy, sz) => {
@@ -255,9 +256,11 @@ export function buildWorld(scene) {
   const flag = (w, d) => { const t = textures.flagstone(); t.repeat.set(w / 2.4, d / 2.4); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 }); };
   box(scene, SL, 0.06, 2, flag(SL, 2), 0, 0, 1, { shadow: false, block: false });
   box(scene, SL, 0.06, 2, flag(SL, 2), 0, 0, 17, { shadow: false, block: false });
+  // Each procedural tree is swapped for a photoreal Poly Haven billboard (js/flora.js) once its atlas loads.
+  const realTree = (model, x, z, h, build) => { const c0 = leafCards.length, objs = build(); flora.push({ model, x, z, h, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs, cards: [c0, leafCards.length] }); };
   const tree = (x, z, s = 1) => {
-    cyl(scene, 0.12 * s, 0.18 * s, 2 * s, 0x5b4330, x, 0, z);
-    addMesh(ico, leafMats[1], x, 2.6 * s, z, 1.4 * s, 1.2 * s, 1.4 * s); addMesh(ico, leafMats[2], x + 0.5 * s, 3.4 * s, z - 0.3 * s, 1.0 * s, 0.9 * s, 1.0 * s);
+    realTree('jacaranda_tree', x, z, 4.6 * s, () => [cyl(scene, 0.12 * s, 0.18 * s, 2 * s, 0x5b4330, x, 0, z),
+      addMesh(ico, leafMats[1], x, 2.6 * s, z, 1.4 * s, 1.2 * s, 1.4 * s), addMesh(ico, leafMats[2], x + 0.5 * s, 3.4 * s, z - 0.3 * s, 1.0 * s, 0.9 * s, 1.0 * s)]);
     colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: z - 0.25, maxZ: z + 0.25 });
   };
   const lamp = (x, z, dir) => {
@@ -448,7 +451,7 @@ export function buildWorld(scene) {
   }
   const F = {
     rug: (g, f) => { const m = plane(g, f.w, f.d, M(f.color, { roughness: 1 }), 0, 0.008, 0); return { noCollide: true, m }; },
-    plant: (g, f) => { (PLANTS[f.kind] || PLANTS.palm)(g); const wx = f.house.cx + f.x, wz = FRONT_Z + f.z, r = f.kind === 'maple' || f.kind === 'blossom' ? 0.5 : 0.35; colliders.push({ minX: wx - r, maxX: wx + r, minZ: wz - r, maxZ: wz + r }); return { noCollide: true }; },
+    plant: (g, f) => { (PLANTS[f.kind] || PLANTS.palm)(g); if (f.kind === 'palm' || f.kind === 'bird') flora.push({ model: f.kind === 'palm' ? 'potted_plant_01' : 'potted_plant_02', x: 0, z: 0, h: f.kind === 'palm' ? 1.9 : 1.4, rot: f.x * 7 % 6.283, parent: g, objs: [...g.children] }); const wx = f.house.cx + f.x, wz = FRONT_Z + f.z, r = f.kind === 'maple' || f.kind === 'blossom' ? 0.5 : 0.35; colliders.push({ minX: wx - r, maxX: wx + r, minZ: wz - r, maxZ: wz + r }); return { noCollide: true }; },
     tvstand: (g, f) => {
       const w = f.w || 2; box(g, w, 0.55, 0.45, ebonyM, 0, 0, 0); box(g, w + 0.04, 0.03, 0.47, ebonyM, 0, 0.55, 0);
       for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, w - 0.08, 8), ebonyM); r.rotation.z = Math.PI / 2; r.position.set(0, 0.06 + i * 0.046, 0.225); g.add(r); }
@@ -944,11 +947,11 @@ export function buildWorld(scene) {
     for (const e of [-1, 1]) { const m = plane(scene, SL - 4.4, 0.5, new THREE.MeshStandardMaterial({ map: textures.grass(), roughness: 1 }), 0, 0.13, 9 + e * 1.0); m.receiveShadow = true; }
     const kinds = ['shrub', 'white', 'grass', 'box', 'pink', 'shrub', 'purple', 'grass', 'red', 'box'];
     for (let x = -SL / 2 + 4, i = 0; x <= SL / 2 - 4; x += 2.0, i++) { const k = kinds[i % kinds.length]; plantAt(k === 'purple' || k === 'red' ? (k === 'red' ? 'red' : 'pink') : k, x + 0.5, 9 + ((i * 7) % 5 - 2) * 0.32, 0.2); }
-    for (let x = -254; x <= 254; x += 8) { if (Math.abs(x - 17) < 1.5 || Math.abs(x + 17) < 1.5) continue; const s = 0.95 + ((x * 13) % 5) * 0.04; cyl(scene, 0.11 * s, 0.16 * s, 2.4 * s, 0x6a5440, x, 0.12, 9); addMesh(ico, leafMats[1], x, 3.0 * s, 9, 1.5 * s, 1.1 * s, 1.5 * s); addMesh(ico, leafMats[2], x + 0.4, 3.7 * s, 8.8, 1.1 * s, 0.85 * s, 1.1 * s); addMesh(ico, leafMats[1], x - 0.5, 3.4 * s, 9.3, 0.9 * s, 0.7 * s, 0.9 * s); colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: 8.75, maxZ: 9.25 }); }
+    for (let x = -254; x <= 254; x += 8) { if (Math.abs(x - 17) < 1.5 || Math.abs(x + 17) < 1.5) continue; const s = 0.95 + ((x * 13) % 5) * 0.04; realTree('tree_small_02', x, 9, 5.0 * s, () => [cyl(scene, 0.11 * s, 0.16 * s, 2.4 * s, 0x6a5440, x, 0.12, 9), addMesh(ico, leafMats[1], x, 3.0 * s, 9, 1.5 * s, 1.1 * s, 1.5 * s), addMesh(ico, leafMats[2], x + 0.4, 3.7 * s, 8.8, 1.1 * s, 0.85 * s, 1.1 * s), addMesh(ico, leafMats[1], x - 0.5, 3.4 * s, 9.3, 0.9 * s, 0.7 * s, 0.9 * s)]); colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: 8.75, maxZ: 9.25 }); }
     const pit = (x, z, palm) => {
       box(scene, 1.0, 0.12, 1.0, curbM, x, 0, z, { block: false }); box(scene, 0.86, 0.02, 0.86, soilM, x, 0.1, z, { shadow: false, block: false });
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; flowerBush(x + Math.cos(a) * 0.3, z + Math.sin(a) * 0.3, ['white', 'pink', 'purple'][i % 3], 0.2); }
-      if (palm) palmTree(x, z, 4.6, 0.25); else { cyl(scene, 0.09, 0.13, 2.2, 0x6a5440, x, 0.1, z); addMesh(ico, leafMats[1], x, 2.8, z, 1.25, 1.0, 1.25); addMesh(ico, leafMats[2], x + 0.35, 3.4, z - 0.2, 0.9, 0.75, 0.9); colliders.push({ minX: x - 0.2, maxX: x + 0.2, minZ: z - 0.2, maxZ: z + 0.2 }); }
+      if (palm) palmTree(x, z, 4.6, 0.25); else { realTree('tree_small_02', x, z, 4.8, () => [cyl(scene, 0.09, 0.13, 2.2, 0x6a5440, x, 0.1, z), addMesh(ico, leafMats[1], x, 2.8, z, 1.25, 1.0, 1.25), addMesh(ico, leafMats[2], x + 0.35, 3.4, z - 0.2, 0.9, 0.75, 0.9)]); colliders.push({ minX: x - 0.2, maxX: x + 0.2, minZ: z - 0.2, maxZ: z + 0.2 }); }
     };
     for (let x = -255, i = 0; x <= 255; x += 10, i++) { pit(x, 1.55, i % 2 === 1); pit(x + 5, 16.45, i % 2 === 0); }
   }
@@ -960,9 +963,10 @@ export function buildWorld(scene) {
     leaf(132, 40, -Math.PI / 2, 46, 15);
     const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 8;
     const cardM = new THREE.MeshStandardMaterial({ map: lt, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, emissive: 0x0b160a });
-    const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), cardM, leafCards.length), one = new THREE.Vector3();
+    const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), cardM, leafCards.length), one = new THREE.Vector3(); leafIM = im;
     leafCards.forEach(([pp, qq, sc, col], i) => { im.setMatrixAt(i, m4.compose(pp, qq, one.set(sc, sc, sc))); im.setColorAt(i, col); });
     im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
   }
-  return { colliders, shoppables, blockers, houses: runtime, glows, litGlass, lampGlass, carSpots, carMats, tick: (dt) => { for (const t of tickers) t(dt); } };
+  const hideLeafCards = ([a, b]) => { if (!leafIM || a >= b) return; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = a; i < b; i++) leafIM.setMatrixAt(i, z); leafIM.instanceMatrix.needsUpdate = true; };
+  return { flora, hideLeafCards, colliders, shoppables, blockers, houses: runtime, glows, litGlass, lampGlass, carSpots, carMats, tick: (dt) => { for (const t of tickers) t(dt); } };
 }

@@ -3,6 +3,7 @@ import { buildWorld, FRONT_Z, BACK_PATH_Z } from './world.js';
 import { buildItem, money, amazonUrl } from './products.js';
 import { tourSteps } from './tour.js';
 import { addModels } from './assets.js';
+import { addFlora } from './flora.js';
 
 const params = new URLSearchParams(location.search);
 const CAPTURE = params.has('capture');
@@ -26,6 +27,7 @@ const roomLights = Array.from({ length: 4 }, () => { const l = new THREE.PointLi
 try { const f = new FontFace('Great Vibes', 'url(vendor/fonts/GreatVibes-Regular.ttf)'); await f.load(); document.fonts.add(f); } catch (e) { console.warn('sign font', e); }
 const world = buildWorld(scene);
 let tickModels = () => {};
+addFlora(scene, world);
 const modelsReady = addModels(scene, world).then((t) => { tickModels = t; });
 if (CAPTURE) await modelsReady;
 const pmrem = new THREE.PMREMGenerator(renderer), envCache = new Map();
