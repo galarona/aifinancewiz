@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Gold Reindeer – 3D scan</title>
+<style>
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:radial-gradient(#fdfbf6,#d9d3c6);font-family:-apple-system,system-ui,sans-serif;color:#222}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#info{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(255,255,255,.85);padding:8px 14px;border-radius:12px;font-size:14px;text-align:center;max-width:calc(100% - 24px)}
+#info button{margin-left:8px;font-size:14px;padding:4px 10px;border-radius:8px;border:1px solid #bbb;background:#fff}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px}
+</style>
+<script type="importmap">{"imports":{"three":"../shop3d/vendor/three.module.js"}}</script>
+</head><body>
+<canvas id="c"></canvas><div id="load">Loading 3D model…</div>
+<div id="info"><b>Gold Reindeer</b> · 3D model made from a phone video (TripoSR)<br>Drag to turn · pinch or scroll to zoom<button id="spin">Pause spin</button></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../shop3d/vendor/addons/loaders/GLTFLoader.js';
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+{ // simple studio reflections so the brass reads as metal
+  const env = new THREE.Scene(), box = new THREE.BoxGeometry(1, 1, 1);
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: 0x8a8070, side: THREE.BackSide })));
+  for (const [x, y, z, sx, sy, sz, c] of [[0, 9, 0, 14, .3, 14, 0xffffff], [-9, 3, 4, .3, 6, 8, 0xfff2dd], [9, 2, -3, .3, 5, 6, 0xdde8ff], [0, -6, 0, 30, .3, 30, 0x3a3228]]) {
+    const l = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: c })); l.position.set(x, y, z); l.scale.set(sx, sy, sz); env.add(l);
+  }
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.04).texture;
+}
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a60, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+const pivot = new THREE.Group(); scene.add(pivot);
+let size = 1, dist = 1, yaw = 0, pitch = 0.25, auto = true;
+new GLTFLoader().load(new URLSearchParams(location.search).get('m') || 'reindeer.glb', (g) => {
+  g.scene.traverse((o) => { if (o.isMesh) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.28 }); } });
+  const m = g.scene, box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3());
+  size = box.getSize(new THREE.Vector3()).length();
+  m.position.sub(c); pivot.add(m); dist = 1;
+  document.getElementById('load').remove();
+}, undefined, () => { document.getElementById('load').textContent = 'Could not load the model.'; });
+const btn = document.getElementById('spin');
+btn.onclick = () => { auto = !auto; btn.textContent = auto ? 'Pause spin' : 'Spin'; };
+const ptrs = new Map(); let pinch0 = 0;
+canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+canvas.addEventListener('pointermove', (e) => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  if (ptrs.size === 2) {
+    p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch0) dist = Math.max(0.3, Math.min(3, dist * pinch0 / d)); pinch0 = d; return;
+  }
+  yaw += (e.clientX - p.x) * 0.01; pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - p.y) * 0.01));
+  p.x = e.clientX; p.y = e.clientY;
+});
+const up = (e) => { ptrs.delete(e.pointerId); pinch0 = 0; };
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); dist = Math.max(0.3, Math.min(3, dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+let last = performance.now();
+renderer.setAnimationLoop((t) => {
+  const dt = (t - last) / 1000; last = t;
+  if (auto && !ptrs.size) yaw += dt * 0.8;
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const half = Math.min(camera.fov, 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) * 180 / Math.PI) * Math.PI / 360;
+  const r = dist * size * 0.5 / Math.sin(half) * 0.8;  // dist = zoom factor; 1 fits the whole model on any screen shape
+  camera.position.set(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, Math.cos(yaw) * Math.cos(pitch) * r);
+  camera.lookAt(0, 0, 0); renderer.render(scene, camera);
+});
+</script></body></html>
