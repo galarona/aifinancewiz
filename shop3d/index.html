@@ -25,7 +25,7 @@ button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:#e5e
 button.primary{background:#ff9900;color:#111;font-weight:600}button.on{background:#1d1d1f;color:#fff}button.pressed{transform:scale(.94);filter:brightness(.85)}
 #panel{top:110px;right:12px;width:300px;padding:14px;display:none;max-height:calc(100% - 180px);overflow-y:auto;overscroll-behavior:contain}
 @media (max-height:520px){#panel{top:56px;max-height:calc(100% - 68px)}#preview{height:90px}}
-#preview{width:272px;height:150px;border-radius:10px;background:linear-gradient(#f3f4f6,#dfe3e8);display:block}
+#preview{touch-action:none;cursor:grab;width:272px;height:150px;border-radius:10px;background:linear-gradient(#f3f4f6,#dfe3e8);display:block}
 #panel h3{margin:4px 0 2px;font-size:16px}#panel .price{font-size:22px;font-weight:700;margin:6px 0}
 #panel ul{margin:6px 0;padding-left:18px;font-size:12px;color:#333}#panel .row{display:flex;gap:8px;margin-top:10px}#panel .row button{flex:1}
 #cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;border:2px solid rgba(255,255,255,.85);pointer-events:none}
@@ -39,6 +39,15 @@ button.primary{background:#ff9900;color:#111;font-weight:600}button.on{backgroun
 #caption,#toast,#prompt,#room,#hname{max-width:calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));white-space:normal;text-align:center}
 button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#speed .lbl{font-size:10px;font-weight:700;color:#666;text-transform:uppercase}
 @media (max-width:700px){#modes,#panel{left:calc(12px + env(safe-area-inset-left))}#hname{font-size:30px}#room{max-width:44%;font-size:13px}#speed button{width:34px;height:34px;font-size:20px}}
+#shop{position:fixed;inset:0;z-index:50;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f3f1ec;padding-bottom:env(safe-area-inset-bottom)}
+#shopCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#shopHead{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));background:rgba(243,241,236,.96);border-bottom:1px solid #ddd}
+#shopHead b{font-size:18px}#shopHead .sp{flex:1}#shopHead button{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:0;background:#1d1d1f;color:#fff}
+#shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:12px calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
+#shopGrid .tile{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px #0002;cursor:pointer}
+#shopGrid .view{aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#fff,#e4dfd4)}
+#shopGrid .lbl{padding:8px 10px 10px;font-size:13px;line-height:1.3}#shopGrid .price{font-weight:700;margin-top:4px}
+#panel{z-index:60}#toast{z-index:61}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head><body>
@@ -52,9 +61,11 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#spee
 <div id="panel" class="card"><canvas id="preview" width="272" height="150"></canvas><div id="info"></div>
   <div class="row"><button class="primary" id="add">Add to Cart</button><button id="amz" style="display:none">Buy on Amazon</button><button id="close">Close</button></div></div>
 <div id="toast" class="card"></div>
+<div id="shop"><canvas id="shopCanvas"></canvas><div id="shopHead"><b>All products</b><span class="muted" id="shopN"></span><span class="sp"></span><span class="muted" id="shopCart"></span><button id="shopClose">Close</button></div>
+<div id="shopGrid"></div><div class="muted" style="padding:18px 16px">Tap an item for price, reviews and Buy. <a href="gallery.html">See every 3D model</a></div></div>
 <div id="caption" class="card"></div>
 <div id="seen"></div><div id="help" class="card"><b>Walk:</b> WASD / arrows (Shift or +/− = speed), drag to look. <b>Shop:</b> click a glowing item. <b>Phone:</b> left thumb walks, right thumb looks, tap items. Tap anything to walk to it; white circles mark doors, rooms and houses.</div>
 <div id="houses" class="card"><div class="muted" style="padding:2px 4px">Go to a house</div><div id="housesList"></div></div>
-<div id="modes" class="card"><button id="bHouses">Houses</button><button id="bTour">Watch tour</button><button id="bSky">Day</button><button id="bWalk" class="on">Walk</button><button id="bAerial">Aerial</button></div>
+<div id="modes" class="card"><button id="bHouses">Houses</button><button id="bShop">Products</button><button id="bTour">Watch tour</button><button id="bSky">Day</button><button id="bWalk" class="on">Walk</button><button id="bAerial">Aerial</button></div>
 <script type="module" src="./js/main.js"></script>
 </body></html>

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildWorld, FRONT_Z, BACK_PATH_Z } from './world.js';
-import { buildItem, money, amazonUrl } from './products.js';
+import { buildItem, money, amazonUrl, catalog, builders, modelOf } from './products.js';
+import { modelViews } from './modelviews.js';
 import { tourSteps } from './tour.js';
 import { addModels } from './assets.js';
 import { addFlora } from './flora.js';
@@ -91,6 +92,7 @@ function renderCart() {
     <div class="muted">This month ${money(month)} / $${BUDGET.monthly}</div>${fmtBar(month / 100, BUDGET.monthly)}
     ${month / 100 > BUDGET.monthly ? '<div class="warn">Over monthly budget</div>' : ''}
     ${cart.length ? `<ul class="lines">${cart.slice(-4).reverse().map((p) => `<li>${p.title}<span>${money(p.cents)}</span></li>`).join('')}</ul>` : ''}`;
+  $('shopCart').textContent = cart.length ? `Cart: ${cart.length} · ${money(total)}` : '';
 }
 renderCart(); applySky(params.get('sky') === 'day' ? 'day' : 'dusk');
 modelsReady.then(() => applySky(sky));
@@ -113,6 +115,17 @@ function renderPreview() {
 }
 const pScene = new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.2)); const pl = new THREE.DirectionalLight(0xffffff, 2); pl.position.set(1, 2, 2); pScene.add(pl);
 const pCam = new THREE.PerspectiveCamera(35, 272 / 150, 0.01, 50); let pItem = null; let openItem = null;
+// card preview spins on its own; drag it to turn it (spin resumes on release)
+let pDrag = null;
+$('preview').addEventListener('pointerdown', (e) => { e.stopPropagation(); $('preview').setPointerCapture(e.pointerId); pDrag = { x: e.clientX, y: e.clientY }; });
+$('preview').addEventListener('pointermove', (e) => {
+  if (!pDrag || !pItem) return;
+  pItem.rotation.y += (e.clientX - pDrag.x) * 0.012;
+  pItem.rotation.x = Math.max(-0.8, Math.min(0.8, pItem.rotation.x + (e.clientY - pDrag.y) * 0.008));
+  pDrag = { x: e.clientX, y: e.clientY };
+});
+for (const ev of ['pointerup', 'pointercancel']) $('preview').addEventListener(ev, () => { pDrag = null; });
+function spinPreview(dt) { if (pItem && openItem && !pDrag) pItem.rotation.y += dt * 0.9; }
 function openCard(item) {
   const p = item.userData.product; openItem = item;
   if (pItem) pScene.remove(pItem);
@@ -220,6 +233,31 @@ let pickedHouse = null;
 $('housesList').innerHTML = houses.map((h, i) => `<button data-i="${i}"><b>${h.data.name}</b><span>${h.data.blurb} · ${new Set(shoppables.filter((s) => s.userData.house === h.data.id).map((s) => s.userData.key)).size} items</span></button>`).join('');
 $('housesList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const h = houses[+b.dataset.i]; pickedHouse = h; nav = null; stopTour(); setMode('walk'); Object.assign(player, { x: h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), z: 3, yaw: 0, pitch: -0.05 }); $('houses').classList.remove('open'); };
 $('bHouses').onclick = () => $('houses').classList.toggle('open');
+
+// "Products": every purchasable item as a scrolling grid of spinning previews; tap one for its product card.
+let shopViews = null, shopOpen = false;
+async function openShop() {
+  stopTour(); $('houses').classList.remove('open'); $('shop').style.display = 'block'; shopOpen = true;
+  if (!shopViews) {
+    shopViews = modelViews($('shopCanvas'), { root: $('shop') });
+    const num = Object.fromEntries((await fetch('gallery.json').then((r) => r.json()).catch(() => [])).map((i) => [i.id, i.n]));
+    const where = {}; for (const s of shoppables) where[s.userData.key] ||= s.userData.house;
+    const keys = Object.keys(catalog).filter((k) => builders[k]).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] }))
+      .sort((a, b) => (a.n ?? 1e9) - (b.n ?? 1e9));
+    $('shopN').textContent = `${keys.length} items`;
+    for (const { k, n } of keys) {
+      const p = catalog[k], el = document.createElement('div'); el.className = 'tile';
+      el.innerHTML = `<div class="view"></div><div class="lbl">${n ? `<b>#${n}</b> ` : ''}${p.title}<div class="price">${money(p.cents)} <span class="muted">★ ${p.stars}</span></div></div>`;
+      $('shopGrid').append(el);
+      shopViews.add(el.querySelector('.view'), async () => ({ obj: buildItem(k) }));
+      el.onclick = () => { const it = buildItem(k); it.userData.house = where[k]; openCard(it); };
+    }
+  }
+  shopViews.start();
+}
+function closeShop() { $('shop').style.display = 'none'; shopOpen = false; shopViews?.stop(); closeCard(); }
+$('bShop').onclick = openShop; $('shopClose').onclick = closeShop;
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && shopOpen && !openItem) closeShop(); });
 
 // ---------- minimap ----------
 const map = $('map'), mg = map.getContext('2d'), MX0 = -60, MX1 = 60, MZ0 = -28, MZ1 = 28;
@@ -427,7 +465,6 @@ function update(dt) {
   const prompt = !place.house && nd < 10 && mode === 'walk' ? `${nh.data.name} · ${nh.data.blurb} — walk through the front door to shop` : '';
   $('prompt').textContent = prompt; $('prompt').style.display = prompt ? 'block' : 'none';
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.display = 'none'; }
-  if (pItem && openItem) pItem.rotation.y += dt * 0.9;
   updateSeen(dt, place);
 }
 // faint bottom-left list of the products in view in the current house
@@ -465,7 +502,7 @@ if (CAPTURE) {
   update(0); render();
 } else {
   let last = performance.now();
-  const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); render(); requestAnimationFrame(frame); };
+  const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; spinPreview(dt); if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }

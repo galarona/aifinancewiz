@@ -72,7 +72,7 @@ export const catalog = {
   diamondrug: { ...P(141, 'Beige Diamond Trellis Tassel Area Rug, 8 x 10 ft', 'nuLOOM', 21999, 'Home & Kitchen', 4.5, 6410, ['Hand-loomed look', 'Tassel fringe', 'Low pile, easy clean']), amazon: true },
 };
 
-export const amazonUrl = (p) => 'https://www.amazon.com/s?k=' + encodeURIComponent(p.title);
+export const amazonUrl = (p) => p.url || 'https://www.amazon.com/s?k=' + encodeURIComponent(p.title);
 
 // Trim profiles (x = out from the wall, y = up), extruded along +z. Crown hangs from y = 0 down.
 export function moldingGeometry(kind, len) {
@@ -345,8 +345,10 @@ const polyhaven = [
 
 // GLB products: an invisible box of the real size is the click target right away, and the GLB fills in once loaded.
 const gltf = new GLTFLoader();
+export const modelOf = {}; // product key → GLB path, for GLB-backed products
 for (const s of [...scanned, ...polyhaven]) {
-  catalog[s.key] = { id: s.id, title: s.title, brand: s.brand, cents: s.cents, cat: s.cat, stars: s.stars || 0, reviews: s.reviews || 0, bullets: s.bullets || [], amazon: !!s.amazon };
+  modelOf[s.key] = s.model;
+  catalog[s.key] = { id: s.id, title: s.title, brand: s.brand, cents: s.cents, cat: s.cat, stars: s.stars || 0, reviews: s.reviews || 0, bullets: s.bullets || [], amazon: !!s.amazon, url: s.url };
   builders[s.key] = (g) => {
     const [w, h, d] = s.size;
     const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ visible: false }));
