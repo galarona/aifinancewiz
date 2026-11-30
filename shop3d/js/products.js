@@ -399,6 +399,9 @@ const vehicles = [
 const gltf = new GLTFLoader(), glbCache = {}, draco = new DRACOLoader(); draco.setDecoderPath('vendor/addons/libs/draco/gltf/'); gltf.setDRACOLoader(draco);
 const XK = 'sh0p3d-xk-2026';
 export const fetchModel = (u) => track(!u.endsWith('.bin') ? gltf.loadAsync(u) : fetch(u).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + u); return r.arrayBuffer(); }).then((buf) => { const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) a[i] ^= XK.charCodeAt(i % XK.length); return gltf.parseAsync(buf, ''); }));
+// Deferred GLB loads: world items wait until the player is near (or inside their house); main.js drains `lazy`.
+let defer = null;
+export const lazy = [], setDefer = (d) => { defer = d; };
 export const modelOf = {}; // product key → GLB path, for GLB-backed products
 for (const s of [...scanned, ...polyhaven, ...envato, ...vehicles]) {
   modelOf[s.key] = s.model;
@@ -407,7 +410,7 @@ for (const s of [...scanned, ...polyhaven, ...envato, ...vehicles]) {
     const [w, h, d] = s.size;
     const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ visible: false }));
     hit.position.y = h / 2; g.add(hit);
-    (glbCache[s.model] ||= fetchModel(s.model)).then(({ scene: src }) => {
+    const load = () => (glbCache[s.model] ||= fetchModel(s.model)).then(({ scene: src }) => {
       const scene = src.clone(true); if (s.rx) scene.rotation.x = s.rx;
       const b = new THREE.Box3().setFromObject(scene), k = h / (b.max.y - b.min.y || 1), c = b.getCenter(new THREE.Vector3());
       scene.scale.setScalar(k); scene.position.set(-c.x * k, -b.min.y * k, -c.z * k);
@@ -419,6 +422,7 @@ for (const s of [...scanned, ...polyhaven, ...envato, ...vehicles]) {
       });
       return warm(scene).then(() => g.add(scene));
     }).catch((e) => console.warn('scanned model failed', s.model, e));
+    if (defer) lazy.push({ g, load, ...defer }); else load();
   };
 }
 

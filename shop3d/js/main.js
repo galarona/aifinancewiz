@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildWorld, FRONT_Z, BACK_PATH_Z } from './world.js';
-import { buildItem, money, amazonUrl, catalog, builders, modelOf, fetchModel } from './products.js';
+import { buildItem, money, amazonUrl, catalog, builders, modelOf, fetchModel, lazy } from './products.js';
 import { onProgress } from './progress.js';
 import { modelViews } from './modelviews.js';
 import { tourSteps, houseTours } from './tour.js';
@@ -105,6 +105,7 @@ const rayTargets = [...shopMeshes, ...blockers];
 
 // ---------- state ----------
 const player = { x: -56, z: 1, yaw: -Math.PI / 2, pitch: -0.05 };
+loadNearby();
 let mode = 'walk';                 // walk | aerial
 const aerial = { angle: 0.3, dist: 50, t: 0 };
 const keys = {};
@@ -396,6 +397,11 @@ function navTap(nx, ny) {
 }
 // Aerial tap: drop back to walk view and walk to whatever was tapped.
 let roomsFor = null, plantTick = 0;
+let lazyTick = 0;
+function loadNearby() {
+  const hid = currentPlace().house?.data.id, v = new THREE.Vector3();
+  for (let i = lazy.length; i--;) { const e = lazy[i]; if (e.inside ? e.house === hid : (e.g.getWorldPosition(v), Math.hypot(v.x - player.x, v.z - player.z) < 60)) { lazy.splice(i, 1); e.load(); } }
+}
 function roomButtons(h) {
   roomsFor = h; const el = $('rooms'); el.innerHTML = ''; el.style.display = h ? 'flex' : 'none'; if (!h) return;
   const b0 = h.bounds, dests = [...h.rooms.map((r) => [r.name, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]), ['Front yard', h.door.x, h.door.z + 4], ['Backyard', (b0.x0 + b0.x1) / 2, b0.z0 - 3]];
@@ -530,7 +536,7 @@ function update(dt) {
   if (place.house) world.wasInside = true; else if (world.wasInside) world.leftHouse = true;
   { const rh = mode === 'walk' && !(tour && !tour.done) ? place.house : null; if (rh !== roomsFor) roomButtons(rh); if (rh) for (const b of $('rooms').children) b.classList.toggle('on', b.textContent === place.room?.name); }
   if (world.plantChunks && (plantTick = (plantTick + 1) % 12) === 0) { const cx = camera.position.x, cz = camera.position.z; for (const c of world.plantChunks) c.im.visible = Math.hypot(c.x - cx, c.z - cz) < 75; }
-  for (const h of houses) { const v = mode !== 'walk' || place.house === h || Math.hypot(h.door.x - player.x, h.door.z - player.z) < 16; if (h.inner.visible !== v) h.inner.visible = v; }
+  for (const h of houses) { const v = place.house === h; if (h.inner.visible !== v) h.inner.visible = v; }
   for (const h of houses) { const rs = h.rooms, cur = place.house === h && mode === 'walk' ? place.room : null; h.roomGroups.forEach((rg, i) => { const r = rs[i], v = !cur || r === cur || touches(r, cur); if (rg.visible !== v) rg.visible = v; }); }
   world.indoors = !!place.house && Math.hypot(place.house.door.x - player.x, place.house.door.z - player.z) > 3 && Math.abs(wrap(player.yaw - Math.PI)) > 1.3;
   facingHouse = mode === 'walk' && !place.house && !(tour && !tour.done) ? houses.find((h) => player.x > h.bounds.x0 - 2 && player.x < h.bounds.x1 + 2 && player.z > h.bounds.z1 - 0.5 && player.z < 9 && Math.abs(wrap(player.yaw)) < 0.7) || null : null;
@@ -578,7 +584,7 @@ if (CAPTURE) {
   update(0); render();
 } else {
   let last = performance.now();
-  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if (loading) { if (spinObj) spinObj.rotation.y += dt * 0.9; loadCam.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight); loadCam.updateProjectionMatrix(); renderer.render(loadScene, loadCam); } else if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
+  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading) { if (spinObj) spinObj.rotation.y += dt * 0.9; loadCam.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight); loadCam.updateProjectionMatrix(); renderer.render(loadScene, loadCam); } else if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }

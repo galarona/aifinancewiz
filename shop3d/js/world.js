@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { houses, decorHouses } from './houses.js';
-import { buildItem, catalog, moldingGeometry, trimMaterial, fetchModel } from './products.js';
+import { buildItem, catalog, moldingGeometry, trimMaterial, fetchModel, setDefer } from './products.js';
 import { warm } from './warm.js';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from '../vendor/addons/utils/BufferGeometryUtils.js';
@@ -79,6 +79,7 @@ function floorMaterial(kind, w, d) {
 }
 
 export function buildWorld(scene) {
+  setDefer({ inside: false });
   const colliders = [], shoppables = [], blockers = [], runtime = [], tickers = [], carSpots = [], carMats = [];
   const addCollider = (obj) => { obj.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(obj); colliders.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }); };
 
@@ -764,7 +765,9 @@ export function buildWorld(scene) {
     for (const f of h.furniture) {
       const room = h.rooms.find((r) => f.x >= r.x0 && f.x <= r.x1 && f.z >= r.z0 && f.z <= r.z1);
       const fg = new THREE.Group(); fg.position.set(f.x, 0, f.z); fg.rotation.y = THREE.MathUtils.degToRad(f.r || 0); (f.z > 0 ? g : room ? roomGroups[h.rooms.indexOf(room)] : inner).add(fg);
+      setDefer({ house: h.id, inside: f.z <= 0 });
       const res = F[f.t](fg, { ...f, house: h }) || {};
+      setDefer({ inside: false });
       if (!res.noCollide) addCollider(fg);
       if (room?.theme) themeTint(fg, room.theme);
       if (res.surface) res.surface();
@@ -966,5 +969,6 @@ export function buildWorld(scene) {
     im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
   }
   const hideLeafCards = ([a, b]) => { if (!leafIM || a >= b) return; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = a; i < b; i++) leafIM.setMatrixAt(i, z); leafIM.instanceMatrix.needsUpdate = true; };
+  setDefer(null);
   return { flora, hideLeafCards, colliders, shoppables, blockers, houses: runtime, glows, litGlass, lampGlass, carSpots, carMats, cars: CARS, tick: (dt) => { for (const t of tickers) t(dt); } };
 }
