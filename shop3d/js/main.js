@@ -176,6 +176,8 @@ canvas.addEventListener('pointermove', (e) => {
   const p = ptrs.get(e.pointerId);
   if (!p) { if (e.pointerType === 'mouse' && mode === 'walk') { const it = itemAt(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); mouseHover = it; } return; }
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  const pinch = [...ptrs].filter(([id]) => id !== joyId && id !== e.pointerId).map(([, q]) => q)[0];
+  if (pinch && e.pointerId !== joyId && mode === 'walk') { const d0 = Math.hypot(p.x - dx - pinch.x, p.y - dy - pinch.y), d1 = Math.hypot(p.x - pinch.x, p.y - pinch.y); if (d0 > 10) setZoom(zoom * d1 / d0); p.drag = pinch.drag = true; return; }
   if (e.pointerId === joyId) { let vx = e.clientX - joyStart.x, vy = e.clientY - joyStart.y; const l = Math.hypot(vx, vy), m = 45; if (l > m) { vx *= m / l; vy *= m / l; } joy = { x: vx / m, y: vy / m }; joyEl.firstElementChild.style.transform = `translate(${vx}px,${vy}px)`; return; }
   if (!p.drag) { if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6) return; p.drag = true; }
   if (mode === 'walk') { player.yaw -= dx * 0.004; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * 0.004)); }
@@ -190,7 +192,7 @@ function endPtr(e) {
   }
 }
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-canvas.addEventListener('wheel', (e) => { if (mode === 'aerial') aerial.dist = Math.max(20, Math.min(90, aerial.dist + e.deltaY * 0.03)); });
+canvas.addEventListener('wheel', (e) => { if (mode === 'walk') setZoom(zoom * Math.exp(-e.deltaY * 0.001)); else if (mode === 'aerial') aerial.dist = Math.max(20, Math.min(90, aerial.dist + e.deltaY * 0.03)); });
 
 function setMode(m) {
   mode = m; $('bWalk').classList.toggle('on', m === 'walk'); $('bAerial').classList.toggle('on', m === 'aerial');
@@ -203,6 +205,8 @@ $('bSky').onclick = () => applySky(sky === 'dusk' ? 'day' : 'dusk');
 // walking speed
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2, 3]; let speedIdx = 2;
 const setSpeed = (i) => { speedIdx = Math.max(0, Math.min(SPEEDS.length - 1, i)); $('spVal').textContent = SPEEDS[speedIdx] + '×'; };
+let zoom = 1; const setZoom = (z) => { zoom = Math.max(1, Math.min(3, z)); camera.fov = 68 / zoom; camera.updateProjectionMatrix(); };
+$('zIn').onclick = () => setZoom(zoom * 1.25); $('zOut').onclick = () => setZoom(zoom / 1.25);
 $('spUp').onclick = () => setSpeed(speedIdx + 1); $('spDn').onclick = () => setSpeed(speedIdx - 1); setSpeed(speedIdx);
 addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === '+' || e.key === '=') setSpeed(speedIdx + 1); else if (e.key === '-' || e.key === '_') setSpeed(speedIdx - 1); });
 
