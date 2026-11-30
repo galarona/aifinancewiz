@@ -194,7 +194,10 @@ function endPtr(e) {
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
 canvas.addEventListener('wheel', (e) => { if (mode === 'walk') setZoom(zoom * Math.exp(-e.deltaY * 0.001)); else if (mode === 'aerial') aerial.dist = Math.max(20, Math.min(90, aerial.dist + e.deltaY * 0.03)); });
 
+let zoom = 1;
 function setMode(m) {
+  // Aerial views sit 20-90 m away; a 0.1 m near plane leaves too little depth precision there and thin stacked layers (curbs, mulch, rugs) flicker.
+  camera.near = m === 'aerial' ? 2 : 0.1; camera.fov = m === 'walk' ? 68 / zoom : 68; camera.updateProjectionMatrix();
   mode = m; $('bWalk').classList.toggle('on', m === 'walk'); $('bAerial').classList.toggle('on', m === 'aerial');
   houses.forEach((h) => { h.roofGroup.visible = m === 'walk'; h.ceiling.visible = m === 'walk'; });
   $('cross').style.display = m === 'walk' ? 'block' : 'none'; if (m !== 'walk') setHovered(null);
@@ -205,7 +208,7 @@ $('bSky').onclick = () => applySky(sky === 'dusk' ? 'day' : 'dusk');
 // walking speed
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2, 3]; let speedIdx = 2;
 const setSpeed = (i) => { speedIdx = Math.max(0, Math.min(SPEEDS.length - 1, i)); $('spVal').textContent = SPEEDS[speedIdx] + '×'; };
-let zoom = 1; const setZoom = (z) => { zoom = Math.max(1, Math.min(3, z)); camera.fov = 68 / zoom; camera.updateProjectionMatrix(); };
+const setZoom = (z) => { zoom = Math.max(1, Math.min(3, z)); camera.fov = 68 / zoom; camera.updateProjectionMatrix(); };
 $('zIn').onclick = () => setZoom(zoom * 1.25); $('zOut').onclick = () => setZoom(zoom / 1.25);
 $('spUp').onclick = () => setSpeed(speedIdx + 1); $('spDn').onclick = () => setSpeed(speedIdx - 1); setSpeed(speedIdx);
 addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === '+' || e.key === '=') setSpeed(speedIdx + 1); else if (e.key === '-' || e.key === '_') setSpeed(speedIdx - 1); });
