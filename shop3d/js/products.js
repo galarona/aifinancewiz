@@ -69,6 +69,7 @@ export const catalog = {
   crown: { ...P(135, 'Art3d High Impact Crown Molding Trim for Ceiling, 10-Pack, 2.25" W, White', 'Art3d', 3999, 'Home & Kitchen', 4.2, 273, ['Covers 47 ft', 'Lightweight polystyrene', 'Interior walls & corners']), amazon: true },
   baseboard: { ...P(136, 'Art3d High-Impact Baseboard Wall Molding Trims, Skirting Board, White', 'Art3d', 4599, 'Home & Kitchen', 4.4, 209, ['56 x 3.2 in, 8-pack', 'Scratch-resistant PVC', 'Glue-on installation']), amazon: true },
   irongate: { ...P(137, 'Black Wrought Iron Double Garden Gate with Scroll Rings', 'Ironcraft', 64900, 'Patio & Garden', 4.4, 318, ['Powder-coated steel', 'Spear-top pickets', 'Fits 6 ft openings']), amazon: true },
+  lantern: { ...P(181, 'Solar Path Lantern, Black Metal with Frosted Glass, Set of 4', 'Brightech', 5999, 'Patio & Garden', 4.5, 3870, ['Solar powered, auto on at dusk', 'Weatherproof metal frame', '14 in tall']), amazon: true },
   flowers: { ...P(138, 'Mixed Annual Flower Bed Collection, Red, Yellow, Pink & Purple, 6 Plants', 'Proven Winners', 4999, 'Patio & Garden', 4.5, 2140, ['Full sun', 'Blooms spring to frost', 'Ready to plant']), amazon: true },
   curvesofa: { ...P(139, 'Curved Boucle Channel-Tufted Modular Sectional Sofa, Cream', 'Castlery', 289900, 'Furniture', 4.6, 1320, ['Bouclé upholstery', 'Channel-tufted modules', '3 accent pillows included']), amazon: true },
   boucleottoman: { ...P(140, 'Round Boucle Ottoman with Wood Legs, Cream', 'Christopher Knight Home', 12999, 'Furniture', 4.5, 2870, ['Bouclé upholstery', 'Solid wood legs', '18 in tall']), amazon: true },
@@ -297,6 +298,11 @@ export const builders = {
       for (const y of [0.1, 0.45, 1.1]) box(g, 0.64, 0.03, 0.03, iron, sd * 0.34, y, 0);
       for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.008, 6, 18), iron); r.position.set(sd * (0.14 + i * 0.2), 0.8, 0); g.add(r); }
     }
+  },
+  lantern: (g) => {
+    box(g, 0.22, 0.04, 0.22, 0x121214, 0, 0, 0); box(g, 0.15, 0.24, 0.15, 0xffe2a0, 0, 0.04, 0);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, 0.025, 0.26, 0.025, 0x121214, a * 0.085, 0.04, b * 0.085);
+    cyl(g, 0.02, 0.16, 0.1, 0x121214, 0, 0.3, 0, 4);
   },
   flowers: (g) => {
     box(g, 0.9, 0.1, 0.45, 0x4a3426); const cols = [0xd1373f, 0xf2c94c, 0xf2a7c3, 0x8e6bbf];

@@ -4,7 +4,7 @@ const PI = Math.PI;
 export const tourSteps = [
   { x: -41, z: 1, yaw: -PI / 2 },
   { caption: 'Maple Street: walk into any house to shop. Even the garden is for sale', go: [-35.5, 1.6], speed: 2.2 },
-  { caption: 'Price check the flower bed by the gate', buy: 'flowers', house: 'maple' },
+  { caption: 'Price check the solar path lanterns along the walk', buy: 'lantern', house: 'maple' },
   { caption: 'and the wrought iron gate', buy: 'irongate', house: 'maple' },
   { go: [-35.5, 1], speed: 1.4 },
   { caption: 'Maple Hollow: walk up the path and the front door opens', turn: 0, rate: 1.6 },

@@ -150,14 +150,12 @@ export function buildWorld(scene) {
     }
     return o;
   };
-  const shrub = (x, z, r = 0.45, mi = 1) => addMesh(ico, leafMats[mi], x, r * 0.7, z, r, r * 0.85, r);
-  const flowerBush = (x, z, color = 'white', r = 0.5) => {
-    shrub(x, z, r, 0);
-    for (let i = 0; i < 16; i++) { const a = i * 2.39, rr = r * 0.8 * Math.sqrt((i + 0.5) / 16); flowerSpots[color].push([x + Math.cos(a) * rr, r * 0.7 + r * 0.85 * Math.sqrt(Math.max(0, 1 - (rr / r) ** 2)), z + Math.sin(a) * rr, 0.08 + 0.03 * (i % 3)]); }
-  };
-  const grass = (x, z) => { for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.7 + (i % 3) * 0.15, 4), leafMats[2]); c.position.set(x + Math.cos(i * 0.9) * 0.08, 0.35, z + Math.sin(i * 0.9) * 0.08); c.rotation.set(Math.sin(i) * 0.35, 0, Math.cos(i) * 0.35); scene.add(c); } };
-  const cypress = (x, z, h = 3.2) => { cyl(scene, 0.06, 0.08, 0.4, 0x4a3524, x, 0, z); addMesh(ico, leafMats[0], x, h / 2 + 0.2, z, 0.42, h / 2, 0.42); colliders.push({ minX: x - 0.3, maxX: x + 0.3, minZ: z - 0.3, maxZ: z + 0.3 }); pool(x, z + 0.3, 0.9); };
-  const planter = (x, z) => { cyl(scene, 0.26, 0.2, 0.75, blackM, x, 0, z); addMesh(new THREE.ConeGeometry(1, 1, 8), leafMats[0], x, 1.25, z, 0.26, 1.0, 0.26); colliders.push({ minX: x - 0.28, maxX: x + 0.28, minZ: z - 0.28, maxZ: z + 0.28 }); };
+  const plant3d = (model, x, z, h) => { flora.push({ model, x, z, h, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs: [] }); };
+  const shrub = (x, z, r = 0.45) => plant3d('p:envbush', x, z, r * 1.7);
+  const flowerBush = (x, z, color = 'white', r = 0.5) => flora.push({ model: 'p:envroses_lo', x, z, h: r * 1.5, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs: [], rx: -Math.PI / 2 });
+  const grass = (x, z) => plant3d('p:envbush_lo', x, z, 0.55);
+  const cypress = (x, z, h = 3.2) => { flora.push({ model: 'tree_small_02', x, z, h, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs: [] }); colliders.push({ minX: x - 0.3, maxX: x + 0.3, minZ: z - 0.3, maxZ: z + 0.3 }); pool(x, z + 0.3, 0.9); };
+  const planter = (x, z) => { plant3d('p:envshrub', x, z, 1.3); colliders.push({ minX: x - 0.28, maxX: x + 0.28, minZ: z - 0.28, maxZ: z + 0.28 }); };
   const lantern = (x, z) => {
     box(scene, 0.22, 0.04, 0.22, blackM, x, 0, z, { block: false }); box(scene, 0.15, 0.24, 0.15, lampGlass, x, 0.04, z, { shadow: false, block: false });
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(scene, 0.025, 0.26, 0.025, blackM, x + a * 0.085, 0.04, z + b * 0.085, { shadow: false, block: false });
@@ -166,11 +164,7 @@ export function buildWorld(scene) {
   };
   const bollard = (x, z) => { cyl(scene, 0.07, 0.07, 0.55, blackM, x, 0, z); cyl(scene, 0.06, 0.06, 0.03, lampGlass, x, 0.5, z); glow(x, 0.52, z, 0.55); pool(x, z, 1.0); };
   const sconce = (x, y, z, rotY) => { const s = new THREE.Group(); s.position.set(x, y, z); s.rotation.y = rotY; scene.add(s); box(s, 0.12, 0.32, 0.1, blackM, 0, -0.16, 0.05, { block: false }); box(s, 0.08, 0.02, 0.08, lampGlass, 0, 0.16, 0.05, { shadow: false, block: false }); box(s, 0.08, 0.02, 0.08, lampGlass, 0, -0.18, 0.05, { shadow: false, block: false }); const p = new THREE.Vector3(0, 0, 0.03).applyEuler(s.rotation).add(s.position); wash(p.x, y, p.z, rotY, 0.9, 1.8); glow(p.x, y, p.z, 0.5); };
-  const orchard = (x, z) => {
-    for (let i = 0; i < 3; i++) { const t = cyl(scene, 0.05, 0.07, 2.4, 0x8a7b6a, x + (i - 1) * 0.15, 0, z + (i % 2) * 0.1); t.rotation.z = (i - 1) * 0.22; }
-    for (let i = 0; i < 4; i++) addMesh(ico, leafMats[i % 2 + 1], x + Math.cos(i * 1.7) * 0.7, 2.7 + (i % 2) * 0.4, z + Math.sin(i * 1.7) * 0.6, 0.9, 0.6, 0.9);
-    colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: z - 0.2, maxZ: z + 0.3 }); pool(x, z, 1.4);
-  };
+  const orchard = (x, z) => { flora.push({ model: 'jacaranda_tree', x, z, h: 4.2, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs: [] }); colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: z - 0.2, maxZ: z + 0.3 }); pool(x, z, 1.4); };
   const bed = (x0, x1, z0, z1) => { const m = plane(scene, x1 - x0, z1 - z0, S('mulch', x1 - x0, z1 - z0), (x0 + x1) / 2, 0.02, (z0 + z1) / 2); m.receiveShadow = true; };
 
   // ---------- street furniture: hydrants, mailboxes, bins, speed bumps ----------
@@ -576,7 +570,7 @@ export function buildWorld(scene) {
   const runs = (x0, x1, holes) => { let segs = [[x0, x1]]; for (const [a, b] of holes) segs = segs.flatMap(([p, q]) => (b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]].filter(([u, v]) => v - u > 0.3))); return segs; };
   const capM = M(0xb8b3a9, { roughness: 0.9 });
   const stoneWall = (x0, x1, z, h = 0.6, pal = null) => { const w = x1 - x0, cx = (x0 + x1) / 2; box(scene, w, h, 0.4, pal ? pal.face(w, h) : S('fieldstone', w, h), cx, 0, z, { collide: true }); box(scene, w + 0.04, 0.06, 0.48, pal ? pal.cap : capM, cx, h, z, { block: false }); };
-  const hedgeRow = (x0, x1, z, h = 0.75, d = 0.5) => { const w = x1 - x0, m = rbox(scene, w, h, d, S('hedge', w, h), (x0 + x1) / 2, 0, z, 0.14); addCollider(m); };
+  const hedgeRow = (x0, x1, z, h = 0.75, d = 0.5) => { for (let x = x0 + 0.5; x <= x1 - 0.4; x += 1.1) plant3d('p:envbush_lo', x, z, h * 1.3); colliders.push({ minX: x0, maxX: x1, minZ: z - d / 2, maxZ: z + d / 2 }); };
   // ---------- enterable houses ----------
   const plantAt = (kind, x, z) => { if (kind === 'shrub') shrub(x, z, 0.42, 1); else if (kind === 'grass') grass(x, z); else if (kind === 'box') shrub(x, z, 0.32, 0); else flowerBush(x, z, kind, 0.45); };
   // ---------- entrance: stone pillars, lanterns, iron gate and arch ----------
@@ -745,7 +739,7 @@ export function buildWorld(scene) {
         hit.position.y = 0.28; hit.userData.e0 = { c: 0, i: 1 }; fb.add(hit); fb.position.set(bx, 0, FRONT_Z + 4); fb.userData = { key: 'flowers', product: catalog.flowers }; scene.add(fb); register(fb, h); }
       for (let z = FRONT_Z + 2.2, i = 0; z < -0.6; z += 2.1, i++) {
         const off = walkW / 2 + (y.flowerBeds ? 0.2 : 0.45);
-        if (y.lights === 'lanterns') lantern(dwx + (i % 2 ? off : -off), z); else { bollard(dwx - off, z); bollard(dwx + off, z); }
+        if (y.lights === 'lanterns') { const lx = dwx + (i % 2 ? off : -off), fb = new THREE.Group(), hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.34), new THREE.MeshStandardMaterial({ visible: false })); lantern(lx, z); hit.position.y = 0.25; hit.userData.e0 = { c: 0, i: 1 }; fb.add(hit); fb.position.set(lx, 0, z); fb.userData = { key: 'lantern', product: catalog.lantern }; scene.add(fb); register(fb, h); } else { bollard(dwx - off, z); bollard(dwx + off, z); }
       }
     }
     // driveway + mailbox + sign
@@ -887,12 +881,7 @@ export function buildWorld(scene) {
     const cop = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: h, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), copingM); cop.rotation.x = -Math.PI / 2; cop.castShadow = cop.receiveShadow = true; gp.add(cop);
     const water = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline(f, 0, ox, oy))), waterM); water.rotation.x = -Math.PI / 2; water.position.y = h * 0.55; gp.add(water);
   };
-  const palmTree = (x, z, h = 5.2, lean = 0.5) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
-    tube(g, [[0, 0, 0], [lean * 0.3, h * 0.4, 0], [lean * 0.8, h * 0.75, 0], [lean, h, 0]], 0.13, M(0x8a7458, { roughness: 1 }));
-    for (let i = 0; i < 14; i++) { const a = i * 0.45, l = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.3, 4), palmM); l.scale.set(1, 1, 0.12); l.position.set(lean + Math.cos(a) * 0.95, h - 0.15 - (i % 3) * 0.08, Math.sin(a) * 0.95); l.rotation.set(Math.sin(a) * 1.25, -a, -Math.cos(a) * 1.25); l.castShadow = true; g.add(l); }
-    colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: z - 0.25, maxZ: z + 0.25 });
-  };
+  const palmTree = (x, z, h = 5.2) => { plant3d('p:envpalm', x, z, h * 1.15); colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: z - 0.25, maxZ: z + 0.25 }); };
   const lounger = (gp, x, z) => {
     rbox(gp, 0.72, 0.14, 1.3, cushionM, x, 0.3, z + 0.3, 0.05); const back = rbox(gp, 0.72, 0.12, 0.75, cushionM, x, 0.45, z - 0.55, 0.05); back.rotation.x = 0.7;
     for (const a of [-0.3, 0.3]) for (const b of [-0.5, 0.8]) box(gp, 0.04, 0.3, 0.04, blackM, x + a, 0, z + b, { block: false });
@@ -953,14 +942,14 @@ export function buildWorld(scene) {
     box(scene, SL - 4, 0.12, 3.0, curbM, 0, 0, 9, { shadow: false, block: false }); plane(scene, SL - 4.4, 2.6, S('mulch', SL - 4.4, 2.6), 0, 0.125, 9);
     for (const e of [-1, 1]) { const m = plane(scene, SL - 4.4, 0.5, new THREE.MeshStandardMaterial({ map: textures.grass(), roughness: 1 }), 0, 0.13, 9 + e * 1.0); m.receiveShadow = true; }
     const kinds = ['shrub', 'white', 'grass', 'box', 'pink', 'shrub', 'purple', 'grass', 'red', 'box'];
-    for (let x = -SL / 2 + 4, i = 0; x <= SL / 2 - 4; x += 2.0, i++) { const k = kinds[i % kinds.length]; plantAt(k === 'purple' || k === 'red' ? (k === 'red' ? 'red' : 'pink') : k, x + 0.5, 9 + ((i * 7) % 5 - 2) * 0.32, 0.2); }
+    for (let x = -SL / 2 + 4, i = 0; x <= SL / 2 - 4; x += 3.0, i++) { const k = kinds[i % kinds.length]; plantAt(k === 'purple' || k === 'red' ? (k === 'red' ? 'red' : 'pink') : k, x + 0.5, 9 + ((i * 7) % 5 - 2) * 0.32, 0.2); }
     { const px = []; for (let x = -252; x <= 252; x += 12) { if (Math.abs(x - 17) < 2 || Math.abs(x + 17) < 2) continue; px.push(x); colliders.push({ minX: x - 0.3, maxX: x + 0.3, minZ: 8.7, maxZ: 9.3 }); }
       fetchModel('vendor/models/p/envpalm.bin').then(({ scene: src }) => { src.updateMatrixWorld(true); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), parts = []; src.traverse((o) => { if (o.isMesh) parts.push(o); });
         return Promise.all(parts.map((o) => { const im = new THREE.InstancedMesh(o.geometry, o.material, px.length); px.forEach((x, k) => { const s = 0.46 * (0.92 + ((k * 7) % 5) * 0.04); m4.compose(new THREE.Vector3(x, 0.12, 9), q.setFromAxisAngle(up, (k * 2.39996) % 6.283), new THREE.Vector3(s, s, s)).multiply(o.matrixWorld); im.setMatrixAt(k, m4); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); return warm(im).then(() => scene.add(im)); })); }).catch((e) => console.warn('median palms failed', e)); }
     const pit = (x, z, palm) => {
       box(scene, 1.0, 0.12, 1.0, curbM, x, 0, z, { block: false }); box(scene, 0.86, 0.02, 0.86, soilM, x, 0.1, z, { shadow: false, block: false });
-      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; flowerBush(x + Math.cos(a) * 0.3, z + Math.sin(a) * 0.3, ['white', 'pink', 'purple'][i % 3], 0.2); }
-      if (palm) palmTree(x, z, 4.6, 0.25); else { realTree('tree_small_02', x, z, 4.8, () => [cyl(scene, 0.09, 0.13, 2.2, 0x6a5440, x, 0.1, z), addMesh(ico, leafMats[1], x, 2.8, z, 1.25, 1.0, 1.25), addMesh(ico, leafMats[2], x + 0.35, 3.4, z - 0.2, 0.9, 0.75, 0.9)]); colliders.push({ minX: x - 0.2, maxX: x + 0.2, minZ: z - 0.2, maxZ: z + 0.2 }); }
+      
+      palmTree(x, z, palm ? 4.6 : 5.2);
     };
     for (let x = -255, i = 0; x <= 255; x += 10, i++) { pit(x, 1.55, i % 2 === 1); pit(x + 5, 19.05, i % 2 === 0); }
   }

@@ -117,7 +117,7 @@ export async function addModels(scene, world) {
       });
     }
   }
-  // Cars: two driveway cars plus at most two street cars, so a phone never holds more than four car models.
+  // Cars: only two in the whole scene, picked from ones not seen yet; every 7 s outdoors one leaves and another parks.
   // Moving cars stay in a travel lane (near side z=6 heading +x, far side z=13.4 heading -x) and only swing into a bay
   // with empty bays either side; a lane lock lets just one car move at a time, so no car ever passes through another.
   const carGroup = new THREE.Group(); scene.add(carGroup); tickers.push(() => { carGroup.visible = !world.indoors; });
@@ -170,50 +170,41 @@ export async function addModels(scene, world) {
     if (drives.every((d) => Math.abs(d.spot.x - x) > 9)) slots.push({ x, z: NEAR, dir: 1 });
     slots.push({ x, z: FAR, dir: -1 });
   }
-  const street = [], POOL = ['porsche', 'lambo', 'ferrari', 'bmw', 'mustang', 'supra', 'jaguar', 'honda'];
-  const free = (s) => street.every((c) => c.slot.z !== s.z || Math.abs(c.slot.x - s.x) >= 12);
-  const slotNear = (x) => slots.filter((s) => s.z === NEAR && free(s)).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-  const arrive = (kind, slot) => inLane(async () => {
-    if (!slot || !free(slot)) return;
-    const car = await makeCar(kind); if (!car) return;
-    const { x, z, dir } = slot, lane = dir > 0 ? LANE_N : LANE_F, rec = { car, kind, slot }; street.push(rec);
-    const c = path([[x - dir * 70, lane], [x - dir * 12, lane], [x - dir * 6, (lane + z) / 2], [x - dir * 1.5, z], [x, z]]);
-    c.getPointAt(0, car.position); car.rotation.y = dir * E + (car.userData.yaw || 0); carGroup.add(car);
-    await follow(car, c, 'out'); block(car);
+  const ALL = ['porsche', 'lambo', 'ferrari', 'bmw', 'mustang', 'supra', 'jaguar', 'honda', 'gwagon'], ferrariColor = world.carSpots.find((s) => s.kind === 'ferrari')?.color;
+  const spots = [...drives.map((d) => ({ x: d.spot.x, z: d.spot.z, drive: true })), ...slots.filter((s) => Math.abs(s.x) < 50)], parked = [];
+  let unseen = [];
+  const pick = () => { const busy = new Set(parked.map((c) => c.kind)); if (!unseen.some((k) => !busy.has(k))) unseen = ALL.filter((k) => !busy.has(k)); const c = unseen.filter((k) => !busy.has(k)), k = c[Math.floor(Math.random() * c.length)]; unseen.splice(unseen.indexOf(k), 1); return k; };
+  const open = (s) => parked.every((c) => c.spot !== s && (c.spot.drive || s.drive || c.spot.z !== s.z || Math.abs(c.spot.x - s.x) >= 12));
+  const arrive = (kind, spot) => inLane(async () => {
+    if (!spot || !open(spot)) return;
+    const car = await makeCar(kind, kind === 'ferrari' ? ferrariColor : undefined); if (!car) return;
+    const rec = { car, kind, spot }; parked.push(rec); const { x, z } = spot;
+    if (spot.drive) {
+      car.position.set(x - 70, 0, LANE_N); car.rotation.y = E + (car.userData.yaw || 0); carGroup.add(car);
+      await follow(car, path([[x - 70, LANE_N], [x - 20, LANE_N], [x + 6, LANE_N]]), 'out');
+      await follow(car, path([[x + 6, LANE_N], [x + 2.5, LANE_N - 1], [x, 0.5], [x, z]]), 'inout', true);
+    } else {
+      const { dir } = spot, lane = dir > 0 ? LANE_N : LANE_F, c = path([[x - dir * 70, lane], [x - dir * 12, lane], [x - dir * 6, (lane + z) / 2], [x - dir * 1.5, z], [x, z]]);
+      c.getPointAt(0, car.position); car.rotation.y = dir * E + (car.userData.yaw || 0); carGroup.add(car);
+      await follow(car, c, 'out');
+    }
+    block(car);
   });
   const leave = (rec) => inLane(async () => {
-    unblock(rec.car); const { x, z, dir } = rec.slot, lane = dir > 0 ? LANE_N : LANE_F;
-    await follow(rec.car, path([[x, z], [x + dir * 1.5, z], [x + dir * 6, (lane + z) / 2], [x + dir * 12, lane], [x + dir * 70, lane]]), 'in');
-    street.splice(street.indexOf(rec), 1); unload(rec.car);
+    unblock(rec.car); const { x, z } = rec.spot;
+    if (rec.spot.drive) await follow(rec.car, path([[x, z], [x, 0.5], [x + 2.5, LANE_N - 1], [x + 8, LANE_N], [x + 70, LANE_N]]), 'in');
+    else { const { dir } = rec.spot, lane = dir > 0 ? LANE_N : LANE_F; await follow(rec.car, path([[x, z], [x + dir * 1.5, z], [x + dir * 6, (lane + z) / 2], [x + dir * 12, lane], [x + dir * 70, lane]]), 'in'); }
+    parked.splice(parked.indexOf(rec), 1); unload(rec.car);
   });
-  const backIn = (d) => inLane(async () => {
-    const { x, z } = d.spot, car = d.car;
-    car.position.set(x - 70, 0, LANE_N); car.rotation.y = E + (car.userData.yaw || 0); carGroup.add(car);
-    await follow(car, path([[x - 70, LANE_N], [x - 20, LANE_N], [x + 6, LANE_N]]), 'out');
-    await follow(car, path([[x + 6, LANE_N], [x + 2.5, LANE_N - 1], [x, 0.5], [x, z]]), 'inout', true); block(car);
-  });
-  const driveAway = (d) => inLane(async () => {
-    const { x, z } = d.spot; unblock(d.car);
-    await follow(d.car, path([[x, z], [x, 0.5], [x + 2.5, LANE_N - 1], [x + 8, LANE_N], [x + 70, LANE_N]]), 'in');
-    carGroup.remove(d.car);
-  });
+  const sleepOutside = (sec) => new Promise((r) => { let t = 0; tickers.push((dt) => { if (!world.indoors && (t += dt) >= sec) { r(); return true; } }); });
+  const randomOpen = () => { const o = spots.filter(open); return o[Math.floor(Math.random() * o.length)]; };
   const placeCars = async () => {
-    for (const d of drives) {
-      d.car = await makeCar(d.spot.kind, d.spot.color); if (!d.car) continue;
-      dropPlaceholder(d.spot);
-      backIn(d);
-    }
-    await arrive('porsche', slotNear(-30.5));
-    await new Promise((r) => tickers.push(() => { if (world.leftHouse) { r(); return true; } }));
-    await arrive('lambo', slotNear(-12.5));
-    const ready = drives.filter((d) => d.car);
-    (async () => { for (let i = 0; ; i++) { await sleep(i ? 60 : 90); const d = ready[i % ready.length]; if (!d) return; await driveAway(d); await sleep(60); await backIn(d); } })();
+    for (const d of drives) dropPlaceholder(d.spot);
+    await arrive(pick(), randomOpen()); await arrive(pick(), randomOpen());
     for (;;) {
-      await sleep(60);
-      const out = street[Math.floor(Math.random() * street.length)]; if (out) await leave(out);
-      const used = new Set([...street.map((c) => c.kind), out?.kind]), kinds = POOL.filter((k) => !used.has(k));
-      const open = slots.filter((s) => Math.abs(s.x) < 45 && free(s));
-      if (kinds.length && open.length) await arrive(kinds[Math.floor(Math.random() * kinds.length)], open[Math.floor(Math.random() * open.length)]);
+      await sleepOutside(7);
+      const out = parked[Math.floor(Math.random() * parked.length)]; if (out) await leave(out);
+      await arrive(pick(), randomOpen());
     }
   };
   placeCars();

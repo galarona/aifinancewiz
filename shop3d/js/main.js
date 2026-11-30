@@ -379,6 +379,16 @@ function navTap(nx, ny) {
   if (!nav && item) openCard(item);
 }
 // Aerial tap: drop back to walk view and walk to whatever was tapped.
+let roomsFor = null;
+function roomButtons(h) {
+  roomsFor = h; const el = $('rooms'); el.innerHTML = ''; el.style.display = h ? 'flex' : 'none'; if (!h) return;
+  const b0 = h.bounds, dests = [...h.rooms.map((r) => [r.name, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]), ['Front yard', h.door.x, h.door.z + 4], ['Backyard', (b0.x0 + b0.x1) / 2, b0.z0 - 3]];
+  for (const [n, x, z] of dests) {
+    const b = document.createElement('button'); b.textContent = n;
+    b.onclick = (e) => { e.stopPropagation(); stopTour(); const p = navPath(player.x, player.z, x, z); if (p && p.length) nav = { path: p, i: 0, item: null }; else { player.x = x; player.z = z; } };
+    el.append(b);
+  }
+}
 function aerialTap(nx, ny) {
   navRay.setFromCamera(new THREE.Vector2(nx, ny), camera);
   const hit = navRay.intersectObjects(scene.children, true).find((o) => o.object.isMesh && !o.object.userData.nav && o.object.material.visible !== false && shown(o.object));
@@ -502,6 +512,7 @@ function update(dt) {
   // HUD
   const place = currentPlace();
   if (place.house) world.wasInside = true; else if (world.wasInside) world.leftHouse = true;
+  { const rh = mode === 'walk' && !(tour && !tour.done) ? place.house : null; if (rh !== roomsFor) roomButtons(rh); if (rh) for (const b of $('rooms').children) b.classList.toggle('on', b.textContent === place.room?.name); }
   for (const h of houses) { const v = mode !== 'walk' || place.house === h || Math.hypot(h.door.x - player.x, h.door.z - player.z) < 16; if (h.inner.visible !== v) h.inner.visible = v; }
   for (const h of houses) { const rs = h.rooms, cur = place.house === h && mode === 'walk' ? place.room : null; h.roomGroups.forEach((rg, i) => { const r = rs[i], v = !cur || r === cur || touches(r, cur); if (rg.visible !== v) rg.visible = v; }); }
   world.indoors = !!place.house && Math.hypot(place.house.door.x - player.x, place.house.door.z - player.z) > 3 && Math.abs(wrap(player.yaw - Math.PI)) > 1.3;

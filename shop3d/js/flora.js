@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { warm } from './warm.js';
+import { fetchModel } from './products.js';
 
 const BASE = 'models/flora/';
 
@@ -41,7 +42,23 @@ export async function addFlora(scene, world) {
   const byModel = new Map();
   for (const r of recs) { const k = r.model; if (!byModel.has(k)) byModel.set(k, []); byModel.get(k).push(r); }
   await Promise.all([...byModel].map(async ([name, list]) => {
-    if (meta[name]) {
+    if (name.startsWith('p:')) {
+      const g = await fetchModel('vendor/models/p/' + name.slice(2) + '.bin').catch((e) => { console.warn('flora model failed', name, e); return null; });
+      if (!g) return;
+      if (list[0].rx) g.scene.rotation.x = list[0].rx;
+      g.scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(g.scene), h = box.max.y - box.min.y, base = new THREE.Matrix4().makeTranslation(0, -box.min.y, 0);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), meshes = [];
+      g.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      const chunks = new Map();
+      for (const r of list) { const k = Math.floor(r.x / 30) + ':' + Math.floor(r.z / 30); if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(r); }
+      for (const part of chunks.values()) for (const o of meshes) {
+        const im = new THREE.InstancedMesh(o.geometry, o.material, part.length);
+        part.forEach((r, i) => { const s = r.h / h; im.setMatrixAt(i, m4.compose(new THREE.Vector3(r.x, r.y || 0, r.z), q.setFromAxisAngle(up, r.rot), new THREE.Vector3(s, s, s)).multiply(base).multiply(o.matrixWorld)); });
+        im.castShadow = name === 'p:envpalm' || name === 'p:envshrub'; im.receiveShadow = true; im.computeBoundingSphere();
+        scene.add(await warm(im));
+      }
+    } else if (meta[name]) {
       const tex = await texLoader.loadAsync(BASE + meta[name].file).catch(() => null);
       if (!tex) return;
       scene.add(await warm(impostorMesh(meta[name], tex, list)));

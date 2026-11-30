@@ -51,6 +51,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#spee
 #panel{z-index:60}#toast{z-index:61}
 #dpad{right:calc(12px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));padding:4px;display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:2px;touch-action:none;user-select:none;-webkit-user-select:none}#dpad button{width:34px;height:34px;padding:0;font-size:15px;line-height:1}@media (max-width:700px){#dpad{right:auto;left:calc(12px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom))}}
 #bStart{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;font:700 28px system-ui,sans-serif;padding:20px 48px;border:0;border-radius:44px;background:#e4572e;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:pointer}
+#rooms{position:absolute;top:92px;left:50%;transform:translateX(-50%);display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw;z-index:6;pointer-events:auto}#rooms button{border:0;border-radius:999px;padding:7px 12px;background:rgba(255,255,255,.92);font:600 13px system-ui,sans-serif;color:#222;box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}#rooms button.on{background:#222;color:#fff}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head><body>
@@ -58,6 +59,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#spee
 <div id="cart" class="card"></div>
 <div id="room" class="card">Maple Street</div>
 <div id="hname"></div>
+<div id="rooms"></div>
 <div id="speed" class="card"><div class="lbl">Zoom</div><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><div class="lbl" title="Walking speed (+/− keys)">Speed</div><button id="spUp" aria-label="Faster">+</button><div id="spVal">1×</div><button id="spDn" aria-label="Slower">−</button></div>
 <div id="prompt" class="card"></div>
 <div id="mini" class="card"><canvas id="map" width="200" height="84"></canvas></div>
