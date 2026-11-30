@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script></head><body style="margin:0;background:#888">
+<canvas id="c"></canvas>
+<script type="module">
+// Bakes a model into an N-view billboard atlas (used by tools/bake_impostor.py). Query: ?m=model.gltf&n=8&size=512
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search), n = +(q.get('n') || 8), size = +(q.get('size') || 512);
+const g = await new GLTFLoader().loadAsync(q.get('m'));
+const model = g.scene, pivot = new THREE.Group(); pivot.add(model);
+const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3());
+model.position.set(-c.x, -box.min.y, -c.z);
+model.traverse((o) => { if (o.isMesh) { for (const m of [].concat(o.material)) { if (m.transparent || m.alphaTest) { m.transparent = false; m.alphaTest = 0.5; } m.side = THREE.DoubleSide; } } });
+let rad = 0; const v = new THREE.Vector3();
+model.updateMatrixWorld(true);
+model.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 7) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); rad = Math.max(rad, Math.hypot(v.x, v.z)); } });
+const H = box.max.y - box.min.y, W = 2 * rad * 1.02, Hh = H * 1.02;
+const scene = new THREE.Scene(); scene.add(pivot);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6250, 1.6));
+const sun = new THREE.DirectionalLight(0xfff6e8, 2.2); sun.position.set(0.4, 1, 0.8); scene.add(sun);
+const cam = new THREE.OrthographicCamera(-W / 2, W / 2, Hh, 0, 0.1, 4 * rad + 100); cam.position.set(0, 0, 2 * rad + 50); cam.lookAt(0, 0, 0); cam.position.y = 0;
+const canvas = document.getElementById('c'), ph = Math.round(size * Hh / W);
+const r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+r.outputColorSpace = THREE.SRGBColorSpace; r.setPixelRatio(1); r.setSize(n * size, ph, false); r.setClearColor(0x000000, 0); r.clear(); r.setScissorTest(true); r.autoClear = false;
+for (let i = 0; i < n; i++) { pivot.rotation.y = -i * 2 * Math.PI / n; r.setViewport(i * size, 0, size, ph); r.setScissor(i * size, 0, size, ph); r.render(scene, cam); }
+window.__meta = { n, w: W, h: Hh, px: [n * size, ph] };
+window.__atlas = canvas.toDataURL('image/png');
+</script></body></html>

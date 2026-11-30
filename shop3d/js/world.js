@@ -248,14 +248,21 @@ export function buildWorld(scene) {
   const SL = 520; // street length: runs into the fog in both directions
   const groundTex = textures.grass(); groundTex.repeat.set(140, 140);
   plane(scene, 1400, 1400, new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }), 0, -0.01, 0).renderOrder = -2; // drawn first and pushed back so the road and floors never flicker to grass
-  const asph = textures.asphalt(); asph.repeat.set(SL / 8, 14 / 8);
-  plane(scene, SL, 14, new THREE.MeshStandardMaterial({ map: asph, roughness: 0.7, metalness: 0.05 }), 0, 0.005, 9);
-  for (let x = -SL / 2 + 2; x < SL / 2; x += 4) for (const lz of [4.75, 13.25]) box(scene, 2, 0.01, 0.12, 0xf2f2ee, x, 0.006, lz, { shadow: false, block: false });
+  const asph = textures.asphalt(); asph.repeat.set(SL / 8, 16.6 / 8);
+  plane(scene, SL, 16.6, new THREE.MeshStandardMaterial({ map: asph, roughness: 0.7, metalness: 0.05 }), 0, 0.005, 10.3);
+  for (let x = -SL / 2 + 2; x < SL / 2; x += 4) for (const lz of [13.25]) box(scene, 2, 0.01, 0.12, 0xf2f2ee, x, 0.006, lz, { shadow: false, block: false });
   for (const lz of [7.3, 10.7]) box(scene, SL, 0.01, 0.1, 0xf4d03f, 0, 0.006, lz, { shadow: false, block: false });
+  // Parking lanes on both curbs (z 2-4.75 and 16-18.6): solid edge line plus a painted divider every 6 m.
+  for (const lz of [4.75, 16]) box(scene, SL, 0.01, 0.12, 0xf2f2ee, 0, 0.006, lz, { shadow: false, block: false });
+  {
+    const ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.01, 2.6), new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6 }), 200), m4 = new THREE.Matrix4(); let n = 0;
+    for (let x = -39.5 - 6 * 37; x < SL / 2 - 2 && n < 198; x += 6) for (const zc of [3.4, 17.3]) ticks.setMatrixAt(n++, m4.makeTranslation(x, 0.012, zc));
+    ticks.count = n; ticks.receiveShadow = true; scene.add(ticks);
+  }
   const conc = (w, d) => { const t = textures.concrete(); t.repeat.set(w / 1.5, d / 1.5); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
   const flag = (w, d) => { const t = textures.flagstone(); t.repeat.set(w / 2.4, d / 2.4); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 }); };
   box(scene, SL, 0.06, 2, flag(SL, 2), 0, 0, 1, { shadow: false, block: false });
-  box(scene, SL, 0.06, 2, flag(SL, 2), 0, 0, 17, { shadow: false, block: false });
+  box(scene, SL, 0.06, 2, flag(SL, 2), 0, 0, 19.6, { shadow: false, block: false });
   // Each procedural tree is swapped for a photoreal Poly Haven billboard (js/flora.js) once its atlas loads.
   const realTree = (model, x, z, h, build) => { const c0 = leafCards.length, objs = build(); flora.push({ model, x, z, h, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs, cards: [c0, leafCards.length] }); };
   const tree = (x, z, s = 1) => {
@@ -329,8 +336,6 @@ export function buildWorld(scene) {
     porsche: (x, z, r) => sportsCar(x, z, r, { color: 0x101012, seat: 0xa3262a, roundLights: true, profile: [[-2.2, 0.3], [2.2, 0.28], [2.3, 0.46], [1.7, 0.66], [0.6, 0.76], [-0.5, 0.8], [-1.5, 0.78], [-2.15, 0.6]] }),
     gwagon: (x, z, r) => suv(x, z, r, { color: 0xf4f3ef, gwagon: true }),
   };
-  carSpots.push({ kind: 'porsche', x: -12, z: 3.4, rot: Math.PI / 2, group: CARS.porsche(-12, 3.4, Math.PI / 2) }, { kind: 'bmw', x: 12, z: 3.4, rot: Math.PI / 2 }, { kind: 'lambo', x: -4, z: 3.4, rot: Math.PI / 2 }, { kind: 'honda', x: 18, z: 3.4, rot: Math.PI / 2 }, { kind: 'jaguar', x: 26, z: 3.4, rot: Math.PI / 2 }, { kind: 'mustang', x: -20, z: 3.4, rot: Math.PI / 2 }, { kind: 'supra', x: -28, z: 3.4, rot: Math.PI / 2 });
-  carSpots.push({ kind: 'ferrari', x: -36.5, z: 3.4, rot: Math.PI / 2, group: CARS.ferrari(-36.5, 3.4, Math.PI / 2) });
 
   // ---------- shared house pieces ----------
   const litGlass = new THREE.MeshStandardMaterial({ color: 0xffd9a8, emissive: 0xffb25a, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.8, depthWrite: false });
@@ -744,7 +749,7 @@ export function buildWorld(scene) {
     }
     // driveway + mailbox + sign
     box(scene, 3, 0.03, -FRONT_Z + 2, conc(3, 10), h.cx + w / 2 + 2.2, 0, FRONT_Z / 2 + 1, { shadow: false, block: false });
-    if (h.car) carSpots.push({ kind: h.car, x: h.cx + w / 2 + 2.2, z: -3.4, rot: 0, color: h.carColor, group: CARS[h.car](h.cx + w / 2 + 2.2, -3.4, 0, h.carColor) });
+    if (h.car) carSpots.push({ kind: h.car, x: h.cx + w / 2 + 2.2, z: -3.4, rot: 0, color: h.carColor });
     for (let z = FRONT_Z + 0.5; z < -0.5; z += 2.4) bollard(h.cx + w / 2 + 0.55, z);
     const mbx = dwx + (y.walk === 'curved' ? 4.0 : 1.6);
     mailbox(h.mailbox || 'classic', mbx, -1.0, h.num || '');
@@ -953,7 +958,7 @@ export function buildWorld(scene) {
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; flowerBush(x + Math.cos(a) * 0.3, z + Math.sin(a) * 0.3, ['white', 'pink', 'purple'][i % 3], 0.2); }
       if (palm) palmTree(x, z, 4.6, 0.25); else { realTree('tree_small_02', x, z, 4.8, () => [cyl(scene, 0.09, 0.13, 2.2, 0x6a5440, x, 0.1, z), addMesh(ico, leafMats[1], x, 2.8, z, 1.25, 1.0, 1.25), addMesh(ico, leafMats[2], x + 0.35, 3.4, z - 0.2, 0.9, 0.75, 0.9)]); colliders.push({ minX: x - 0.2, maxX: x + 0.2, minZ: z - 0.2, maxZ: z + 0.2 }); }
     };
-    for (let x = -255, i = 0; x <= 255; x += 10, i++) { pit(x, 1.55, i % 2 === 1); pit(x + 5, 16.45, i % 2 === 0); }
+    for (let x = -255, i = 0; x <= 255; x += 10, i++) { pit(x, 1.55, i % 2 === 1); pit(x + 5, 19.05, i % 2 === 0); }
   }
   if (leafCards.length) {
     const lc = document.createElement('canvas'); lc.width = lc.height = 256; const lg = lc.getContext('2d');

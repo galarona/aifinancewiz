@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildWorld, FRONT_Z, BACK_PATH_Z } from './world.js';
 import { buildItem, money, amazonUrl, catalog, builders, modelOf } from './products.js';
 import { modelViews } from './modelviews.js';
-import { tourSteps } from './tour.js';
+import { tourSteps, houseTours } from './tour.js';
 import { addModels } from './assets.js';
 import { addFlora } from './flora.js';
 import { setWarm } from './warm.js';
@@ -153,12 +153,13 @@ function openCard(item) {
     <ul>${p.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>
     <div class="muted">Month after purchase: ${money(after)} / $${BUDGET.monthly}</div>${fmtBar(after / 100, BUDGET.monthly)}
     ${cb ? `<div class="muted">${p.cat}: ${money(catAfter)} / $${cb.limit}</div>${fmtBar(catAfter / 100, cb.limit)}` : ''}`;
-  $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon ? 'block' : 'none';
+  $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon ? 'block' : 'none'; $('amzLink').textContent = amazonUrl(p);
 }
 function closeCard() { $('panel').style.display = 'none'; openItem = null; }
 function addToCart() { if (!openItem) return; const p = openItem.userData.product; cart.push(p); renderCart(); toast('Added to cart: ' + p.title); closeCard(); }
 $('add').onclick = addToCart; $('close').onclick = closeCard;
 $('amz').onclick = () => { if (openItem) window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
+$('amzView').onclick = () => { if (openItem) window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
 
 // hover tag (one shared sprite)
 const tagCanvas = document.createElement('canvas'); tagCanvas.width = 512; tagCanvas.height = 150;
@@ -208,7 +209,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (pinch && e.pointerId !== joyId && mode === 'walk') { const d0 = Math.hypot(p.x - dx - pinch.x, p.y - dy - pinch.y), d1 = Math.hypot(p.x - pinch.x, p.y - pinch.y); if (d0 > 10) setZoom(zoom * d1 / d0); p.drag = pinch.drag = true; return; }
   if (e.pointerId === joyId) { let vx = e.clientX - joyStart.x, vy = e.clientY - joyStart.y; const l = Math.hypot(vx, vy), m = 45; if (l > m) { vx *= m / l; vy *= m / l; } joy = { x: vx / m, y: vy / m }; joyEl.firstElementChild.style.transform = `translate(${vx}px,${vy}px)`; return; }
   if (!p.drag) { if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6) return; p.drag = true; }
-  if (mode === 'walk') { player.yaw -= dx * 0.004; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * 0.004)); }
+  if (mode === 'walk') { player.yaw += dx * 0.004; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch + dy * 0.004)); }
   else { aerial.angle -= dx * 0.005; aerial.dist = Math.max(20, Math.min(90, aerial.dist + dy * 0.1)); }
 });
 let mouseHover = null;
@@ -217,7 +218,7 @@ function endPtr(e) {
   if (e.pointerId === joyId) { joyId = null; joy = { x: 0, y: 0 }; joyEl.style.display = 'none'; joyEl.firstElementChild.style.transform = ''; return; }
   if (p && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6 && performance.now() - p.t < 500 && mode === 'walk') {
     const nx = e.clientX / innerWidth * 2 - 1, ny = -(e.clientY / innerHeight) * 2 + 1, it = itemAt(nx, ny); if (it && itemDist(it) < 3) openCard(it); else navTap(nx, ny);
-  }
+  } else if (p && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6 && performance.now() - p.t < 500 && mode === 'aerial') aerialTap(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
 }
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
 canvas.addEventListener('wheel', (e) => { if (mode === 'walk') setZoom(zoom * Math.exp(-e.deltaY * 0.001)); else if (mode === 'aerial') aerial.dist = Math.max(20, Math.min(90, aerial.dist + e.deltaY * 0.03)); });
@@ -226,12 +227,19 @@ let zoom = 1;
 function setMode(m) {
   // Aerial views sit 20-90 m away; a 0.1 m near plane leaves too little depth precision there and thin stacked layers (curbs, mulch, rugs) flicker.
   camera.near = m === 'aerial' ? 2 : 0.1; camera.fov = m === 'walk' ? 68 / zoom : 68; camera.updateProjectionMatrix();
+  if (m === 'walk') $('bStart')?.remove();
   mode = m; $('bWalk').classList.toggle('on', m === 'walk'); $('bAerial').classList.toggle('on', m === 'aerial');
   houses.forEach((h) => { h.roofGroup.visible = m === 'walk'; h.ceiling.visible = m === 'walk'; });
   $('cross').style.display = m === 'walk' ? 'block' : 'none'; if (m !== 'walk') setHovered(null);
 }
 $('bWalk').onclick = () => { stopTour(); setMode('walk'); }; $('bAerial').onclick = () => { stopTour(); setMode('aerial'); };
-$('bTour').onclick = () => startTour();
+let facingHouse = null;
+const tourFor = (h) => houseTours[h.data.id] || [{ x: h.door.x, z: 2.5, yaw: 0 }, { caption: `${h.data.name}: ${h.data.blurb}`, go: [h.door.x, h.door.z + 1], speed: 1.6 }, { go: [h.door.x, h.door.z - 2.5], speed: 1.4 }, { turn: 1.1, rate: 0.9 }, { turn: -1.1, rate: 0.9 }, { turn: 0, rate: 1.2 }];
+$('bTour').onclick = () => startTour(facingHouse ? tourFor(facingHouse) : tourSteps);
+$('bStart').onclick = () => startTour();
+for (const b of document.querySelectorAll('#dpad [data-k]')) { const k = b.dataset.k, on = (v) => (e) => { e.preventDefault(); if (v) { stopTour(); nav = null; if (mode !== 'walk') setMode('walk'); } keys[k] = v; }; b.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, on(false)); }
+$('dTap').onclick = () => { stopTour(); if (mode !== 'walk') setMode('walk'); const it = itemAt(0, 0); if (it && itemDist(it) < 3) openCard(it); else navTap(0, 0); };
+setMode('aerial');
 $('bSky').onclick = () => applySky(sky === 'dusk' ? 'day' : 'dusk');
 // walking speed
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2, 3]; let speedIdx = 2;
@@ -276,7 +284,7 @@ addEventListener('keydown', (e) => { if (e.code === 'Escape' && shopOpen && !ope
 const map = $('map'), mg = map.getContext('2d'), MX0 = -60, MX1 = 60, MZ0 = -28, MZ1 = 28;
 const mx = (x) => (x - MX0) / (MX1 - MX0) * 200, mz = (z) => (z - MZ0) / (MZ1 - MZ0) * 84;
 function drawMap() {
-  mg.fillStyle = '#9cc47f'; mg.fillRect(0, 0, 200, 84); mg.fillStyle = '#5a5c60'; mg.fillRect(0, mz(2), 200, mz(16) - mz(2)); mg.fillStyle = '#7fae62'; mg.fillRect(0, mz(7.5), 200, mz(10.5) - mz(7.5));
+  mg.fillStyle = '#9cc47f'; mg.fillRect(0, 0, 200, 84); mg.fillStyle = '#5a5c60'; mg.fillRect(0, mz(2), 200, mz(18.6) - mz(2)); mg.fillStyle = '#7fae62'; mg.fillRect(0, mz(7.5), 200, mz(10.5) - mz(7.5));
   houses.forEach((h) => { const b = h.bounds; mg.fillStyle = '#f4efe6'; mg.fillRect(mx(b.x0), mz(b.z0), mx(b.x1) - mx(b.x0), mz(b.z1) - mz(b.z0)); mg.strokeStyle = '#333'; mg.strokeRect(mx(b.x0), mz(b.z0), mx(b.x1) - mx(b.x0), mz(b.z1) - mz(b.z0)); mg.fillStyle = '#ff9900'; mg.fillRect(mx(h.door.x) - 2, mz(h.door.z) - 1, 4, 3); });
   const px = mx(player.x), pz = mz(player.z); mg.fillStyle = '#007aff'; mg.beginPath(); mg.arc(px, pz, 3.5, 0, 7); mg.fill();
   mg.strokeStyle = '#007aff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(px, pz); mg.lineTo(px - Math.sin(player.yaw) * 9, pz - Math.cos(player.yaw) * 9); mg.stroke(); mg.lineWidth = 1;
@@ -361,6 +369,18 @@ function navTap(nx, ny) {
   nav = path && path.length ? { path, i: 0, item } : null;
   if (!nav && item) openCard(item);
 }
+// Aerial tap: drop back to walk view and walk to whatever was tapped.
+function aerialTap(nx, ny) {
+  navRay.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const hit = navRay.intersectObjects(scene.children, true).find((o) => o.object.isMesh && !o.object.userData.nav && o.object.material.visible !== false && shown(o.object));
+  if (!hit) return;
+  const item = hit.object.userData.root || null, c = item ? new THREE.Box3().setFromObject(item).getCenter(new THREE.Vector3()) : hit.point.clone();
+  setMode('walk');
+  const dx = player.x - c.x, dz = player.z - c.z, l = Math.hypot(dx, dz) || 1, gx = c.x + dx / l * 1.3, gz = c.z + dz / l * 1.3;
+  const path = navPath(player.x, player.z, gx, gz);
+  if (path && path.length) nav = { path, i: 0, item };
+  else { player.x = gx; player.z = gz; player.yaw = Math.atan2(-(c.x - gx), -(c.z - gz)); if (item) openCard(item); }
+}
 function navStep(dt) {
   const [tx, tz] = nav.path[nav.i], dx = tx - player.x, dz = tz - player.z, dist = Math.hypot(dx, dz), sp = 3.2 * SPEEDS[speedIdx] * dt;
   if (dist > 0.05) player.yaw = turnToward(player.yaw, Math.atan2(-dx, -dz), 3.5 * dt);
@@ -375,18 +395,18 @@ function updateNavPoints(t) {
 
 // ---------- tour (scripted walk-through) ----------
 let tour = null;
-function startTour() {
+function startTour(steps = tourSteps) {
   nav = null;
   stopTour(); closeCard(); setMode('walk');
   const savedCart = cart.splice(0); renderCart();
-  const s = tourSteps[0]; Object.assign(player, { x: s.x, z: s.z, yaw: s.yaw, pitch: -0.05 });
-  tour = { i: 1, t: 0, done: false, savedCart }; $('caption').style.display = 'block';
+  const s = steps[0]; Object.assign(player, { x: s.x, z: s.z, yaw: s.yaw, pitch: -0.05 });
+  tour = { i: 1, t: 0, done: false, savedCart, steps }; $('caption').style.display = 'block'; $('dpad').style.visibility = 'hidden';
 }
 // The tour shops with its own cart; the shopper's cart comes back when it ends.
 function stopTour() {
   if (!tour) return;
   closeCard(); cart.splice(0, cart.length, ...tour.savedCart); renderCart(); setHovered(null);
-  tour = null; $('caption').style.display = 'none';
+  tour = null; $('caption').style.display = 'none'; $('dpad').style.visibility = '';
 }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const turnToward = (cur, target, maxStep) => cur + Math.max(-maxStep, Math.min(maxStep, wrap(target - cur)));
@@ -395,7 +415,7 @@ const itemCenter = (item) => item.userData.c || (item.userData.c = new THREE.Box
 const itemPitch = (item) => { const c = itemCenter(item); return Math.atan2(c.y - 1.62, Math.hypot(c.x - player.x, c.z - player.z)); };
 function tourStep(dt) {
   if (!tour || tour.done) return;
-  const s = tourSteps[tour.i]; if (!s) { tour.done = true; return; }
+  const s = tour.steps[tour.i]; if (!s) { tour.done = true; return; }
   if (s.caption !== undefined) $('caption').textContent = s.caption;
   tour.t += dt;
   const next = () => { tour.i++; tour.t = 0; };
@@ -406,7 +426,7 @@ function tourStep(dt) {
     if (dist <= sp) { player.x = tx; player.z = tz; next(); } else { player.x += dx / dist * sp; player.z += dz / dist * sp; }
     player.pitch += ((s.pitch ?? -0.05) - player.pitch) * Math.min(1, dt * 3);
   } else if (s.turn !== undefined) {
-    const nx = tourSteps[tour.i + 1], aim = s.pitch === undefined && nx && nx.buy ? itemPitch(findItem(nx.house, nx.buy)) : (s.pitch ?? -0.05);
+    const nx = tour.steps[tour.i + 1], aim = s.pitch === undefined && nx && nx.buy ? itemPitch(findItem(nx.house, nx.buy)) : (s.pitch ?? -0.05);
     player.yaw = turnToward(player.yaw, s.turn, (s.rate || 1.2) * dt); player.pitch += (aim - player.pitch) * Math.min(1, dt * 2.5);
     if (Math.abs(wrap(s.turn - player.yaw)) < 0.01 && tour.t > (s.hold || 0)) next();
   } else if (s.wait) { if (tour.t >= s.wait) next(); }
@@ -472,6 +492,10 @@ function update(dt) {
   if (mode === 'walk' && !(tour && !tour.done)) setHovered(mouseHover || itemAt(0, 0));
   // HUD
   const place = currentPlace();
+  if (place.house) world.wasInside = true; else if (world.wasInside) world.leftHouse = true;
+  world.indoors = !!place.house && Math.hypot(place.house.door.x - player.x, place.house.door.z - player.z) > 3 && Math.abs(wrap(player.yaw - Math.PI)) > 1.3;
+  facingHouse = mode === 'walk' && !place.house && !(tour && !tour.done) ? houses.find((h) => player.x > h.bounds.x0 - 2 && player.x < h.bounds.x1 + 2 && player.z > h.bounds.z1 - 0.5 && player.z < 9 && Math.abs(wrap(player.yaw)) < 0.7) || null : null;
+  { const lbl = facingHouse ? 'Tour house' : 'Full tour'; if ($('bTour').textContent !== lbl) $('bTour').textContent = lbl; }
   const named = mode === 'walk' ? place.house || (pickedHouse && Math.hypot(player.x - pickedHouse.door.x, player.z - pickedHouse.door.z) < 14 ? pickedHouse : null) : null;
   const hn = named ? named.data.name : ''; if ($('hname').textContent !== hn) { $('hname').textContent = hn; $('hname').style.display = hn ? 'block' : 'none'; }
   $('room').textContent = place.house ? `${place.house.data.name}${place.room ? ' · ' + place.room.name : ''}` : 'Maple Street';

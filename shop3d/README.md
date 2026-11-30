@@ -14,7 +14,7 @@ python3 -m http.server 8765
 - **Shop:** look at or hover an item (it glows), click/tap it, then Add to Cart.
 - A faint list in the bottom-left corner shows the products currently in view inside a house. Kitchens carry Smeg retro appliances; every room has white baseboards and crown molding, and their cards have a **Buy on Amazon** button (an Amazon search for the product name).
 - **Products:** scrolling list of every item for sale as spinning 3D previews; tap one for its card (drag the card's preview to turn it).
-- **Houses:** jump to any house. **Watch tour:** scripted walk-through. **Aerial:** roofs off, whole neighborhood.
+- **Houses:** jump to any house. **Start tour / Full tour:** scripted walk-through (the site opens in aerial view with a big Start tour button). **Tour house:** shown instead of Full tour while you face a house from the street; tours just that house. Tap anything in aerial view to drop into walk view and walk to it. **Aerial:** roofs off, whole neighborhood.
 - `?tour=1` starts the tour on load.
 
 ## Publish

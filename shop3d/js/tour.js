@@ -1,4 +1,4 @@
-// Scripted walk-through used by "Watch tour" and the video recorder.
+// Scripted walk-through used by "Full tour" / "Start tour" and the video recorder.
 // yaw: 0 faces -z (into the houses), PI faces +z (the street), -PI/2 faces +x, PI/2 faces -x.
 const PI = Math.PI;
 export const tourSteps = [
@@ -25,7 +25,7 @@ export const tourSteps = [
   { go: [-35.5, -10], speed: 2.2 },
   { go: [-35.5, -5], speed: 2.2 },
   { go: [-35.5, 1], speed: 2.2 },
-  { caption: 'Past the G-Wagon, a Porsche and a Ferrari to Oak Haven', go: [-14, 1], speed: 4.2 },
+  { caption: 'Past the Porsche and Lamborghini to Oak Haven', go: [-14, 1], speed: 4.2 },
   { go: [8, 1], speed: 4.2, look: -0.7 },
   { go: [31.9, 1], speed: 4.2 },
   { caption: 'Oak Haven: curved paver path, lanterns and hydrangeas', turn: 0, rate: 1.6 },
@@ -55,3 +55,10 @@ export const tourSteps = [
   { turn: 0, rate: 1.2 },
   { caption: '6 items in the cart. All the backyards from above', aerial: 8 },
 ];
+
+// Per-house tours behind the "Tour house" button; houses without one get a short walk-in built in main.js.
+const at = (c) => tourSteps.findIndex((s) => s.caption === c);
+export const houseTours = {
+  maple: tourSteps.slice(0, at('Past the Porsche and Lamborghini to Oak Haven')),
+  oak: [{ x: 31.9, z: 2.5, yaw: 0 }, ...tourSteps.slice(at('Oak Haven: curved paver path, lanterns and hydrangeas'), at('Through the hedge garden walk into the next yard'))],
+};

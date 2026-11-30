@@ -48,6 +48,8 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#spee
 #shopGrid .view{aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#fff,#e4dfd4)}
 #shopGrid .lbl{padding:8px 10px 10px;font-size:13px;line-height:1.3}#shopGrid .price{font-weight:700;margin-top:4px}
 #panel{z-index:60}#toast{z-index:61}
+#dpad{right:calc(12px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));padding:4px;display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:2px;touch-action:none;user-select:none;-webkit-user-select:none}#dpad button{width:34px;height:34px;padding:0;font-size:15px;line-height:1}@media (max-width:700px){#dpad{right:auto;left:calc(12px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom))}}
+#bStart{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;font:700 28px system-ui,sans-serif;padding:20px 48px;border:0;border-radius:44px;background:#e4572e;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:pointer}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head><body>
@@ -59,13 +61,15 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#spee
 <div id="prompt" class="card"></div>
 <div id="mini" class="card"><canvas id="map" width="200" height="84"></canvas></div>
 <div id="panel" class="card"><canvas id="preview" width="272" height="150"></canvas><div id="info"></div>
-  <div class="row"><button class="primary" id="add">Add to Cart</button><button id="amz" style="display:none">Buy on Amazon</button><button id="close">Close</button></div></div>
+  <div class="row"><button class="primary" id="add">Add to Cart</button><button id="amz" style="display:none">Buy on Amazon</button><button id="amzView">View on Amazon</button><button id="close">Close</button></div><div id="amzLink" style="font-size:11px;color:#777;word-break:break-all;margin-top:6px"></div></div>
 <div id="toast" class="card"></div>
 <div id="shop"><canvas id="shopCanvas"></canvas><div id="shopHead"><b>All products</b><span class="muted" id="shopN"></span><span class="sp"></span><span class="muted" id="shopCart"></span><button id="shopClose">Close</button></div>
 <div id="shopGrid"></div><div class="muted" style="padding:18px 16px">Tap an item for price, reviews and Buy. <a href="gallery.html">See every 3D model</a></div></div>
 <div id="caption" class="card"></div>
 <div id="seen"></div><div id="help" class="card"><b>Walk:</b> WASD / arrows (Shift or +/− = speed), drag to look. <b>Shop:</b> click a glowing item. <b>Phone:</b> left thumb walks, right thumb looks, tap items. Tap anything to walk to it; white circles mark doors, rooms and houses.</div>
 <div id="houses" class="card"><div class="muted" style="padding:2px 4px">Go to a house</div><div id="housesList"></div></div>
-<div id="modes" class="card"><button id="bHouses">Houses</button><button id="bShop">Products</button><button id="bTour">Watch tour</button><button id="bSky">Day</button><button id="bWalk" class="on">Walk</button><button id="bAerial">Aerial</button></div>
+<div id="dpad" class="card"><button data-k="ArrowUp" style="grid-area:1/2" aria-label="Forward">▲</button><button data-k="ArrowLeft" style="grid-area:2/1" aria-label="Turn left">◀</button><button id="dTap" style="grid-area:2/2" aria-label="Tap what you face">●</button><button data-k="ArrowRight" style="grid-area:2/3" aria-label="Turn right">▶</button><button data-k="ArrowDown" style="grid-area:3/2" aria-label="Back">▼</button></div>
+<button id="bStart">Start tour</button>
+<div id="modes" class="card"><button id="bHouses">Houses</button><button id="bShop">Products</button><button id="bTour">Full tour</button><button id="bSky">Day</button><button id="bWalk" class="on">Walk</button><button id="bAerial">Aerial</button></div>
 <script type="module" src="./js/main.js"></script>
 </body></html>

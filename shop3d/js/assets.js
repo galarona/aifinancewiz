@@ -84,21 +84,12 @@ export function glbCar(kind, src) {
 export async function addModels(scene, world) {
   const [ferrari, michelle, soldier, shiba, husky] = await Promise.all(['ferrari.glb', 'michelle.glb', 'soldier.glb', 'shiba.glb', 'husky.glb'].map(load));
   const tickers = [];
-  if (ferrari) {
-    const ao = await new THREE.TextureLoader().loadAsync('vendor/models/ferrari_ao.png').catch(() => null);
-    for (const spot of world.carSpots.filter((s) => s.kind === 'ferrari')) {
-      const car = ferrari.scene.clone(true);
-      world.carMats.push(...paintFerrari(car, spot.color)); shadows(car);
-      if (ao) { const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4), new THREE.MeshBasicMaterial({ map: ao, blending: THREE.MultiplyBlending, toneMapped: false, transparent: true })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; sh.renderOrder = 2; car.add(sh); }
-      car.position.set(spot.x, 0, spot.z); car.rotation.y = spot.rot + FERRARI_YAW; scene.add(car);
-      spot.group.visible = false;
-    }
-  }
+  const ao = ferrari ? await new THREE.TextureLoader().loadAsync('vendor/models/ferrari_ao.png').catch(() => null) : null;
 
   if (michelle && soldier) {
     const walk = retarget(michelle, soldier);
     const dogs = [shiba, husky].filter(Boolean);
-    const routes = [{ z: 17.3, x0: -55, x1: 55, x: -30, dir: 1, dog: 0 }, { z: 17.0, x0: -55, x1: 55, x: 24, dir: -1, dog: 1 }, { z: 0.85, x0: -45, x1: 45, x: -4, dir: -1, dog: 0 }];
+    const routes = [{ z: 19.9, x0: -55, x1: 55, x: -30, dir: 1, dog: 0 }, { z: 19.6, x0: -55, x1: 55, x: 24, dir: -1, dog: 1 }, { z: 0.85, x0: -45, x1: 45, x: -4, dir: -1, dog: 0 }];
     for (const r of routes) {
       const root = new THREE.Group(); scene.add(root);
       const person = fit(skClone(michelle.scene), 1.68); person.rotation.y = PERSON_YAW; shadows(person); root.add(person);
@@ -126,27 +117,105 @@ export async function addModels(scene, world) {
       });
     }
   }
-  // Imported vehicles stream in one at a time after the page is up, so a phone never decodes them all at once.
-  // Drive in from up the street (driveway cars reverse in from the road) and ease into the spot.
-  const driveIn = (car, spot) => {
-    const end = car.position.clone(), start = spot.z < 0 ? end.clone().setZ(spot.z + 8) : end.clone().setX(spot.x - 40);
-    let t = 0; car.position.copy(start);
-    tickers.push((dt) => { if (t >= 1) return; t = Math.min(1, t + dt / 5); car.position.lerpVectors(start, end, 1 - (1 - t) ** 3); });
+  // Cars: two driveway cars plus at most two street cars, so a phone never holds more than four car models.
+  // Moving cars stay in a travel lane (near side z=6 heading +x, far side z=13.4 heading -x) and only swing into a bay
+  // with empty bays either side; a lane lock lets just one car move at a time, so no car ever passes through another.
+  const carGroup = new THREE.Group(); scene.add(carGroup); tickers.push(() => { carGroup.visible = !world.indoors; });
+  const NEAR = 3.4, FAR = 17.3, LANE_N = 6, LANE_F = 13.4, E = Math.PI / 2;
+  const sleep = (sec) => new Promise((r) => { let t = 0; tickers.push((dt) => { if ((t += dt) >= sec) { r(); return true; } }); });
+  const path = (pts) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const follow = (car, curve, ease, reverse = false) => new Promise((done) => {
+    const T = Math.max(2.5, curve.getLength() / 7); let t = 0;
+    tickers.push((dt) => {
+      t = Math.min(T, t + dt); const s = t / T, u = ease === 'out' ? 1 - (1 - s) ** 2 : ease === 'in' ? s * s : s * s * (3 - 2 * s);
+      curve.getPointAt(u, car.position); const tg = curve.getTangentAt(u), k = reverse ? -1 : 1;
+      car.rotation.y = Math.atan2(k * tg.x, k * tg.z) + (car.userData.yaw || 0);
+      if (t >= T) { done(); return true; }
+    });
+  });
+  let laneLock = Promise.resolve();
+  const inLane = (f) => (laneLock = laneLock.then(f).catch((e) => console.warn('car move', e)));
+  const makeCar = async (kind, color) => {
+    let car, mats;
+    if (kind === 'ferrari') {
+      if (!ferrari) return null;
+      car = ferrari.scene.clone(true); mats = paintFerrari(car, color); car.userData.shared = true; car.userData.yaw = FERRARI_YAW;
+      if (ao) { const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4), new THREE.MeshBasicMaterial({ map: ao, blending: THREE.MultiplyBlending, toneMapped: false, transparent: true })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; sh.renderOrder = 2; car.add(sh); }
+    } else {
+      if (!GLB_CARS[kind]) return null;
+      const g = await load(kind + '.glb'); if (!g) return null;
+      ({ car, mats } = glbCar(kind, g.scene));
+      car.traverse((c) => { if (c.isMesh && /SHADE|^Plane_0/.test(c.name)) c.castShadow = false; });
+    }
+    shadows(car); car.userData.mats = mats; world.carMats.push(...mats); world.onCar?.();
+    await warm(car); return car;
   };
+  const unload = (car) => {
+    carGroup.remove(car);
+    const ms = new Set(car.userData.mats), keep = world.carMats.filter((m) => !ms.has(m)); world.carMats.length = 0; world.carMats.push(...keep);
+    if (car.userData.shared) return;
+    car.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); m.dispose(); } });
+  };
+  const block = (car) => { car.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(car); car.userData.box = { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }; world.colliders.push(car.userData.box); };
+  const unblock = (car) => { const i = world.colliders.indexOf(car.userData.box); if (i >= 0) world.colliders.splice(i, 1); };
+  const dropPlaceholder = (spot) => {
+    if (!spot.group) return; scene.remove(spot.group); spot.group.visible = false;
+    for (let i = world.colliders.length; i--;) { const c = world.colliders[i]; if (Math.abs((c.minX + c.maxX) / 2 - spot.x) < 1.5 && Math.abs((c.minZ + c.maxZ) / 2 - spot.z) < 1.5) world.colliders.splice(i, 1); }
+  };
+
+  const drives = world.carSpots.filter((s) => s.z < 0).map((spot) => ({ spot, car: null }));
+  const slots = [];
+  for (let k = -1; k <= 13; k++) {
+    const x = -36.5 + 6 * k;
+    if (drives.every((d) => Math.abs(d.spot.x - x) > 9)) slots.push({ x, z: NEAR, dir: 1 });
+    slots.push({ x, z: FAR, dir: -1 });
+  }
+  const street = [], POOL = ['porsche', 'lambo', 'ferrari', 'bmw', 'mustang', 'supra', 'jaguar', 'honda'];
+  const free = (s) => street.every((c) => c.slot.z !== s.z || Math.abs(c.slot.x - s.x) >= 12);
+  const slotNear = (x) => slots.filter((s) => s.z === NEAR && free(s)).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  const arrive = (kind, slot) => inLane(async () => {
+    if (!slot || !free(slot)) return;
+    const car = await makeCar(kind); if (!car) return;
+    const { x, z, dir } = slot, lane = dir > 0 ? LANE_N : LANE_F, rec = { car, kind, slot }; street.push(rec);
+    const c = path([[x - dir * 70, lane], [x - dir * 12, lane], [x - dir * 6, (lane + z) / 2], [x - dir * 1.5, z], [x, z]]);
+    c.getPointAt(0, car.position); car.rotation.y = dir * E + (car.userData.yaw || 0); carGroup.add(car);
+    await follow(car, c, 'out'); block(car);
+  });
+  const leave = (rec) => inLane(async () => {
+    unblock(rec.car); const { x, z, dir } = rec.slot, lane = dir > 0 ? LANE_N : LANE_F;
+    await follow(rec.car, path([[x, z], [x + dir * 1.5, z], [x + dir * 6, (lane + z) / 2], [x + dir * 12, lane], [x + dir * 70, lane]]), 'in');
+    street.splice(street.indexOf(rec), 1); unload(rec.car);
+  });
+  const backIn = (d) => inLane(async () => {
+    const { x, z } = d.spot, car = d.car;
+    car.position.set(x - 70, 0, LANE_N); car.rotation.y = E + (car.userData.yaw || 0); carGroup.add(car);
+    await follow(car, path([[x - 70, LANE_N], [x - 20, LANE_N], [x + 6, LANE_N]]), 'out');
+    await follow(car, path([[x + 6, LANE_N], [x + 2.5, LANE_N - 1], [x, 0.5], [x, z]]), 'inout', true); block(car);
+  });
+  const driveAway = (d) => inLane(async () => {
+    const { x, z } = d.spot; unblock(d.car);
+    await follow(d.car, path([[x, z], [x, 0.5], [x + 2.5, LANE_N - 1], [x + 8, LANE_N], [x + 70, LANE_N]]), 'in');
+    carGroup.remove(d.car);
+  });
   const placeCars = async () => {
-    const glbs = {};
-    for (const spot of world.carSpots) {
-    if (!GLB_CARS[spot.kind]) continue;
-    const g = await (glbs[spot.kind] ||= load(spot.kind + '.glb')); if (!g) continue;
-    const { car, mats } = glbCar(spot.kind, g.scene); world.carMats.push(...mats); shadows(car);
-    car.traverse((c) => { if (c.isMesh && /SHADE|^Plane_0/.test(c.name)) c.castShadow = false; }); // baked ground shadows
-    car.position.set(spot.x, 0, spot.z); car.rotation.y = spot.rot; await warm(car); scene.add(car);
-    if (spot.group) spot.group.visible = false;
-    else { car.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(car); world.colliders.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }); }
-    world.onCar?.();
-    driveIn(car, spot);
+    for (const d of drives) {
+      d.car = await makeCar(d.spot.kind, d.spot.color); if (!d.car) continue;
+      dropPlaceholder(d.spot);
+      backIn(d);
+    }
+    await arrive('porsche', slotNear(-30.5));
+    await new Promise((r) => tickers.push(() => { if (world.leftHouse) { r(); return true; } }));
+    await arrive('lambo', slotNear(-12.5));
+    const ready = drives.filter((d) => d.car);
+    (async () => { for (let i = 0; ; i++) { await sleep(i ? 60 : 90); const d = ready[i % ready.length]; if (!d) return; await driveAway(d); await sleep(60); await backIn(d); } })();
+    for (;;) {
+      await sleep(60);
+      const out = street[Math.floor(Math.random() * street.length)]; if (out) await leave(out);
+      const used = new Set([...street.map((c) => c.kind), out?.kind]), kinds = POOL.filter((k) => !used.has(k));
+      const open = slots.filter((s) => Math.abs(s.x) < 45 && free(s));
+      if (kinds.length && open.length) await arrive(kinds[Math.floor(Math.random() * kinds.length)], open[Math.floor(Math.random() * open.length)]);
     }
   };
   placeCars();
-  return (dt) => { for (const t of tickers) t(dt); };
+  return (dt) => { for (let i = tickers.length; i--;) if (tickers[i](dt) === true) tickers.splice(i, 1); };
 }
