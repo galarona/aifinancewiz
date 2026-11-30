@@ -29,11 +29,7 @@ scene.add(sun, sun.target);
 const roomLights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffe8c8, 12, 13, 1.6); scene.add(l); return l; });
 
 try { const f = new FontFace('Great Vibes', 'url(vendor/fonts/GreatVibes-Regular.ttf)'); await f.load(); document.fonts.add(f); } catch (e) { console.warn('sign font', e); }
-const loadScene = new THREE.Scene(), loadCam = new THREE.PerspectiveCamera(30, 1, 0.05, 20); let loading = !CAPTURE, spinObj = null;
-loadScene.background = new THREE.Color(0xf3efe8); loadCam.position.set(0, 0.02, 0.95); loadScene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 2.4));
-{ const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(1, 2, 2); loadScene.add(l); }
-fetchModel('vendor/models/p/xheadphones.bin').then(({ scene: m }) => { const b = new THREE.Box3().setFromObject(m), k = 0.2 / Math.max(...b.getSize(new THREE.Vector3()).toArray()), c = b.getCenter(new THREE.Vector3()); m.scale.setScalar(k); m.position.set(-c.x * k, -c.y * k + 0.06, -c.z * k); spinObj = new THREE.Group(); spinObj.add(m); loadScene.add(spinObj); }).catch(() => {});
-{ const p = catalog.headphones; document.getElementById('ldName').textContent = p.title; document.getElementById('ldPrice').textContent = `${money(p.cents)} · ★ ${p.stars}`; }
+let loading = !CAPTURE;
 const world = buildWorld(scene);
 let tickModels = () => {};
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
@@ -48,13 +44,11 @@ setWarm((obj) => (warmChain = warmChain.then(async () => {
 })));
 addFlora(scene, world);
 {
-  const tips = ['Tap any item to see its price, reviews and budget impact', 'Walk through a front door to shop inside', 'Use Houses to jump between homes', 'Aerial view: tap anything to walk to it', 'Cars on the street are for sale too'];
-  let ti = 0, t0 = performance.now(), idle = null; const bar = document.querySelector('#ldBar i'), tip = document.getElementById('ldTip');
-  const tipT = setInterval(() => { tip.textContent = tips[ti++ % tips.length]; }, 3000);
-  const finish = () => { if (!loading) return; loading = false; clearInterval(tipT); bar.style.width = '100%'; document.body.classList.remove('loading'); const el = document.getElementById('loader'); el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
+  let idle = null; const bar = document.querySelector('#ldBar i');
+  const finish = () => { if (!loading) return; loading = false; bar.style.width = '100%'; document.body.classList.remove('loading'); if (shopOpen) closeShop(); const el = document.getElementById('loader'); el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
   onProgress((d, t) => { bar.style.width = `${Math.round(100 * (t ? d / t : 0) * 0.95)}%`; clearTimeout(idle); if (t && d === t) idle = setTimeout(() => warmChain.then(finish), 800); });
-  setTimeout(finish, 45000);
-  if (!loading) finish();
+  setTimeout(finish, 25000);
+  if (!loading) { document.body.classList.remove('loading'); document.getElementById('loader').remove(); }
 }
 world.onCar = () => applySky(sky);
 const modelsReady = addModels(scene, world).then((t) => { tickModels = t; });
@@ -280,8 +274,10 @@ async function openShop() {
     shopViews = modelViews($('shopCanvas'), { root: $('shop') });
     const num = Object.fromEntries((await fetch('gallery.json').then((r) => r.json()).catch(() => [])).map((i) => [i.id, i.n]));
     const where = {}; for (const s of shoppables) where[s.userData.key] ||= s.userData.house;
-    const keys = Object.keys(catalog).filter((k) => builders[k]).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'] }))
-      .sort((a, b) => (a.n ?? 1e9) - (b.n ?? 1e9));
+    const tris = await fetch('models/tris.json').then((r) => r.json()).catch(() => ({}));
+    const procTris = (k) => { const g = new THREE.Group(); let t = 0; try { builders[k](g); } catch (e) { return 0; } g.traverse((o) => { if (o.isMesh) { t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; o.geometry.dispose(); } }); return t; };
+    const keys = Object.keys(catalog).filter((k) => builders[k]).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'], t: modelOf[k] ? tris[modelOf[k]] || 0 : procTris(k) }))
+      .sort((a, b) => b.t - a.t);
     $('shopN').textContent = `${keys.length} items`;
     for (const { k, n } of keys) {
       const p = catalog[k], el = document.createElement('div'); el.className = 'tile'; el.dataset.cat = p.cat;
@@ -584,8 +580,9 @@ if (CAPTURE) {
   window.__skip = (dt, n) => { for (let i = 0; i < n; i++) update(dt); return tour ? tour.i : -1; };
   update(0); render();
 } else {
+  if (loading) openShop();
   let last = performance.now();
-  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading) { if (spinObj) spinObj.rotation.y += dt * 0.9; loadCam.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight); loadCam.updateProjectionMatrix(); renderer.render(loadScene, loadCam); } else if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
+  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading) { if (openItem) renderPreview(); } else if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }
