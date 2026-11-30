@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from '../vendor/addons/loaders/DRACOLoader.js';
 import { scanned } from './scanned.js';
 import { warm } from './warm.js';
 
@@ -21,6 +22,7 @@ export const catalog = {
   toothbrush: P(32, 'Electric Toothbrush', 'Oral-B', 4994, 'Beauty & Health', 4.7, 61200, ['Pressure sensor', '2-minute timer', 'Rechargeable']),
   coffee: P(41, 'Organic Whole Bean Coffee, 2 lb', 'Kicking Horse', 2299, 'Pantry', 4.6, 30121, ['Dark roast', 'Fair trade', 'Whole bean']),
   nuts: P(42, 'Mixed Nuts, 40 oz', 'Kirkland', 1799, 'Pantry', 4.7, 22004, ['Unsalted', 'Resealable', 'Protein snack']),
+  tv: P(170, '65" 4K QLED Smart TV with Quantum HDR', 'Samsung', 89999, 'Electronics', 4.6, 21450, ['65-inch 4K QLED panel', 'Built-in Alexa and Google Assistant', 'Includes stand and wall mount']),
   habits: P(51, 'Atomic Habits', 'James Clear', 1380, 'Books', 4.8, 140221, ['Hardcover', 'Self-improvement', '320 pages']),
   money: P(52, 'The Psychology of Money', 'Morgan Housel', 1499, 'Books', 4.7, 70110, ['Paperback', 'Personal finance', '256 pages']),
   lego: P(61, 'Building Bricks Classic Set', 'LEGO', 3499, 'Toys & Games', 4.8, 25431, ['790 pieces', 'Ages 4+', 'Creative play']),
@@ -84,7 +86,7 @@ export function moldingGeometry(kind, len) {
 }
 export const trimMaterial = () => new THREE.MeshStandardMaterial({ color: 0xf6f5f1, roughness: 0.42 });
 
-export const money = (cents) => '$' + (cents / 100).toFixed(2);
+export const money = (cents) => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const M = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...opts });
 function box(g, w, h, d, c, x = 0, y = 0, z = 0) {
@@ -211,6 +213,7 @@ export const builders = {
   toothbrush: (g) => { cyl(g, 0.04, 0.045, 0.06, 0xffffff); cyl(g, 0.015, 0.015, 0.2, 0x2e86de, 0, 0.06); },
   coffee: (g) => { box(g, 0.18, 0.28, 0.09, 0x5d3a1a); box(g, 0.12, 0.08, 0.002, 0xe8d5b0, 0, 0.12, 0.046); },
   nuts: (g) => { cyl(g, 0.08, 0.08, 0.18, glass(0xe5c07b, 0.9)); cyl(g, 0.082, 0.082, 0.04, 0x1f4e9c, 0, 0.18); },
+  tv: (g) => { box(g, 0.34, 0.03, 0.2, 0x222222); box(g, 0.06, 0.1, 0.04, 0x222222, 0, 0.03); box(g, 1.3, 0.78, 0.045, 0x0a0a0c, 0, 0.1); box(g, 1.25, 0.72, 0.05, 0x16263f, 0, 0.13); },
   habits: (g) => { box(g, 0.18, 0.25, 0.05, 0xf4f1ea); box(g, 0.18, 0.06, 0.051, 0x111111, 0, 0.12); },
   money: (g) => { box(g, 0.16, 0.22, 0.05, 0x2e7d32); box(g, 0.16, 0.04, 0.051, 0xf1c40f, 0, 0.1); },
   lego: (g) => { box(g, 0.45, 0.3, 0.12, 0xf7c600); box(g, 0.3, 0.15, 0.005, 0xd62d20, 0, 0.1, 0.062); for (let i = 0; i < 3; i++) cyl(g, 0.03, 0.03, 0.03, 0xd62d20, -0.1 + i * 0.1, 0.3); },
@@ -344,22 +347,54 @@ const polyhaven = [
   { key: 'phvase', id: 'B0DEMO0149', model: 'models/decor/ceramic_vase_02.glb', size: [0.32, 0.45, 0.32], title: 'Large Glazed Ceramic Floor Vase', brand: 'Threshold', cents: 4900, cat: 'Home Decor', stars: 4.7, reviews: 2210, bullets: ['Hand-glazed ceramic', '18 in tall', 'Watertight'], amazon: true },
 ];
 
+// Envato Elements plants and decor: licensed for this project only, so the GLBs are stored XOR-scrambled as .bin (see fetchModel).
+const E = (n, key, size, title, brand, cents, cat, stars, reviews, bullets, extra = {}) => ({ key, id: 'B0DEMO' + String(n).padStart(4, '0'), model: 'vendor/models/p/' + key + '.bin', size, title, brand, cents, cat, stars, reviews, bullets, amazon: true, ...extra });
+const envato = [
+  E(171, 'envshrub', [0.7, 1.2, 0.7], 'Faux Boxwood Topiary Ball in Tall Granite Planter', 'Nearly Natural', 18900, 'Patio & Garden', 4.5, 1320, ['UV-resistant leaves', 'Weighted stone-look planter', '47 in tall']),
+  E(172, 'envplanter', [0.9, 1.1, 0.4], 'Twin Cypress Shrubs in Stone Planter Box', 'Nearly Natural', 22900, 'Patio & Garden', 4.4, 610, ['Indoor/outdoor', 'Cast-stone planter box', '43 in tall']),
+  E(173, 'envtrough', [1.6, 0.7, 0.45], 'Long Wooden Planter with Snake Plants', 'Costa Farms', 14900, 'Patio & Garden', 4.6, 2140, ['Live sansevieria', 'Weathered pine trough', '63 in long']),
+  E(174, 'envroses', [0.7, 0.75, 0.7], 'Red Knock Out Rose Bush, 3 Gallon', 'Star Roses', 3999, 'Patio & Garden', 4.7, 5830, ['Blooms spring to frost', 'Disease resistant', 'Full sun'], { rx: -Math.PI / 2 }),
+  E(175, 'envvases', [0.45, 0.42, 0.4], 'Set of 6 White Ceramic Bud Vases with Faux Stems', 'Threshold', 4499, 'Home Decor', 4.6, 1980, ['Matte ceramic', 'Assorted heights', 'Faux greenery included']),
+  E(176, 'envtulips', [0.2, 0.45, 0.2], 'Real Touch Red Tulip Stems, Set of 3', 'Afloral', 2999, 'Home Decor', 4.5, 870, ['Real-touch petals', '18 in stems', 'Bendable leaves']),
+  E(177, 'envlilies', [0.25, 0.5, 0.25], 'Faux White Lily Stems, Set of 3', 'Afloral', 3499, 'Home Decor', 4.6, 740, ['Lifelike stamens', '20 in stems', 'No watering']),
+  E(178, 'envoregano', [0.25, 0.3, 0.25], 'Live Greek Oregano Herb Plant in Ceramic Pot', 'Bonnie Plants', 1999, 'Patio & Garden', 4.4, 3260, ['Culinary herb', 'Glazed 5 in pot', 'Sunny windowsill']),
+  E(179, 'envhydrangea', [0.35, 0.5, 0.35], 'Faux Blue Hydrangea Stem', 'Nearly Natural', 1899, 'Home Decor', 4.5, 1150, ['Full 8 in bloom', '20 in stem', 'Fade-resistant']),
+  E(180, 'envoak', [5, 5.5, 5], 'Shade Oak Tree, 15 Gallon', 'Brighter Blooms', 24900, 'Patio & Garden', 4.3, 420, ['Fast growing', 'Wide shade canopy', 'Ships 6-7 ft']),
+];
+
+// Vehicles from the street, listed under Cars on the Products page. Prices are approximate MSRP / collector values.
+const V = (n, kind, title, brand, cents, h, bullets) => ({ key: 'car_' + kind, id: 'B0DEMO' + String(n).padStart(4, '0'), model: 'vendor/models/' + kind + '.glb', size: [1.9, h, 4.4], title, brand, cents, cat: 'Cars', stars: 4.8, reviews: 100 + n % 7 * 37, bullets });
+const vehicles = [
+  V(160, 'ferrari', 'Ferrari 458 Italia', 'Ferrari', 23934000, 1.2, ['4.5 L V8, 562 hp', '0-60 mph in 3.0 s', 'Mid-engine coupe']),
+  V(161, 'porsche', 'Porsche 911 Carrera 4S', 'Porsche', 13900000, 1.3, ['3.0 L twin-turbo flat-six, 443 hp', 'All-wheel drive', 'Black paint']),
+  V(162, 'gwagon', 'Mercedes-Benz G63 AMG', 'Mercedes-AMG', 18000000, 2.0, ['4.0 L V8 biturbo, 577 hp', 'Three locking differentials', 'Seats 5']),
+  V(163, 'lambo', 'Lamborghini Centenario LP-770', 'Lamborghini', 190000000, 1.15, ['6.5 L V12, 759 hp', 'Limited to 40 coupes', 'Carbon-fibre body']),
+  V(164, 'bmw', 'BMW M4 CSL', 'BMW M', 14000000, 1.4, ['3.0 L twin-turbo inline-six, 543 hp', '240 lb lighter than the M4 Competition', 'Limited run']),
+  V(165, 'supra', 'Toyota Supra Mk IV (1994)', 'Toyota', 8000000, 1.25, ['2JZ-GTE twin-turbo inline-six', 'Collector classic', 'Targa roof']),
+  V(166, 'jaguar', 'Jaguar XJ220 (1991)', 'Jaguar', 50000000, 1.15, ['3.5 L twin-turbo V6, 542 hp', '213 mph top speed', '275 built']),
+  V(167, 'mustang', '1965 Ford Mustang Convertible', 'Ford', 4500000, 1.35, ['289 V8', 'Restored classic', 'Power soft top']),
+  V(168, 'honda', 'Honda NR750 Motorcycle (1994)', 'Honda', 6000000, 1.1, ['Oval-piston 748 cc V4', 'Carbon-fibre bodywork', 'About 300 made']),
+];
+
 // GLB products: an invisible box of the real size is the click target right away, and the GLB fills in once loaded.
-const gltf = new GLTFLoader(), glbCache = {};
+const gltf = new GLTFLoader(), glbCache = {}, draco = new DRACOLoader(); draco.setDecoderPath('vendor/addons/libs/draco/gltf/'); gltf.setDRACOLoader(draco);
+const XK = 'sh0p3d-xk-2026';
+export const fetchModel = (u) => !u.endsWith('.bin') ? gltf.loadAsync(u) : fetch(u).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + u); return r.arrayBuffer(); }).then((buf) => { const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) a[i] ^= XK.charCodeAt(i % XK.length); return gltf.parseAsync(buf, ''); });
 export const modelOf = {}; // product key → GLB path, for GLB-backed products
-for (const s of [...scanned, ...polyhaven]) {
+for (const s of [...scanned, ...polyhaven, ...envato, ...vehicles]) {
   modelOf[s.key] = s.model;
   catalog[s.key] = { id: s.id, title: s.title, brand: s.brand, cents: s.cents, cat: s.cat, stars: s.stars || 0, reviews: s.reviews || 0, bullets: s.bullets || [], amazon: !!s.amazon, url: s.url };
   builders[s.key] = (g) => {
     const [w, h, d] = s.size;
     const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ visible: false }));
     hit.position.y = h / 2; g.add(hit);
-    (glbCache[s.model] ||= gltf.loadAsync(s.model)).then(({ scene: src }) => {
-      const scene = src.clone(true);
+    (glbCache[s.model] ||= fetchModel(s.model)).then(({ scene: src }) => {
+      const scene = src.clone(true); if (s.rx) scene.rotation.x = s.rx;
       const b = new THREE.Box3().setFromObject(scene), k = h / (b.max.y - b.min.y || 1), c = b.getCenter(new THREE.Vector3());
       scene.scale.setScalar(k); scene.position.set(-c.x * k, -b.min.y * k, -c.z * k);
       scene.traverse((o) => {
         if (!o.isMesh) return;
+        if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
         o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); o.userData.root = g;
         o.userData.e0 = { c: o.material.emissive.getHex(), i: o.material.emissiveIntensity };
       });

@@ -17,3 +17,7 @@
 | `husky.glb` | Husky | Quaternius (poly.pizza/m/wcWiuEqwzq) | CC0 1.0 |
 
 `vendor/addons/` contains loaders and utilities from three.js r160 (MIT, see `vendor/THREE_LICENSE`).
+
+## Envato Elements (vendor/models/p/*.bin)
+
+Plants and decor licensed from Envato Elements for this project only (not for redistribution). The GLBs are XOR-scrambled; `fetchModel` in `js/products.js` unscrambles them at load time. Remove this folder if the project's Envato subscription ends or the site goes commercial without a matching license.

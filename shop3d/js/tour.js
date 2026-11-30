@@ -13,7 +13,7 @@ export const tourSteps = [
   { caption: 'Living room: blossom tree, bird of paradise, staggered walnut shelves', turn: 1.9, rate: 0.9, pitch: -0.15 },
   { go: [-39, -9.7], speed: 1.4 },
   { turn: PI, rate: 1.6 },
-  { caption: 'Tap an item to see the price, reviews and budget impact', buy: 'habits', house: 'maple' },
+  { caption: 'Tap an item to see the price, reviews and budget impact', buy: 'tv', house: 'maple' },
   { caption: 'Into the kitchen', go: [-35, -10.6], speed: 1.7 },
   { go: [-32.2, -11.1], speed: 1.7 },
   { go: [-32, -13.2], speed: 1.7 },

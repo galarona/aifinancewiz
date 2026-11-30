@@ -42,6 +42,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#spee
 #shop{position:fixed;inset:0;z-index:50;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f3f1ec;padding-bottom:env(safe-area-inset-bottom)}
 #shopCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #shopHead{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));background:rgba(243,241,236,.96);border-bottom:1px solid #ddd}
+#shopHead{flex-wrap:wrap}#shopCats{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}#shopHead #shopCats button{background:#e4e0d6;color:#1d1d1f;padding:6px 12px;border-radius:16px;white-space:nowrap;font-size:13px}#shopHead #shopCats button.on{background:#1d1d1f;color:#fff}
 #shopHead b{font-size:18px}#shopHead .sp{flex:1}#shopHead button{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:0;background:#1d1d1f;color:#fff}
 #shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:12px calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
 #shopGrid .tile{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px #0002;cursor:pointer}
@@ -63,7 +64,7 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#spee
 <div id="panel" class="card"><canvas id="preview" width="272" height="150"></canvas><div id="info"></div>
   <div class="row"><button class="primary" id="add">Add to Cart</button><button id="amz" style="display:none">Buy on Amazon</button><button id="amzView">View on Amazon</button><button id="close">Close</button></div><div id="amzLink" style="font-size:11px;color:#777;word-break:break-all;margin-top:6px"></div></div>
 <div id="toast" class="card"></div>
-<div id="shop"><canvas id="shopCanvas"></canvas><div id="shopHead"><b>All products</b><span class="muted" id="shopN"></span><span class="sp"></span><span class="muted" id="shopCart"></span><button id="shopClose">Close</button></div>
+<div id="shop"><canvas id="shopCanvas"></canvas><div id="shopHead"><b>All products</b><span class="muted" id="shopN"></span><span class="sp"></span><span class="muted" id="shopCart"></span><button id="shopClose">Close</button><div id="shopCats"></div></div>
 <div id="shopGrid"></div><div class="muted" style="padding:18px 16px">Tap an item for price, reviews and Buy. <a href="gallery.html">See every 3D model</a></div></div>
 <div id="caption" class="card"></div>
 <div id="seen"></div><div id="help" class="card"><b>Walk:</b> WASD / arrows (Shift or +/− = speed), drag to look. <b>Shop:</b> click a glowing item. <b>Phone:</b> left thumb walks, right thumb looks, tap items. Tap anything to walk to it; white circles mark doors, rooms and houses.</div>

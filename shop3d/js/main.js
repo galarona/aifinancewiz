@@ -263,19 +263,28 @@ async function openShop() {
     shopViews = modelViews($('shopCanvas'), { root: $('shop') });
     const num = Object.fromEntries((await fetch('gallery.json').then((r) => r.json()).catch(() => [])).map((i) => [i.id, i.n]));
     const where = {}; for (const s of shoppables) where[s.userData.key] ||= s.userData.house;
-    const keys = Object.keys(catalog).filter((k) => builders[k]).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] }))
+    const keys = Object.keys(catalog).filter((k) => builders[k]).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'] }))
       .sort((a, b) => (a.n ?? 1e9) - (b.n ?? 1e9));
     $('shopN').textContent = `${keys.length} items`;
     for (const { k, n } of keys) {
-      const p = catalog[k], el = document.createElement('div'); el.className = 'tile';
+      const p = catalog[k], el = document.createElement('div'); el.className = 'tile'; el.dataset.cat = p.cat;
       el.innerHTML = `<div class="view"></div><div class="lbl">${n ? `<b>#${n}</b> ` : ''}${p.title}<div class="price">${money(p.cents)} <span class="muted">★ ${p.stars}</span></div></div>`;
       $('shopGrid').append(el);
       shopViews.add(el.querySelector('.view'), async () => ({ obj: buildItem(k) }));
       el.onclick = () => { const it = buildItem(k); it.userData.house = where[k]; openCard(it); };
     }
+      const cats = [...new Set(keys.map(({ k }) => catalog[k].cat))].sort((a, b) => (a === 'Cars' ? -1 : b === 'Cars' ? 1 : a.localeCompare(b)));
+      const pick = (c) => {
+        let n = 0; for (const t of $('shopGrid').children) { const on = c === 'All' || t.dataset.cat === c; t.style.display = on ? '' : 'none'; n += on; }
+        for (const b of $('shopCats').children) b.classList.toggle('on', b.textContent === c);
+        $('shopN').textContent = `${n} items`; $('shop').scrollTop = 0;
+      };
+      for (const c of ['All', ...cats]) { const b = document.createElement('button'); b.textContent = c; b.onclick = () => pick(c); $('shopCats').append(b); }
+      pick('All');
   }
   shopViews.start();
 }
+const touches = (a, b) => { const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0); return (ox > 0.5 && oz > -0.05) || (oz > 0.5 && ox > -0.05); };
 function closeShop() { $('shop').style.display = 'none'; shopOpen = false; shopViews?.stop(); closeCard(); }
 $('bShop').onclick = openShop; $('shopClose').onclick = closeShop;
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && shopOpen && !openItem) closeShop(); });
@@ -493,6 +502,8 @@ function update(dt) {
   // HUD
   const place = currentPlace();
   if (place.house) world.wasInside = true; else if (world.wasInside) world.leftHouse = true;
+  for (const h of houses) { const v = mode !== 'walk' || place.house === h || Math.hypot(h.door.x - player.x, h.door.z - player.z) < 16; if (h.inner.visible !== v) h.inner.visible = v; }
+  for (const h of houses) { const rs = h.rooms, cur = place.house === h && mode === 'walk' ? place.room : null; h.roomGroups.forEach((rg, i) => { const r = rs[i], v = !cur || r === cur || touches(r, cur); if (rg.visible !== v) rg.visible = v; }); }
   world.indoors = !!place.house && Math.hypot(place.house.door.x - player.x, place.house.door.z - player.z) > 3 && Math.abs(wrap(player.yaw - Math.PI)) > 1.3;
   facingHouse = mode === 'walk' && !place.house && !(tour && !tour.done) ? houses.find((h) => player.x > h.bounds.x0 - 2 && player.x < h.bounds.x1 + 2 && player.z > h.bounds.z1 - 0.5 && player.z < 9 && Math.abs(wrap(player.yaw)) < 0.7) || null : null;
   { const lbl = facingHouse ? 'Tour house' : 'Full tour'; if ($('bTour').textContent !== lbl) $('bTour').textContent = lbl; }

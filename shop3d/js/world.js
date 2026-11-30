@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { houses, decorHouses } from './houses.js';
-import { buildItem, catalog, moldingGeometry, trimMaterial } from './products.js';
+import { buildItem, catalog, moldingGeometry, trimMaterial, fetchModel } from './products.js';
+import { warm } from './warm.js';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from '../vendor/addons/utils/BufferGeometryUtils.js';
 
@@ -256,7 +257,7 @@ export function buildWorld(scene) {
   for (const lz of [4.75, 16]) box(scene, SL, 0.01, 0.12, 0xf2f2ee, 0, 0.006, lz, { shadow: false, block: false });
   {
     const ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.01, 2.6), new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6 }), 200), m4 = new THREE.Matrix4(); let n = 0;
-    for (let x = -39.5 - 6 * 37; x < SL / 2 - 2 && n < 198; x += 6) for (const zc of [3.4, 17.3]) ticks.setMatrixAt(n++, m4.makeTranslation(x, 0.012, zc));
+    const dwx = houses.map((h) => h.cx + h.w / 2 + 2.2); for (let x = -39.5 - 6 * 37; x < SL / 2 - 2 && n < 198; x += 6) for (const zc of [3.4, 17.3]) { if (zc < 10 && dwx.some((d) => Math.abs(d - x) <= 6)) continue; ticks.setMatrixAt(n++, m4.makeTranslation(x, 0.012, zc)); }
     ticks.count = n; ticks.receiveShadow = true; scene.add(ticks);
   }
   const conc = (w, d) => { const t = textures.concrete(); t.repeat.set(w / 1.5, d / 1.5); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
@@ -461,7 +462,7 @@ export function buildWorld(scene) {
       const w = f.w || 2; box(g, w, 0.55, 0.45, ebonyM, 0, 0, 0); box(g, w + 0.04, 0.03, 0.47, ebonyM, 0, 0.55, 0);
       for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, w - 0.08, 8), ebonyM); r.rotation.z = Math.PI / 2; r.position.set(0, 0.06 + i * 0.046, 0.225); g.add(r); }
       for (const x of [-w / 6, w / 6]) box(g, 0.006, 0.2, 0.006, 0x0c0c0d, x, 0.33, 0.226, { shadow: false });
-      box(g, w * 0.82, 1.0, 0.06, M(0x0a0a0c, { roughness: 0.2, emissive: 0x1a2a44, emissiveIntensity: 0.6 }), 0, 0.68, -0.16); box(g, 0.3, 0.1, 0.2, 0x222222, 0, 0.58, -0.16);
+      if (!(f.items || []).includes('tv')) { box(g, w * 0.82, 1.0, 0.06, M(0x0a0a0c, { roughness: 0.2, emissive: 0x1a2a44, emissiveIntensity: 0.6 }), 0, 0.68, -0.16); box(g, 0.3, 0.1, 0.2, 0x222222, 0, 0.58, -0.16); }
       return { surface: () => place(g, f.items, w, 0.58, 0.1, f.house) };
     },
     sofa: (g, f) => { const c = f.color, w = f.w || 2; box(g, w, 0.45, 0.9, c, 0, 0, 0); box(g, w, 0.5, 0.2, c, 0, 0.45, -0.35); box(g, 0.2, 0.25, 0.9, c, -w / 2 + 0.1, 0.45, 0); box(g, 0.2, 0.25, 0.9, c, w / 2 - 0.1, 0.45, 0); return { surface: () => place(g, f.items, w * 0.6, 0.45, -0.1, f.house) }; },
@@ -765,15 +766,16 @@ export function buildWorld(scene) {
       for (const [a, b] of runs(x0, x1, [[ex - half - 0.5, ex + half + 0.5], [sgx - 1.15, sgx + 1.15], [mbx - 0.6, mbx + 0.6]])) hedgeRow(a, b, -1.0);
       entryGate(ex, half, pal, h); }
     // furniture + items
+    const inner = new THREE.Group(), roomGroups = h.rooms.map(() => inner.add(new THREE.Group()).children.at(-1)); g.add(inner);
     for (const f of h.furniture) {
-      const fg = new THREE.Group(); fg.position.set(f.x, 0, f.z); fg.rotation.y = THREE.MathUtils.degToRad(f.r || 0); g.add(fg);
+      const room = h.rooms.find((r) => f.x >= r.x0 && f.x <= r.x1 && f.z >= r.z0 && f.z <= r.z1);
+      const fg = new THREE.Group(); fg.position.set(f.x, 0, f.z); fg.rotation.y = THREE.MathUtils.degToRad(f.r || 0); (f.z > 0 ? g : room ? roomGroups[h.rooms.indexOf(room)] : inner).add(fg);
       const res = F[f.t](fg, { ...f, house: h }) || {};
       if (!res.noCollide) addCollider(fg);
-      const room = h.rooms.find((r) => f.x >= r.x0 && f.x <= r.x1 && f.z >= r.z0 && f.z <= r.z1);
       if (room?.theme) themeTint(fg, room.theme);
       if (res.surface) res.surface();
     }
-    runtime.push({ data: h, pivots, door: { x: dwx, z: FRONT_Z }, roofGroup, ceiling, sign, open: 0,
+    runtime.push({ data: h, pivots, inner, roomGroups, door: { x: dwx, z: FRONT_Z }, roofGroup, ceiling, sign, open: 0,
       bounds: { x0: h.cx - w / 2, x1: h.cx + w / 2, z0: FRONT_Z - d, z1: FRONT_Z },
       rooms: h.rooms.map((r) => ({ name: r.name, x0: h.cx + r.x0, x1: h.cx + r.x1, z0: FRONT_Z + r.z0, z1: FRONT_Z + r.z1 })) });
   }
@@ -952,7 +954,9 @@ export function buildWorld(scene) {
     for (const e of [-1, 1]) { const m = plane(scene, SL - 4.4, 0.5, new THREE.MeshStandardMaterial({ map: textures.grass(), roughness: 1 }), 0, 0.13, 9 + e * 1.0); m.receiveShadow = true; }
     const kinds = ['shrub', 'white', 'grass', 'box', 'pink', 'shrub', 'purple', 'grass', 'red', 'box'];
     for (let x = -SL / 2 + 4, i = 0; x <= SL / 2 - 4; x += 2.0, i++) { const k = kinds[i % kinds.length]; plantAt(k === 'purple' || k === 'red' ? (k === 'red' ? 'red' : 'pink') : k, x + 0.5, 9 + ((i * 7) % 5 - 2) * 0.32, 0.2); }
-    for (let x = -254; x <= 254; x += 8) { if (Math.abs(x - 17) < 1.5 || Math.abs(x + 17) < 1.5) continue; const s = 0.95 + ((x * 13) % 5) * 0.04; realTree('tree_small_02', x, 9, 5.0 * s, () => [cyl(scene, 0.11 * s, 0.16 * s, 2.4 * s, 0x6a5440, x, 0.12, 9), addMesh(ico, leafMats[1], x, 3.0 * s, 9, 1.5 * s, 1.1 * s, 1.5 * s), addMesh(ico, leafMats[2], x + 0.4, 3.7 * s, 8.8, 1.1 * s, 0.85 * s, 1.1 * s), addMesh(ico, leafMats[1], x - 0.5, 3.4 * s, 9.3, 0.9 * s, 0.7 * s, 0.9 * s)]); colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: 8.75, maxZ: 9.25 }); }
+    { const px = []; for (let x = -252; x <= 252; x += 12) { if (Math.abs(x - 17) < 2 || Math.abs(x + 17) < 2) continue; px.push(x); colliders.push({ minX: x - 0.3, maxX: x + 0.3, minZ: 8.7, maxZ: 9.3 }); }
+      fetchModel('vendor/models/p/envpalm.bin').then(({ scene: src }) => { src.updateMatrixWorld(true); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), parts = []; src.traverse((o) => { if (o.isMesh) parts.push(o); });
+        return Promise.all(parts.map((o) => { const im = new THREE.InstancedMesh(o.geometry, o.material, px.length); px.forEach((x, k) => { const s = 0.46 * (0.92 + ((k * 7) % 5) * 0.04); m4.compose(new THREE.Vector3(x, 0.12, 9), q.setFromAxisAngle(up, (k * 2.39996) % 6.283), new THREE.Vector3(s, s, s)).multiply(o.matrixWorld); im.setMatrixAt(k, m4); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); return warm(im).then(() => scene.add(im)); })); }).catch((e) => console.warn('median palms failed', e)); }
     const pit = (x, z, palm) => {
       box(scene, 1.0, 0.12, 1.0, curbM, x, 0, z, { block: false }); box(scene, 0.86, 0.02, 0.86, soilM, x, 0.1, z, { shadow: false, block: false });
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; flowerBush(x + Math.cos(a) * 0.3, z + Math.sin(a) * 0.3, ['white', 'pink', 'purple'][i % 3], 0.2); }
