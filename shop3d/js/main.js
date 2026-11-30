@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildWorld, FRONT_Z, BACK_PATH_Z } from './world.js';
-import { buildItem, money, amazonUrl, catalog, builders, modelOf } from './products.js';
+import { buildItem, money, amazonUrl, catalog, builders, modelOf, fetchModel } from './products.js';
+import { onProgress } from './progress.js';
 import { modelViews } from './modelviews.js';
 import { tourSteps, houseTours } from './tour.js';
 import { addModels } from './assets.js';
@@ -13,7 +14,8 @@ const CAPTURE = params.has('capture');
 // ---------- renderer / scene ----------
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: CAPTURE });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const PHONE = matchMedia('(pointer: coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
@@ -21,12 +23,17 @@ scene.fog = new THREE.Fog(0x8d7f9a, 55, 170);
 const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 400); camera.rotation.order = 'YXZ';
 
 const hemi = new THREE.HemisphereLight(0xfff6e8, 0x6b5a48, 1.5); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1dd, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.4); sun.castShadow = true; sun.shadow.mapSize.setScalar(PHONE ? 2048 : 4096);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); sun.shadow.bias = -0.0006;
 scene.add(sun, sun.target);
 const roomLights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffe8c8, 12, 13, 1.6); scene.add(l); return l; });
 
 try { const f = new FontFace('Great Vibes', 'url(vendor/fonts/GreatVibes-Regular.ttf)'); await f.load(); document.fonts.add(f); } catch (e) { console.warn('sign font', e); }
+const loadScene = new THREE.Scene(), loadCam = new THREE.PerspectiveCamera(30, 1, 0.05, 20); let loading = !CAPTURE, spinObj = null;
+loadScene.background = new THREE.Color(0xf3efe8); loadCam.position.set(0, 0.02, 0.95); loadScene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 2.4));
+{ const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(1, 2, 2); loadScene.add(l); }
+fetchModel('vendor/models/p/xheadphones.bin').then(({ scene: m }) => { const b = new THREE.Box3().setFromObject(m), k = 0.2 / Math.max(...b.getSize(new THREE.Vector3()).toArray()), c = b.getCenter(new THREE.Vector3()); m.scale.setScalar(k); m.position.set(-c.x * k, -c.y * k + 0.06, -c.z * k); spinObj = new THREE.Group(); spinObj.add(m); loadScene.add(spinObj); }).catch(() => {});
+{ const p = catalog.headphones; document.getElementById('ldName').textContent = p.title; document.getElementById('ldPrice').textContent = `${money(p.cents)} · ★ ${p.stars}`; }
 const world = buildWorld(scene);
 let tickModels = () => {};
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
@@ -40,6 +47,15 @@ setWarm((obj) => (warmChain = warmChain.then(async () => {
   return obj;
 })));
 addFlora(scene, world);
+{
+  const tips = ['Tap any item to see its price, reviews and budget impact', 'Walk through a front door to shop inside', 'Use Houses to jump between homes', 'Aerial view: tap anything to walk to it', 'Cars on the street are for sale too'];
+  let ti = 0, t0 = performance.now(), idle = null; const bar = document.querySelector('#ldBar i'), tip = document.getElementById('ldTip');
+  const tipT = setInterval(() => { tip.textContent = tips[ti++ % tips.length]; }, 3000);
+  const finish = () => { if (!loading) return; loading = false; clearInterval(tipT); bar.style.width = '100%'; document.body.classList.remove('loading'); const el = document.getElementById('loader'); el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
+  onProgress((d, t) => { bar.style.width = `${Math.round(100 * (t ? d / t : 0) * 0.95)}%`; clearTimeout(idle); if (t && d === t) idle = setTimeout(() => warmChain.then(finish), 800); });
+  setTimeout(finish, 45000);
+  if (!loading) finish();
+}
 world.onCar = () => applySky(sky);
 const modelsReady = addModels(scene, world).then((t) => { tickModels = t; });
 if (CAPTURE) await modelsReady;
@@ -562,7 +578,7 @@ if (CAPTURE) {
   update(0); render();
 } else {
   let last = performance.now();
-  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
+  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if (loading) { if (spinObj) spinObj.rotation.y += dt * 0.9; loadCam.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight); loadCam.updateProjectionMatrix(); renderer.render(loadScene, loadCam); } else if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { warm } from './warm.js';
 import { fetchModel } from './products.js';
+import { track } from './progress.js';
 
 const BASE = 'models/flora/';
 
@@ -60,11 +61,11 @@ export async function addFlora(scene, world) {
         scene.add(await warm(im));
       }
     } else if (meta[name]) {
-      const tex = await texLoader.loadAsync(BASE + meta[name].file).catch(() => null);
+      const tex = await track(texLoader.loadAsync(BASE + meta[name].file)).catch(() => null);
       if (!tex) return;
       scene.add(await warm(impostorMesh(meta[name], tex, list)));
     } else {
-      const g = await gl.loadAsync(BASE + name + '.glb').catch(() => null);
+      const g = await track(gl.loadAsync(BASE + name + '.glb')).catch(() => null);
       if (!g) return;
       const box = new THREE.Box3().setFromObject(g.scene), h = box.max.y - box.min.y;
       g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });

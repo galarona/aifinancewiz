@@ -4,6 +4,7 @@ import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/addons/loaders/DRACOLoader.js';
 import { scanned } from './scanned.js';
 import { warm } from './warm.js';
+import { track } from './progress.js';
 
 // Mirrors ShopBudget's DemoCatalog (ids B0DEMO00xx) plus home-decor items for the 3D houses (B0DEMO01xx).
 const P = (n, title, brand, cents, cat, stars, reviews, bullets) =>
@@ -397,7 +398,7 @@ const vehicles = [
 // GLB products: an invisible box of the real size is the click target right away, and the GLB fills in once loaded.
 const gltf = new GLTFLoader(), glbCache = {}, draco = new DRACOLoader(); draco.setDecoderPath('vendor/addons/libs/draco/gltf/'); gltf.setDRACOLoader(draco);
 const XK = 'sh0p3d-xk-2026';
-export const fetchModel = (u) => !u.endsWith('.bin') ? gltf.loadAsync(u) : fetch(u).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + u); return r.arrayBuffer(); }).then((buf) => { const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) a[i] ^= XK.charCodeAt(i % XK.length); return gltf.parseAsync(buf, ''); });
+export const fetchModel = (u) => track(!u.endsWith('.bin') ? gltf.loadAsync(u) : fetch(u).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + u); return r.arrayBuffer(); }).then((buf) => { const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) a[i] ^= XK.charCodeAt(i % XK.length); return gltf.parseAsync(buf, ''); }));
 export const modelOf = {}; // product key → GLB path, for GLB-backed products
 for (const s of [...scanned, ...polyhaven, ...envato, ...vehicles]) {
   modelOf[s.key] = s.model;
