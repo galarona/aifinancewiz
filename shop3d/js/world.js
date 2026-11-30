@@ -570,7 +570,7 @@ export function buildWorld(scene) {
   const runs = (x0, x1, holes) => { let segs = [[x0, x1]]; for (const [a, b] of holes) segs = segs.flatMap(([p, q]) => (b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]].filter(([u, v]) => v - u > 0.3))); return segs; };
   const capM = M(0xb8b3a9, { roughness: 0.9 });
   const stoneWall = (x0, x1, z, h = 0.6, pal = null) => { const w = x1 - x0, cx = (x0 + x1) / 2; box(scene, w, h, 0.4, pal ? pal.face(w, h) : S('fieldstone', w, h), cx, 0, z, { collide: true }); box(scene, w + 0.04, 0.06, 0.48, pal ? pal.cap : capM, cx, h, z, { block: false }); };
-  const hedgeRow = (x0, x1, z, h = 0.75, d = 0.5) => { for (let x = x0 + 0.5; x <= x1 - 0.4; x += 1.1) plant3d('p:envbush_lo', x, z, h * 1.3); colliders.push({ minX: x0, maxX: x1, minZ: z - d / 2, maxZ: z + d / 2 }); };
+  const hedgeRow = (x0, x1, z, h = 0.75, d = 0.5) => { for (let x = x0 + 0.5; x <= x1 - 0.4; x += 1.4) plant3d('p:envbush_lo', x, z, h * 1.3); colliders.push({ minX: x0, maxX: x1, minZ: z - d / 2, maxZ: z + d / 2 }); };
   // ---------- enterable houses ----------
   const plantAt = (kind, x, z) => { if (kind === 'shrub') shrub(x, z, 0.42, 1); else if (kind === 'grass') grass(x, z); else if (kind === 'box') shrub(x, z, 0.32, 0); else flowerBush(x, z, kind, 0.45); };
   // ---------- entrance: stone pillars, lanterns, iron gate and arch ----------
@@ -949,7 +949,7 @@ export function buildWorld(scene) {
     const pit = (x, z, palm) => {
       box(scene, 1.0, 0.12, 1.0, curbM, x, 0, z, { block: false }); box(scene, 0.86, 0.02, 0.86, soilM, x, 0.1, z, { shadow: false, block: false });
       
-      palmTree(x, z, palm ? 4.6 : 5.2);
+      if (palm) palmTree(x, z, 4.6); else { realTree('jacaranda_tree', x, z, 4.8, () => []); colliders.push({ minX: x - 0.2, maxX: x + 0.2, minZ: z - 0.2, maxZ: z + 0.2 }); }
     };
     for (let x = -255, i = 0; x <= 255; x += 10, i++) { pit(x, 1.55, i % 2 === 1); pit(x + 5, 19.05, i % 2 === 0); }
   }
