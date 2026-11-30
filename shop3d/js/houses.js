@@ -95,7 +95,7 @@ export const houses = [
   },
   {
     id: 'oak', name: 'Oak Haven', signSub: 'Retreat', blurb: 'dark lap siding · cedar · stone', cx: 34, car: 'defender', mailbox: 'pillar', num: '1960', exterior: { wall: 'fieldstone', cap: 0x2e2f31 }, interiorWall: 0xefe9e0,
-    w: 18, d: 10, siding: 'lap', doorX: -4.5, door: { style: 'glass' },
+    w: 18, d: 10, siding: 'lap', doorX: -4.5, backDoor: 6.3, door: { style: 'glass' },
     roof: { kind: 'flat', overhang: 1.1, upper: { x0: -8.6, x1: -1.4, z0: -9.4, z1: -3.6, h: 2.2, kind: 'board' } },
     facade: [
       { t: 'panel', a0: -6.2, a1: -5.15, mat: 'cedar' }, { t: 'panel', a0: -3.85, a1: -2.75, mat: 'cedar' }, { t: 'panel', a0: 0.1, a1: 3.55, mat: 'cedar' },

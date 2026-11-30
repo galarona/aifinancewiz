@@ -4,6 +4,7 @@ import { buildItem, catalog, moldingGeometry, trimMaterial } from './products.js
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from '../vendor/addons/utils/BufferGeometryUtils.js';
 
+export const BACK_PATH_Z = -21.6; // garden walk joining the backyards, through gaps in the side hedges
 export const FRONT_Z = -8;      // z of every enterable house's front wall
 const H = 2.8, T = 0.2;         // wall height and thickness
 
@@ -628,6 +629,7 @@ export function buildWorld(scene) {
     // exterior walls with door/window openings
     const doorW = h.door.double ? 1.8 : 1.1;
     const ops = { front: [{ a0: h.doorX - doorW / 2, a1: h.doorX + doorW / 2, y0: 0, y1: 2.3, door: true }], back: [], left: [], right: [] };
+    if (h.backDoor != null) ops.back.push({ a0: h.backDoor - 0.55, a1: h.backDoor + 0.55, y0: 0, y1: 2.3, door: true });
     for (const [side, at, ww, wk = 'std'] of h.windows) { const [y0, y1] = wk === 'tall' ? [0.06, 2.45] : wk === 'wide' ? [0.55, 2.4] : [0.9, 2.2]; ops[side].push({ a0: at - ww / 2, a1: at + ww / 2, y0, y1 }); }
     const sides = { front: [true, 0, -w / 2, w / 2, 1], back: [true, -d, -w / 2, w / 2, -1], left: [false, -w / 2, -d, 0, -1], right: [false, w / 2, -d, 0, 1] };
     for (const [side, [horiz, c, A0, A1, out]] of Object.entries(sides)) {
@@ -858,7 +860,7 @@ export function buildWorld(scene) {
   // ---------- side arborvitae, backyard pools and gardens ----------
   const arborM = M(0x2d5a2a, { roughness: 1, emissive: 0x0c180a });
   const arbor = (x, z, h = 3.4) => { addMesh(ico, arborM, x, h / 2, z, 0.5, h / 2, 0.5); colliders.push({ minX: x - 0.4, maxX: x + 0.4, minZ: z - 0.4, maxZ: z + 0.4 }); };
-  for (const x of [-17, 17, -51, 51]) for (let z = -9.5, i = 0; z > -35.5; z -= 0.95, i++) arbor(x, z, 3.1 + (i % 3) * 0.25);
+  for (const x of [-17, 17, -51, 51]) for (let z = -9.5, i = 0; z > -35.5; z -= 0.95, i++) { if (Math.abs(x) === 17 && Math.abs(z - BACK_PATH_Z) < 1.4) continue; arbor(x, z, 3.1 + (i % 3) * 0.25); }
   const waterTex = textures.water(); waterTex.repeat.set(0.3, 0.3);
   const waterM = new THREE.MeshStandardMaterial({ color: 0x35bdf0, map: waterTex, emissive: 0x0a7fb8, emissiveIntensity: 0.55, roughness: 0.04, metalness: 0.1 });
   const copingM = M(0xe8dfcf, { roughness: 0.8 }), cushionM = M(0xf6f3ec, { roughness: 0.9 });
