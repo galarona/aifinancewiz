@@ -357,15 +357,8 @@ const polyhaven = [
 // Envato Elements plants and decor: licensed for this project only, so the GLBs are stored XOR-scrambled as .bin (see fetchModel).
 const E = (n, key, size, title, brand, cents, cat, stars, reviews, bullets, extra = {}) => ({ key, id: 'B0DEMO' + String(n).padStart(4, '0'), model: 'vendor/models/p/' + key + '.bin', size, title, brand, cents, cat, stars, reviews, bullets, amazon: true, ...extra });
 const envato = [
-  E(171, 'envshrub', [0.7, 1.2, 0.7], 'Faux Boxwood Topiary Ball in Tall Granite Planter', 'Nearly Natural', 18900, 'Patio & Garden', 4.5, 1320, ['UV-resistant leaves', 'Weighted stone-look planter', '47 in tall']),
-  E(172, 'envplanter', [0.9, 1.1, 0.4], 'Twin Cypress Shrubs in Stone Planter Box', 'Nearly Natural', 22900, 'Patio & Garden', 4.4, 610, ['Indoor/outdoor', 'Cast-stone planter box', '43 in tall']),
   E(173, 'envtrough', [1.6, 0.7, 0.45], 'Long Wooden Planter with Snake Plants', 'Costa Farms', 14900, 'Patio & Garden', 4.6, 2140, ['Live sansevieria', 'Weathered pine trough', '63 in long']),
-  E(174, 'envroses', [0.7, 0.75, 0.7], 'Red Knock Out Rose Bush, 3 Gallon', 'Star Roses', 3999, 'Patio & Garden', 4.7, 5830, ['Blooms spring to frost', 'Disease resistant', 'Full sun'], { rx: -Math.PI / 2 }),
-  E(175, 'envvases', [0.45, 0.42, 0.4], 'Set of 6 White Ceramic Bud Vases with Faux Stems', 'Threshold', 4499, 'Home Decor', 4.6, 1980, ['Matte ceramic', 'Assorted heights', 'Faux greenery included']),
-  E(176, 'envtulips', [0.2, 0.45, 0.2], 'Real Touch Red Tulip Stems, Set of 3', 'Afloral', 2999, 'Home Decor', 4.5, 870, ['Real-touch petals', '18 in stems', 'Bendable leaves']),
-  E(177, 'envlilies', [0.25, 0.5, 0.25], 'Faux White Lily Stems, Set of 3', 'Afloral', 3499, 'Home Decor', 4.6, 740, ['Lifelike stamens', '20 in stems', 'No watering']),
-  E(178, 'envoregano', [0.25, 0.3, 0.25], 'Live Greek Oregano Herb Plant in Ceramic Pot', 'Bonnie Plants', 1999, 'Patio & Garden', 4.4, 3260, ['Culinary herb', 'Glazed 5 in pot', 'Sunny windowsill']),
-  E(179, 'envhydrangea', [0.35, 0.5, 0.35], 'Faux Blue Hydrangea Stem', 'Nearly Natural', 1899, 'Home Decor', 4.5, 1150, ['Full 8 in bloom', '20 in stem', 'Fade-resistant']),
+  E(174, 'envroses', [0.7, 0.75, 0.7], 'Red Knock Out Rose Bush, 3 Gallon', 'Star Roses', 3999, 'Patio & Garden', 4.7, 5830, ['Blooms spring to frost', 'Disease resistant', 'Full sun'], { rx: -Math.PI / 2, model: 'vendor/models/p/envroses_lo.bin' }),
   E(180, 'envoak', [5, 5.5, 5], 'Shade Oak Tree, 15 Gallon', 'Brighter Blooms', 24900, 'Patio & Garden', 4.3, 420, ['Fast growing', 'Wide shade canopy', 'Ships 6-7 ft']),
 
   // Replacements for code-built products (same catalog entry, real model).

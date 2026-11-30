@@ -152,11 +152,11 @@ export function buildWorld(scene) {
     return o;
   };
   const plant3d = (model, x, z, h) => { flora.push({ model, x, z, h, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs: [] }); };
-  const shrub = (x, z, r = 0.45) => plant3d('p:envbush', x, z, r * 1.7);
+  const shrub = (x, z, r = 0.45) => plant3d('p:envbush_lo', x, z, r * 1.7);
   const flowerBush = (x, z, color = 'white', r = 0.5) => flora.push({ model: 'p:envroses_lo', x, z, h: r * 1.5, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs: [], rx: -Math.PI / 2 });
   const grass = (x, z) => plant3d('p:envbush_lo', x, z, 0.55);
   const cypress = (x, z, h = 3.2) => { flora.push({ model: 'tree_small_02', x, z, h, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs: [] }); colliders.push({ minX: x - 0.3, maxX: x + 0.3, minZ: z - 0.3, maxZ: z + 0.3 }); pool(x, z + 0.3, 0.9); };
-  const planter = (x, z) => { plant3d('p:envshrub', x, z, 1.3); colliders.push({ minX: x - 0.28, maxX: x + 0.28, minZ: z - 0.28, maxZ: z + 0.28 }); };
+  const planter = (x, z) => { plant3d('p:envbush_lo', x, z, 1.0); colliders.push({ minX: x - 0.28, maxX: x + 0.28, minZ: z - 0.28, maxZ: z + 0.28 }); };
   const lantern = (x, z) => {
     box(scene, 0.22, 0.04, 0.22, blackM, x, 0, z, { block: false }); box(scene, 0.15, 0.24, 0.15, lampGlass, x, 0.04, z, { shadow: false, block: false });
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(scene, 0.025, 0.26, 0.025, blackM, x + a * 0.085, 0.04, z + b * 0.085, { shadow: false, block: false });
