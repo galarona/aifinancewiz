@@ -366,6 +366,18 @@ const envato = [
   E(178, 'envoregano', [0.25, 0.3, 0.25], 'Live Greek Oregano Herb Plant in Ceramic Pot', 'Bonnie Plants', 1999, 'Patio & Garden', 4.4, 3260, ['Culinary herb', 'Glazed 5 in pot', 'Sunny windowsill']),
   E(179, 'envhydrangea', [0.35, 0.5, 0.35], 'Faux Blue Hydrangea Stem', 'Nearly Natural', 1899, 'Home Decor', 4.5, 1150, ['Full 8 in bloom', '20 in stem', 'Fade-resistant']),
   E(180, 'envoak', [5, 5.5, 5], 'Shade Oak Tree, 15 Gallon', 'Brighter Blooms', 24900, 'Patio & Garden', 4.3, 420, ['Fast growing', 'Wide shade canopy', 'Ships 6-7 ft']),
+
+  // Replacements for code-built products (same catalog entry, real model).
+  ...[['headphones', [0.22, 0.2, 0.12]], ['lamp', [0.3, 0.45, 0.25], 'Adjustable Arm Desk Lamp, Matte Black'], ['candle', [0.09, 0.14, 0.09], 'White Soy Candle in Ribbed Glass'],
+    ['vase', [0.11, 0.32, 0.11], 'Tall Hand-Spun Ceramic Vase, Blue'], ['frame', [0.26, 0.2, 0.17], 'Wood Picture Frame, 8x10'], ['dumbbells', [0.33, 0.11, 0.12], 'Hex Rubber Dumbbell, 15 lb', 'dumbbell', 2999],
+    ['shoes', [0.12, 0.12, 0.27], "Men's Leather Hiking Boots", 'shoe'], ['plush', [0.27, 0.32, 0.18], 'Classic Plush Teddy Bear, 13 in', 'teddy']]
+    .map(([key, size, title, file, cents]) => ({ key, size, title, cents, keep: true, model: 'vendor/models/p/x' + (file || key) + '.bin' })),
+  E(182, 'mokapot', [0.2, 0.22, 0.14], 'Stovetop Espresso Moka Pot, 6 Cup, Sage Green', 'Bialetti', 3999, 'Home & Kitchen', 4.6, 9120, ['Cast aluminum', 'Makes 6 espresso cups', 'Gas & electric stoves'], { model: 'vendor/models/p/xmokapot.bin' }),
+  E(183, 'jar', [0.14, 0.19, 0.14], 'Hexagon Embossed Ceramic Canister with Acacia Lid', 'Hearth & Hand', 2499, 'Home & Kitchen', 4.7, 1460, ['Food-safe glaze', 'Acacia wood lid', '64 oz'], { model: 'vendor/models/p/xjar.bin' }),
+  E(184, 'sculpture', [0.24, 0.3, 0.24], 'Marble-Look Bulbous Vase Sculpture', 'Sagebrook Home', 6900, 'Home Decor', 4.5, 330, ['Resin with marble finish', '12 in tall', 'Tabletop decor'], { model: 'vendor/models/p/xsculpture.bin' }),
+  E(185, 'weightbench', [0.95, 1.1, 1.6], 'Adjustable Weight Bench with Leg Extension & Barbell Rack', 'Marcy', 21999, 'Sports & Outdoors', 4.4, 5210, ['600 lb capacity', 'Leg developer', 'Incline/decline back'], { model: 'vendor/models/p/xbench.bin' }),
+  E(186, 'tiki', [0.18, 1.7, 0.18], 'Bamboo Tiki Torch, 5 ft', 'TIKI Brand', 2499, 'Patio & Garden', 4.5, 7640, ['Natural bamboo', '12 oz fuel canister', 'Ground stake'], { model: 'vendor/models/p/xtiki.bin' }),
+  E(187, 'atv', [1.2, 1.15, 1.95], 'Sport ATV Quad Bike, 450 cc, Red', 'Can-Am', 899900, 'Sports & Outdoors', 4.6, 210, ['449 cc single cylinder', 'Electric start', 'Independent suspension'], { model: 'vendor/models/p/xatv.bin' }),
 ];
 
 // Vehicles from the street, listed under Cars on the Products page. Prices are approximate MSRP / collector values.
@@ -389,7 +401,7 @@ export const fetchModel = (u) => !u.endsWith('.bin') ? gltf.loadAsync(u) : fetch
 export const modelOf = {}; // product key → GLB path, for GLB-backed products
 for (const s of [...scanned, ...polyhaven, ...envato, ...vehicles]) {
   modelOf[s.key] = s.model;
-  catalog[s.key] = { id: s.id, title: s.title, brand: s.brand, cents: s.cents, cat: s.cat, stars: s.stars || 0, reviews: s.reviews || 0, bullets: s.bullets || [], amazon: !!s.amazon, url: s.url };
+  catalog[s.key] = s.keep ? { ...catalog[s.key], ...(s.title ? { title: s.title } : {}), ...(s.cents ? { cents: s.cents } : {}) } : { id: s.id, title: s.title, brand: s.brand, cents: s.cents, cat: s.cat, stars: s.stars || 0, reviews: s.reviews || 0, bullets: s.bullets || [], amazon: !!s.amazon, url: s.url };
   builders[s.key] = (g) => {
     const [w, h, d] = s.size;
     const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ visible: false }));
