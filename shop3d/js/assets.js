@@ -89,7 +89,7 @@ export async function addModels(scene, world) {
   if (michelle && soldier) {
     const walk = retarget(michelle, soldier);
     const dogs = [shiba, husky].filter(Boolean);
-    const routes = [{ z: 19.9, x0: -55, x1: 55, x: -30, dir: 1, dog: 0 }, { z: 19.6, x0: -55, x1: 55, x: 24, dir: -1, dog: 1 }, { z: 0.85, x0: -45, x1: 45, x: -4, dir: -1, dog: 0 }];
+    const routes = [{ z: 19.9, x0: -55, x1: 55, x: -30, dir: 1, dog: 0 }, { z: 19.6, x0: -55, x1: 55, x: 24, dir: -1, dog: 1 }, { z: 19.3, x0: -45, x1: 45, x: -4, dir: -1, dog: 0 }];
     for (const r of routes) {
       const root = new THREE.Group(); scene.add(root);
       const person = fit(skClone(michelle.scene), 1.68); person.rotation.y = PERSON_YAW; shadows(person); root.add(person);

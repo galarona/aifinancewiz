@@ -400,7 +400,8 @@ let roomsFor = null, plantTick = 0;
 let lazyTick = 0;
 function loadNearby() {
   const hid = currentPlace().house?.data.id, v = new THREE.Vector3();
-  for (let i = lazy.length; i--;) { const e = lazy[i]; if (e.inside ? e.house === hid : (e.g.getWorldPosition(v), Math.hypot(v.x - player.x, v.z - player.z) < 60)) { lazy.splice(i, 1); e.load(); } }
+  const near = (id) => { const h = houses.find((q) => q.data.id === id); return h && Math.hypot(h.door.x - player.x, h.door.z - player.z) < 16; };
+  for (let i = lazy.length; i--;) { const e = lazy[i]; if (e.inside ? (e.house === hid || near(e.house)) : (e.g.getWorldPosition(v), Math.hypot(v.x - player.x, v.z - player.z) < 60)) { lazy.splice(i, 1); e.load(); } }
 }
 function roomButtons(h) {
   roomsFor = h; const el = $('rooms'); el.innerHTML = ''; el.style.display = h ? 'flex' : 'none'; if (!h) return;
@@ -536,7 +537,7 @@ function update(dt) {
   if (place.house) world.wasInside = true; else if (world.wasInside) world.leftHouse = true;
   { const rh = mode === 'walk' && !(tour && !tour.done) ? place.house : null; if (rh !== roomsFor) roomButtons(rh); if (rh) for (const b of $('rooms').children) b.classList.toggle('on', b.textContent === place.room?.name); }
   if (world.plantChunks && (plantTick = (plantTick + 1) % 12) === 0) { const cx = camera.position.x, cz = camera.position.z; for (const c of world.plantChunks) c.im.visible = Math.hypot(c.x - cx, c.z - cz) < 75; }
-  for (const h of houses) { const v = place.house === h; if (h.inner.visible !== v) h.inner.visible = v; }
+  for (const h of houses) { const v = place.house === h || Math.hypot(h.door.x - player.x, h.door.z - player.z) < 7; if (h.inner.visible !== v) h.inner.visible = v; }
   for (const h of houses) { const rs = h.rooms, cur = place.house === h && mode === 'walk' ? place.room : null; h.roomGroups.forEach((rg, i) => { const r = rs[i], v = !cur || r === cur || touches(r, cur); if (rg.visible !== v) rg.visible = v; }); }
   world.indoors = !!place.house && Math.hypot(place.house.door.x - player.x, place.house.door.z - player.z) > 3 && Math.abs(wrap(player.yaw - Math.PI)) > 1.3;
   facingHouse = mode === 'walk' && !place.house && !(tour && !tour.done) ? houses.find((h) => player.x > h.bounds.x0 - 2 && player.x < h.bounds.x1 + 2 && player.z > h.bounds.z1 - 0.5 && player.z < 9 && Math.abs(wrap(player.yaw)) < 0.7) || null : null;

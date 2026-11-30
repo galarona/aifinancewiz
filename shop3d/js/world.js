@@ -954,7 +954,8 @@ export function buildWorld(scene) {
       
       if (palm) palmTree(x, z, 4.6); else { realTree('jacaranda_tree', x, z, 4.8, () => []); colliders.push({ minX: x - 0.2, maxX: x + 0.2, minZ: z - 0.2, maxZ: z + 0.2 }); }
     };
-    for (let x = -255, i = 0; x <= 255; x += 10, i++) { pit(x, 1.55, i % 2 === 1); pit(x + 5, 19.05, i % 2 === 0); }
+    const doorXs = houses.map((h) => h.cx + h.doorX);
+    for (let x = -255, i = 0; x <= 255; x += 10, i++) { if (doorXs.every((d) => Math.abs(d - x) > 2.6)) pit(x, 1.55, i % 2 === 1); pit(x + 5, 19.05, i % 2 === 0); }
   }
   if (leafCards.length) {
     const lc = document.createElement('canvas'); lc.width = lc.height = 256; const lg = lc.getContext('2d');
