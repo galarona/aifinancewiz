@@ -331,15 +331,29 @@ export const builders = {
   dogbed: (g) => { cyl(g, 0.45, 0.45, 0.08, 0x6d6875, 0, 0, 0, 28); const r = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 10, 28), M(0x8d8597, { roughness: 1 })); r.rotation.x = Math.PI / 2; r.position.y = 0.1; r.castShadow = true; g.add(r); },
 };
 
-// Scanned products: an invisible box of the real size is the click target right away, and the GLB fills in once loaded.
+// Poly Haven (CC0) models sold as decor; size is [w, h, d] in metres after scaling the GLB to height h.
+const polyhaven = [
+  { key: 'phsofa', id: 'B0DEMO0142', model: 'models/decor/sofa_01.glb', size: [1.9, 0.82, 0.95], title: 'Mid-Century Modern 3-Seat Sofa, Grey Fabric with Wood Legs', brand: 'Rivet', cents: 89900, cat: 'Furniture', stars: 4.4, reviews: 3120, bullets: ['Solid wood frame and legs', 'Removable cushions', '75 in wide'], amazon: true },
+  { key: 'phstool', id: 'B0DEMO0143', model: 'models/decor/wooden_stool_02.glb', size: [0.45, 0.3, 0.45], title: 'Rustic Solid Wood Footstool', brand: 'Christopher Knight Home', cents: 6999, cat: 'Furniture', stars: 4.6, reviews: 1840, bullets: ['Solid acacia wood', 'Handcrafted', 'Doubles as plant stand'], amazon: true },
+  { key: 'phcat', id: 'B0DEMO0144', model: 'models/decor/cat_wood.glb', size: [0.4, 0.45, 0.45], title: 'Hand-Carved Wooden Sitting Cat Sculpture', brand: 'Novica', cents: 5900, cat: 'Home Decor', stars: 4.7, reviews: 640, bullets: ['Carved walnut finish', '18 in tall', 'Indoor decor'], amazon: true },
+  { key: 'phshark', id: 'B0DEMO0145', model: 'models/decor/bronze_shark_statue.glb', size: [0.9, 0.5, 0.6], title: 'Bronze Shark Statue Sculpture', brand: 'Design Toscano', cents: 18900, cat: 'Home Decor', stars: 4.5, reviews: 410, bullets: ['Cast bronze finish', 'Hand-painted patina', 'Indoor/outdoor'], amazon: true },
+  { key: 'phlion', id: 'B0DEMO0146', model: 'models/decor/lion_head.glb', size: [0.42, 0.6, 0.5], title: 'Classical Lion Head Bust Sculpture', brand: 'Design Toscano', cents: 12900, cat: 'Home Decor', stars: 4.6, reviews: 520, bullets: ['Stone-look resin', '24 in tall', 'Museum replica'], amazon: true },
+  { key: 'phhorsehead', id: 'B0DEMO0147', model: 'models/decor/horse_head.glb', size: [0.42, 0.55, 0.55], title: 'Equestrian Horse Head Bust Statue', brand: 'Sagebrook Home', cents: 11900, cat: 'Home Decor', stars: 4.5, reviews: 380, bullets: ['Hand-finished resin', '22 in tall', 'Tabletop or floor'], amazon: true },
+  { key: 'phhorse', id: 'B0DEMO0148', model: 'models/decor/horse_statue_01.glb', size: [0.35, 0.5, 0.25], title: 'Prancing Horse Statue', brand: 'Sagebrook Home', cents: 7900, cat: 'Home Decor', stars: 4.6, reviews: 290, bullets: ['Antique bronze finish', '20 in tall', 'Marble-look base'], amazon: true },
+  { key: 'phvase', id: 'B0DEMO0149', model: 'models/decor/ceramic_vase_02.glb', size: [0.32, 0.45, 0.32], title: 'Large Glazed Ceramic Floor Vase', brand: 'Threshold', cents: 4900, cat: 'Home Decor', stars: 4.7, reviews: 2210, bullets: ['Hand-glazed ceramic', '18 in tall', 'Watertight'], amazon: true },
+];
+
+// GLB products: an invisible box of the real size is the click target right away, and the GLB fills in once loaded.
 const gltf = new GLTFLoader();
-for (const s of scanned) {
+for (const s of [...scanned, ...polyhaven]) {
   catalog[s.key] = { id: s.id, title: s.title, brand: s.brand, cents: s.cents, cat: s.cat, stars: s.stars || 0, reviews: s.reviews || 0, bullets: s.bullets || [], amazon: !!s.amazon };
   builders[s.key] = (g) => {
     const [w, h, d] = s.size;
     const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ visible: false }));
     hit.position.y = h / 2; g.add(hit);
     gltf.loadAsync(s.model).then(({ scene }) => {
+      const b = new THREE.Box3().setFromObject(scene), k = h / (b.max.y - b.min.y || 1), c = b.getCenter(new THREE.Vector3());
+      scene.scale.setScalar(k); scene.position.set(-c.x * k, -b.min.y * k, -c.z * k);
       scene.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); o.userData.root = g;
