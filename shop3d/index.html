@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ShopBudget · Walk-in 3D Neighborhood</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#111;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:#1d1d1f}
+*{box-sizing:border-box}html,body{margin:0;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#111;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:#1d1d1f}
 canvas#c{display:block;width:100%;height:100%;touch-action:none}
-.card{position:absolute;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.card{position:fixed;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .muted{color:#666;font-size:12px}.warn{color:#ff3b30;font-weight:600;font-size:12px}
 .bar{height:8px;border-radius:4px;background:#e5e5ea;overflow:hidden;margin:4px 0 6px}.bar i{display:block;height:100%;background:#34c759}.bar.over i{background:#ff3b30}
 #cart{top:12px;left:12px;padding:10px 14px;width:250px;font-size:13px}#cart .row1{display:flex;justify-content:space-between;margin-bottom:4px}
@@ -34,7 +34,7 @@ button.primary{background:#ff9900;color:#111;font-weight:600}button.on{backgroun
 #toast{bottom:128px;left:50%;transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none;white-space:nowrap}
 #houses{bottom:64px;right:12px;padding:8px;display:none;width:280px}#houses.open{display:block}
 #houses button{display:block;width:100%;text-align:left;margin:4px 0;background:#f2f2f5}#houses span{display:block;font-size:12px;color:#666}
-@media (max-width:700px){#help{display:none}#seen{bottom:150px;max-width:60%}#modes{left:12px;flex-wrap:wrap;justify-content:flex-end}#modes button{padding:7px 9px;font-size:13px}#cart{width:190px}#mini{display:none}#panel{left:12px;right:12px;width:auto;top:auto;bottom:70px}#caption{font-size:14px;white-space:normal;width:90%}}
+@media (max-width:700px){#help{display:none}#seen{bottom:calc(170px + env(safe-area-inset-bottom));max-width:60%}#modes{left:12px;bottom:calc(24px + env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:flex-end}#houses{bottom:calc(120px + env(safe-area-inset-bottom))}#modes button{padding:7px 9px;font-size:13px}#cart{width:190px}#mini{display:none}#panel{left:12px;right:12px;width:auto;top:auto;bottom:calc(120px + env(safe-area-inset-bottom))}#caption{font-size:14px;white-space:normal;width:90%;bottom:calc(120px + env(safe-area-inset-bottom))}#toast{bottom:calc(200px + env(safe-area-inset-bottom))}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head><body>
