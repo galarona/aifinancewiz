@@ -3,7 +3,10 @@
 import * as THREE from 'three';
 
 export function modelViews(canvas, { root = null } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  // Each tile gets its own 2D canvas that scrolls natively with the page; one hidden WebGL canvas renders a tile at a
+  // time and is copied in. A single overlay canvas drifts out of place while iOS scrolls on the compositor thread.
+  canvas.style.display = 'none';
+  const renderer = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setClearColor(0, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   // soft studio reflections so metal and car paint don't render black
@@ -19,7 +22,7 @@ export function modelViews(canvas, { root = null } = {}) {
   const views = [];
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     if (e.isIntersecting) { io.unobserve(e.target); load(views.find((v) => v.el === e.target)); }
-  }), { root, rootMargin: '400px' });
+  }), { root, rootMargin: '120px' });
 
   async function load(v) {
     let r;
@@ -45,31 +48,38 @@ export function modelViews(canvas, { root = null } = {}) {
       cam.position.set(0, rad * 0.45, rad / Math.sin(THREE.MathUtils.degToRad(15)) * 0.95); cam.near = rad / 50; cam.far = rad * 20;
       cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
     };
-    refit(); Object.assign(v, { scene, pivot, mixer, cam });
+    refit(); Object.assign(v, { scene, pivot, mixer, cam, refit, rn: 0, rt: 0 });
     v.onload?.(obj);
     setTimeout(() => { refit(); v.onload?.(obj); }, 3000); // GLB-backed products fill in after their loader finishes
   }
 
-  const clock = new THREE.Clock();
+  const clock = new THREE.Clock(), glc = renderer.domElement;
   function frame() {
-    const dt = Math.min(0.05, clock.getDelta()), cr = canvas.getBoundingClientRect(), W = cr.width, H = cr.height;
-    const pr = renderer.getPixelRatio();
-    if (canvas.width !== Math.round(W * pr) || canvas.height !== Math.round(H * pr)) renderer.setSize(W, H, false);
-    renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
+    const dt = Math.min(0.05, clock.getDelta()), pr = renderer.getPixelRatio(), vh = innerHeight;
     for (const v of views) {
-      const r = v.el.getBoundingClientRect(), x = r.left - cr.left, y = cr.bottom - r.bottom;
-      if (r.bottom < cr.top || r.top > cr.bottom) continue;
+      const r = v.el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh || r.width === 0) continue;
       if (v.spin) v.ang += dt * 0.6;
       if (v.atlas) { if (v.spin) v.el.style.backgroundPosition = `${(Math.floor(v.ang * 1.3) % v.atlas) / (v.atlas - 1) * 100}% 100%, 0 0`; continue; }
       if (!v.scene) continue;
+      const w = Math.round(r.width * pr), h = Math.round(r.height * pr);
+      if (glc.width !== w || glc.height !== h) renderer.setSize(r.width, r.height, false);
+      if (v.c.width !== w || v.c.height !== h) { v.c.width = w; v.c.height = h; }
+      if (Math.abs(v.cam.aspect - r.width / r.height) > 1e-3) { v.cam.aspect = r.width / r.height; v.cam.updateProjectionMatrix(); }
+      if (v.rn < 12 && (v.rt += dt) > 1) { v.rt = 0; v.rn++; v.refit(); }
       v.pivot.rotation.y = v.ang; v.mixer?.update(v.spin ? dt : 0);
-      renderer.setViewport(x, y, r.width, r.height); renderer.setScissor(x, y, r.width, r.height);
       renderer.render(v.scene, v.cam);
+      v.ctx.clearRect(0, 0, w, h); v.ctx.drawImage(glc, 0, 0);
     }
   }
   return {
     // el: the tile's square area; make(): async → { obj, mixer? } or { image, views } for a billboard atlas
-    add(el, make, onload) { const v = { el, make, onload, spin: true, ang: 0.6 }; views.push(v); io.observe(el); return v; },
+    add(el, make, onload) {
+      const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      el.appendChild(c);
+      const v = { el, make, onload, spin: true, ang: 0.6, c, ctx: c.getContext('2d') }; views.push(v); io.observe(el); return v;
+    },
     start() { clock.getDelta(); renderer.setAnimationLoop(frame); },
     stop() { renderer.setAnimationLoop(null); },
   };
