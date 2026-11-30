@@ -1,0 +1,708 @@
+[
+ {
+  "id": "car:ferrari:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "ferrari",
+  "color": null,
+  "name": "Ferrari 458 Italia",
+  "src": "vendor/models/ferrari.glb",
+  "bytes": 1681572,
+  "n": 1
+ },
+ {
+  "id": "car:ferrari:723725",
+  "group": "Cars",
+  "type": "car",
+  "kind": "ferrari",
+  "color": 723725,
+  "name": "Ferrari 458 Italia (black)",
+  "src": "vendor/models/ferrari.glb",
+  "bytes": 1681572,
+  "n": 2
+ },
+ {
+  "id": "car:porsche:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "porsche",
+  "color": null,
+  "name": "Porsche 911 (built in code)",
+  "src": null,
+  "bytes": null,
+  "n": 3
+ },
+ {
+  "id": "car:gwagon:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "gwagon",
+  "color": null,
+  "name": "Mercedes G-Wagon (built in code)",
+  "src": null,
+  "bytes": null,
+  "n": 4
+ },
+ {
+  "id": "car:defender:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "defender",
+  "color": null,
+  "name": "Land Rover Defender (built in code)",
+  "src": null,
+  "bytes": null,
+  "n": 5
+ },
+ {
+  "id": "glb:vendor/models/husky.glb",
+  "group": "People & animals",
+  "type": "glb",
+  "src": "vendor/models/husky.glb",
+  "name": "Husky dog",
+  "bytes": 927536,
+  "n": 6
+ },
+ {
+  "id": "glb:vendor/models/michelle.glb",
+  "group": "People & animals",
+  "type": "glb",
+  "src": "vendor/models/michelle.glb",
+  "name": "Michelle (dog walker)",
+  "bytes": 3276888,
+  "n": 7
+ },
+ {
+  "id": "glb:vendor/models/shiba.glb",
+  "group": "People & animals",
+  "type": "glb",
+  "src": "vendor/models/shiba.glb",
+  "name": "Shiba Inu dog",
+  "bytes": 851196,
+  "n": 8
+ },
+ {
+  "id": "glb:vendor/models/soldier.glb",
+  "group": "People & animals",
+  "type": "glb",
+  "src": "vendor/models/soldier.glb",
+  "name": "Soldier (walk animation source, not shown)",
+  "bytes": 2160468,
+  "n": 9
+ },
+ {
+  "id": "tree:tree_small_02",
+  "group": "Trees & plants",
+  "type": "tree",
+  "src": "models/flora/tree_small_02.webp",
+  "views": 8,
+  "name": "Tree small 02 (Poly Haven, billboard)",
+  "bytes": 395930,
+  "n": 10
+ },
+ {
+  "id": "tree:jacaranda_tree",
+  "group": "Trees & plants",
+  "type": "tree",
+  "src": "models/flora/jacaranda_tree.webp",
+  "views": 8,
+  "name": "Jacaranda tree (Poly Haven, billboard)",
+  "bytes": 332704,
+  "n": 11
+ },
+ {
+  "id": "glb:models/flora/potted_plant_01.glb",
+  "group": "Trees & plants",
+  "type": "glb",
+  "src": "models/flora/potted_plant_01.glb",
+  "bytes": 643940,
+  "name": "Potted plant 01 (Poly Haven)",
+  "n": 12
+ },
+ {
+  "id": "glb:models/flora/potted_plant_02.glb",
+  "group": "Trees & plants",
+  "type": "glb",
+  "src": "models/flora/potted_plant_02.glb",
+  "bytes": 578044,
+  "name": "Potted plant 02 (Poly Haven)",
+  "n": 13
+ },
+ {
+  "id": "glb:models/decor/bronze_shark_statue.glb",
+  "group": "Decor",
+  "type": "glb",
+  "src": "models/decor/bronze_shark_statue.glb",
+  "bytes": 322396,
+  "name": "Bronze Shark Statue Sculpture (Poly Haven)",
+  "n": 14
+ },
+ {
+  "id": "glb:models/decor/cat_wood.glb",
+  "group": "Decor",
+  "type": "glb",
+  "src": "models/decor/cat_wood.glb",
+  "bytes": 471272,
+  "name": "Hand-Carved Wooden Sitting Cat Sculpture (Poly Haven)",
+  "n": 15
+ },
+ {
+  "id": "glb:models/decor/ceramic_vase_02.glb",
+  "group": "Decor",
+  "type": "glb",
+  "src": "models/decor/ceramic_vase_02.glb",
+  "bytes": 390564,
+  "name": "Large Glazed Ceramic Floor Vase (Poly Haven)",
+  "n": 16
+ },
+ {
+  "id": "glb:models/decor/horse_head.glb",
+  "group": "Decor",
+  "type": "glb",
+  "src": "models/decor/horse_head.glb",
+  "bytes": 400872,
+  "name": "Equestrian Horse Head Bust Statue (Poly Haven)",
+  "n": 17
+ },
+ {
+  "id": "glb:models/decor/horse_statue_01.glb",
+  "group": "Decor",
+  "type": "glb",
+  "src": "models/decor/horse_statue_01.glb",
+  "bytes": 485440,
+  "name": "Prancing Horse Statue (Poly Haven)",
+  "n": 18
+ },
+ {
+  "id": "glb:models/decor/lion_head.glb",
+  "group": "Decor",
+  "type": "glb",
+  "src": "models/decor/lion_head.glb",
+  "bytes": 515908,
+  "name": "Classical Lion Head Bust Sculpture (Poly Haven)",
+  "n": 19
+ },
+ {
+  "id": "glb:models/decor/sofa_01.glb",
+  "group": "Decor",
+  "type": "glb",
+  "src": "models/decor/sofa_01.glb",
+  "bytes": 216952,
+  "name": "Mid-Century Modern 3-Seat Sofa, Grey Fabric with Wood Legs (Poly Haven)",
+  "n": 20
+ },
+ {
+  "id": "glb:models/decor/wooden_stool_02.glb",
+  "group": "Decor",
+  "type": "glb",
+  "src": "models/decor/wooden_stool_02.glb",
+  "bytes": 436836,
+  "name": "Rustic Solid Wood Footstool (Poly Haven)",
+  "n": 21
+ },
+ {
+  "id": "product:waveart",
+  "group": "Shop products",
+  "type": "product",
+  "key": "waveart",
+  "name": "Textured Plaster Wave Canvas, 72 x 36 in (built in code)",
+  "n": 22
+ },
+ {
+  "id": "product:sagewave",
+  "group": "Shop products",
+  "type": "product",
+  "key": "sagewave",
+  "name": "Sage & Sand 3D Wave Canvas, 60 x 30 in (built in code)",
+  "n": 23
+ },
+ {
+  "id": "product:plasterart",
+  "group": "Shop products",
+  "type": "product",
+  "key": "plasterart",
+  "name": "White Plaster Relief Art, 60 x 30 in (built in code)",
+  "n": 24
+ },
+ {
+  "id": "product:woodart",
+  "group": "Shop products",
+  "type": "product",
+  "key": "woodart",
+  "name": "Dark Brown Wooden Graphic Wall Art (built in code)",
+  "n": 25
+ },
+ {
+  "id": "product:wireart",
+  "group": "Shop products",
+  "type": "product",
+  "key": "wireart",
+  "name": "Gold Wire Wave Metal Wall Art (built in code)",
+  "n": 26
+ },
+ {
+  "id": "product:geoart",
+  "group": "Shop products",
+  "type": "product",
+  "key": "geoart",
+  "name": "Backlit Geometric Wall Panels, Set of 3 (built in code)",
+  "n": 27
+ },
+ {
+  "id": "product:triptych",
+  "group": "Shop products",
+  "type": "product",
+  "key": "triptych",
+  "name": "Cream Relief Triptych, Set of 3 (built in code)",
+  "n": 28
+ },
+ {
+  "id": "product:vines",
+  "group": "Shop products",
+  "type": "product",
+  "key": "vines",
+  "name": "Greenery Vines Framed Canvas Wall Art (built in code)",
+  "n": 29
+ },
+ {
+  "id": "product:gallery",
+  "group": "Shop products",
+  "type": "product",
+  "key": "gallery",
+  "name": "Black Gallery Wall Frame Set, 5 Pieces (built in code)",
+  "n": 30
+ },
+ {
+  "id": "product:galleryoak",
+  "group": "Shop products",
+  "type": "product",
+  "key": "galleryoak",
+  "name": "Oak Gallery Wall Frames, 6 Pieces (built in code)",
+  "n": 31
+ },
+ {
+  "id": "product:speaker",
+  "group": "Shop products",
+  "type": "product",
+  "key": "speaker",
+  "name": "Smart Speaker with Alexa (built in code)",
+  "n": 32
+ },
+ {
+  "id": "product:headphones",
+  "group": "Shop products",
+  "type": "product",
+  "key": "headphones",
+  "name": "Wireless Noise Cancelling Headphones (built in code)",
+  "n": 33
+ },
+ {
+  "id": "product:charger",
+  "group": "Shop products",
+  "type": "product",
+  "key": "charger",
+  "name": "USB-C Fast Charger 65W (built in code)",
+  "n": 34
+ },
+ {
+  "id": "product:cookware",
+  "group": "Shop products",
+  "type": "product",
+  "key": "cookware",
+  "name": "Stainless Steel Cookware Set, 10 Piece (built in code)",
+  "n": 35
+ },
+ {
+  "id": "product:kettle",
+  "group": "Shop products",
+  "type": "product",
+  "key": "kettle",
+  "name": "Electric Kettle 1.7L (built in code)",
+  "n": 36
+ },
+ {
+  "id": "product:sheets",
+  "group": "Shop products",
+  "type": "product",
+  "key": "sheets",
+  "name": "Microfiber Sheet Set, Queen (built in code)",
+  "n": 37
+ },
+ {
+  "id": "product:shoes",
+  "group": "Shop products",
+  "type": "product",
+  "key": "shoes",
+  "name": "Men's Running Shoes (built in code)",
+  "n": 38
+ },
+ {
+  "id": "product:jacket",
+  "group": "Shop products",
+  "type": "product",
+  "key": "jacket",
+  "name": "Women's Puffer Jacket (built in code)",
+  "n": 39
+ },
+ {
+  "id": "product:serum",
+  "group": "Shop products",
+  "type": "product",
+  "key": "serum",
+  "name": "Vitamin C Serum (built in code)",
+  "n": 40
+ },
+ {
+  "id": "product:toothbrush",
+  "group": "Shop products",
+  "type": "product",
+  "key": "toothbrush",
+  "name": "Electric Toothbrush (built in code)",
+  "n": 41
+ },
+ {
+  "id": "product:coffee",
+  "group": "Shop products",
+  "type": "product",
+  "key": "coffee",
+  "name": "Organic Whole Bean Coffee, 2 lb (built in code)",
+  "n": 42
+ },
+ {
+  "id": "product:nuts",
+  "group": "Shop products",
+  "type": "product",
+  "key": "nuts",
+  "name": "Mixed Nuts, 40 oz (built in code)",
+  "n": 43
+ },
+ {
+  "id": "product:habits",
+  "group": "Shop products",
+  "type": "product",
+  "key": "habits",
+  "name": "Atomic Habits (built in code)",
+  "n": 44
+ },
+ {
+  "id": "product:money",
+  "group": "Shop products",
+  "type": "product",
+  "key": "money",
+  "name": "The Psychology of Money (built in code)",
+  "n": 45
+ },
+ {
+  "id": "product:lego",
+  "group": "Shop products",
+  "type": "product",
+  "key": "lego",
+  "name": "Building Bricks Classic Set (built in code)",
+  "n": 46
+ },
+ {
+  "id": "product:game",
+  "group": "Shop products",
+  "type": "product",
+  "key": "game",
+  "name": "Family Board Game (built in code)",
+  "n": 47
+ },
+ {
+  "id": "product:yoga",
+  "group": "Shop products",
+  "type": "product",
+  "key": "yoga",
+  "name": "Yoga Mat, Extra Thick (built in code)",
+  "n": 48
+ },
+ {
+  "id": "product:dumbbells",
+  "group": "Shop products",
+  "type": "product",
+  "key": "dumbbells",
+  "name": "Adjustable Dumbbells, Pair (built in code)",
+  "n": 49
+ },
+ {
+  "id": "product:dogfood",
+  "group": "Shop products",
+  "type": "product",
+  "key": "dogfood",
+  "name": "Grain-Free Dry Dog Food, 24 lb (built in code)",
+  "n": 50
+ },
+ {
+  "id": "product:litter",
+  "group": "Shop products",
+  "type": "product",
+  "key": "litter",
+  "name": "Self-Cleaning Cat Litter Box (built in code)",
+  "n": 51
+ },
+ {
+  "id": "product:pens",
+  "group": "Shop products",
+  "type": "product",
+  "key": "pens",
+  "name": "Gel Pens, 24 Pack (built in code)",
+  "n": 52
+ },
+ {
+  "id": "product:chair",
+  "group": "Shop products",
+  "type": "product",
+  "key": "chair",
+  "name": "Ergonomic Office Chair (built in code)",
+  "n": 53
+ },
+ {
+  "id": "product:toaster",
+  "group": "Shop products",
+  "type": "product",
+  "key": "toaster",
+  "name": "2-Slice Toaster (built in code)",
+  "n": 54
+ },
+ {
+  "id": "product:blender",
+  "group": "Shop products",
+  "type": "product",
+  "key": "blender",
+  "name": "Personal Blender (built in code)",
+  "n": 55
+ },
+ {
+  "id": "product:mugs",
+  "group": "Shop products",
+  "type": "product",
+  "key": "mugs",
+  "name": "Stoneware Mug Set, 4 Pack (built in code)",
+  "n": 56
+ },
+ {
+  "id": "product:lamp",
+  "group": "Shop products",
+  "type": "product",
+  "key": "lamp",
+  "name": "Ceramic Table Lamp (built in code)",
+  "n": 57
+ },
+ {
+  "id": "product:candle",
+  "group": "Shop products",
+  "type": "product",
+  "key": "candle",
+  "name": "Soy Candle, Vanilla (built in code)",
+  "n": 58
+ },
+ {
+  "id": "product:vase",
+  "group": "Shop products",
+  "type": "product",
+  "key": "vase",
+  "name": "Ceramic Vase (built in code)",
+  "n": 59
+ },
+ {
+  "id": "product:pillow",
+  "group": "Shop products",
+  "type": "product",
+  "key": "pillow",
+  "name": "Velvet Throw Pillow (built in code)",
+  "n": 60
+ },
+ {
+  "id": "product:frame",
+  "group": "Shop products",
+  "type": "product",
+  "key": "frame",
+  "name": "Picture Frame, 8x10 (built in code)",
+  "n": 61
+ },
+ {
+  "id": "product:mouse",
+  "group": "Shop products",
+  "type": "product",
+  "key": "mouse",
+  "name": "Wireless Mouse (built in code)",
+  "n": 62
+ },
+ {
+  "id": "product:laptopstand",
+  "group": "Shop products",
+  "type": "product",
+  "key": "laptopstand",
+  "name": "Aluminum Laptop Stand (built in code)",
+  "n": 63
+ },
+ {
+  "id": "product:plantpot",
+  "group": "Shop products",
+  "type": "product",
+  "key": "plantpot",
+  "name": "Snake Plant in Pot (built in code)",
+  "n": 64
+ },
+ {
+  "id": "product:basketball",
+  "group": "Shop products",
+  "type": "product",
+  "key": "basketball",
+  "name": "Official Size Basketball (built in code)",
+  "n": 65
+ },
+ {
+  "id": "product:glasses",
+  "group": "Shop products",
+  "type": "product",
+  "key": "glasses",
+  "name": "Wine Glasses, Set of 4 (built in code)",
+  "n": 66
+ },
+ {
+  "id": "product:board",
+  "group": "Shop products",
+  "type": "product",
+  "key": "board",
+  "name": "Bamboo Cutting Board (built in code)",
+  "n": 67
+ },
+ {
+  "id": "product:bottle",
+  "group": "Shop products",
+  "type": "product",
+  "key": "bottle",
+  "name": "Insulated Water Bottle, 32 oz (built in code)",
+  "n": 68
+ },
+ {
+  "id": "product:plush",
+  "group": "Shop products",
+  "type": "product",
+  "key": "plush",
+  "name": "Plush Teddy Bear (built in code)",
+  "n": 69
+ },
+ {
+  "id": "product:puzzle",
+  "group": "Shop products",
+  "type": "product",
+  "key": "puzzle",
+  "name": "1000-Piece Jigsaw Puzzle (built in code)",
+  "n": 70
+ },
+ {
+  "id": "product:crown",
+  "group": "Shop products",
+  "type": "product",
+  "key": "crown",
+  "name": "Art3d High Impact Crown Molding Trim for Ceiling, 10-Pack, 2.25\" W, White (built in code)",
+  "n": 71
+ },
+ {
+  "id": "product:baseboard",
+  "group": "Shop products",
+  "type": "product",
+  "key": "baseboard",
+  "name": "Art3d High-Impact Baseboard Wall Molding Trims, Skirting Board, White (built in code)",
+  "n": 72
+ },
+ {
+  "id": "product:curvesofa",
+  "group": "Shop products",
+  "type": "product",
+  "key": "curvesofa",
+  "name": "Curved Boucle Channel-Tufted Modular Sectional Sofa, Cream (built in code)",
+  "n": 73
+ },
+ {
+  "id": "product:boucleottoman",
+  "group": "Shop products",
+  "type": "product",
+  "key": "boucleottoman",
+  "name": "Round Boucle Ottoman with Wood Legs, Cream (built in code)",
+  "n": 74
+ },
+ {
+  "id": "product:diamondrug",
+  "group": "Shop products",
+  "type": "product",
+  "key": "diamondrug",
+  "name": "Beige Diamond Trellis Tassel Area Rug, 8 x 10 ft (built in code)",
+  "n": 75
+ },
+ {
+  "id": "product:irongate",
+  "group": "Shop products",
+  "type": "product",
+  "key": "irongate",
+  "name": "Black Wrought Iron Double Garden Gate with Scroll Rings (built in code)",
+  "n": 76
+ },
+ {
+  "id": "product:flowers",
+  "group": "Shop products",
+  "type": "product",
+  "key": "flowers",
+  "name": "Mixed Annual Flower Bed Collection, Red, Yellow, Pink & Purple, 6 Plants (built in code)",
+  "n": 77
+ },
+ {
+  "id": "product:smegfridge",
+  "group": "Shop products",
+  "type": "product",
+  "key": "smegfridge",
+  "name": "Smeg 50s Retro Style Refrigerator, Pastel Blue (built in code)",
+  "n": 78
+ },
+ {
+  "id": "product:smegkettle",
+  "group": "Shop products",
+  "type": "product",
+  "key": "smegkettle",
+  "name": "Smeg 50s Retro Electric Kettle, Pastel Blue (built in code)",
+  "n": 79
+ },
+ {
+  "id": "product:smegtoaster",
+  "group": "Shop products",
+  "type": "product",
+  "key": "smegtoaster",
+  "name": "Smeg 2-Slice Retro Toaster, Pastel Blue (built in code)",
+  "n": 80
+ },
+ {
+  "id": "product:smegmixer",
+  "group": "Shop products",
+  "type": "product",
+  "key": "smegmixer",
+  "name": "Smeg Retro Stand Mixer, Pastel Blue (built in code)",
+  "n": 81
+ },
+ {
+  "id": "product:smegespresso",
+  "group": "Shop products",
+  "type": "product",
+  "key": "smegespresso",
+  "name": "Smeg Retro Espresso Machine, Pastel Blue (built in code)",
+  "n": 82
+ },
+ {
+  "id": "product:dogbed",
+  "group": "Shop products",
+  "type": "product",
+  "key": "dogbed",
+  "name": "Orthopedic Dog Bed (built in code)",
+  "n": 83
+ },
+ {
+  "id": "glb:../reindeer3d/reindeer.glb",
+  "group": "Other",
+  "type": "glb",
+  "src": "../reindeer3d/reindeer.glb",
+  "name": "Gold reindeer (from your video, TripoSR)",
+  "bytes": 2856144,
+  "n": 84
+ }
+]

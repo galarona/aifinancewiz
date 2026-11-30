@@ -54,6 +54,17 @@ function retarget(target, source) {
   return new THREE.AnimationClip('Walk', src.duration, bones.map((b) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, vals.get(b.name))));
 }
 
+// Ferrari GLB paint: metallic red by default, glossy non-metallic for a custom colour. Returns the materials.
+export function paintFerrari(car, color) {
+  const body = new THREE.MeshPhysicalMaterial({ color: color ?? 0xd4141c, metalness: color == null ? 0.9 : 0.15, roughness: color == null ? 0.35 : 0.2, clearcoat: 1, clearcoatRoughness: 0.03 });
+  if (color != null) body.userData.envScale = body.envMapIntensity = 0.3; // black paint otherwise mirrors the sunset sky as bronze
+  const details = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.3 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x223040, metalness: 0.3, roughness: 0, transparent: true, opacity: 0.45 });
+  const set = (n, m) => car.getObjectByName(n)?.traverse((c) => { if (c.isMesh) c.material = m; });
+  set('body', body); ['rim_fl', 'rim_fr', 'rim_rr', 'rim_rl', 'trim'].forEach((n) => set(n, details)); set('glass', glass);
+  return [body, details, glass];
+}
+
 export async function addModels(scene, world) {
   const [ferrari, michelle, soldier, shiba, husky] = await Promise.all(['ferrari.glb', 'michelle.glb', 'soldier.glb', 'shiba.glb', 'husky.glb'].map(load));
   const tickers = [];
@@ -61,13 +72,7 @@ export async function addModels(scene, world) {
     const ao = await new THREE.TextureLoader().loadAsync('vendor/models/ferrari_ao.png').catch(() => null);
     for (const spot of world.carSpots.filter((s) => s.kind === 'ferrari')) {
       const car = ferrari.scene.clone(true);
-      const body = new THREE.MeshPhysicalMaterial({ color: spot.color ?? 0xd4141c, metalness: spot.color == null ? 0.9 : 0.15, roughness: spot.color == null ? 0.35 : 0.2, clearcoat: 1, clearcoatRoughness: 0.03 });
-      if (spot.color != null) body.userData.envScale = body.envMapIntensity = 0.3; // black paint otherwise mirrors the sunset sky as bronze
-      const details = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.3 });
-      const glass = new THREE.MeshPhysicalMaterial({ color: 0x223040, metalness: 0.3, roughness: 0, transparent: true, opacity: 0.45 });
-      const set = (n, m) => car.getObjectByName(n)?.traverse((c) => { if (c.isMesh) c.material = m; });
-      set('body', body); ['rim_fl', 'rim_fr', 'rim_rr', 'rim_rl', 'trim'].forEach((n) => set(n, details)); set('glass', glass);
-      world.carMats.push(body, details, glass); shadows(car);
+      world.carMats.push(...paintFerrari(car, spot.color)); shadows(car);
       if (ao) { const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4), new THREE.MeshBasicMaterial({ map: ao, blending: THREE.MultiplyBlending, toneMapped: false, transparent: true })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; sh.renderOrder = 2; car.add(sh); }
       car.position.set(spot.x, 0, spot.z); car.rotation.y = spot.rot + FERRARI_YAW; scene.add(car);
       spot.group.visible = false;

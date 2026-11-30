@@ -1,0 +1,152 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D model gallery</title>
+<!-- Item list comes from gallery.json; rebuild it with: python3 tools/build_gallery.py -->
+<style>
+body{margin:0;font:15px/1.35 -apple-system,system-ui,sans-serif;background:#f3f1ec;color:#222}
+#c{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2}
+header{padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 4px calc(16px + env(safe-area-inset-left))}
+h1{font-size:21px;margin:0 0 4px}header p{margin:0;color:#666;font-size:13px}
+h2{margin:22px 16px 8px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;padding:0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px #0002}
+.view{aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#fff,#e4dfd4);background-repeat:no-repeat}
+.lbl{padding:8px 10px 10px;font-size:13px}.n{font-weight:700;font-size:15px;margin-right:4px}
+.q{display:inline-block;margin-top:5px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600}
+.q.d{background:#d6f0d8;color:#17602a}.q.m{background:#fbeec8;color:#7a5600}.q.s{background:#f4d9d6;color:#8a2a1e}
+.st{display:block;color:#777;font-size:11px;margin-top:3px}
+footer{padding:24px 16px calc(24px + env(safe-area-inset-bottom));color:#777;font-size:12px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<header><h1>3D model gallery</h1><p id="sum">Loading…</p></header>
+<div id="list"></div>
+<footer>Quality: <b>Detailed</b> = imported model with 20k+ triangles, or 5k+ with 1K textures · <b>Medium</b> = 3k+ triangles · <b>Simple</b> = basic shapes. Shapes built in code are at most Medium. Tap a model to pause its spin.</footer>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
+import { buildItem } from './js/products.js';
+import { buildWorld } from './js/world.js';
+import { paintFerrari } from './js/assets.js';
+
+const items = await fetch('gallery.json').then((r) => r.json());
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setClearColor(0, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const loader = new GLTFLoader(); const draco = new DRACOLoader(); draco.setDecoderPath('vendor/addons/libs/draco/gltf/'); loader.setDRACOLoader(draco);
+
+// Soft studio reflections so metal and car paint don't render black.
+const env = (() => {
+  const s = new THREE.Scene(), room = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial({ color: 0x777777, side: THREE.BackSide }));
+  s.add(room);
+  for (const [x, y, z, w, h, k] of [[0, 4.9, 0, 6, 6, 5], [-4.9, 1, 1, 4, 3, 3], [4.9, 1, -1, 4, 3, 2], [0, 0, 4.9, 5, 2, 1.5]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+  }
+  return new THREE.PMREMGenerator(renderer).fromScene(s, 0.04).texture;
+})();
+
+const groups = [...new Set(items.map((i) => i.group))];
+const list = document.getElementById('list'), cards = [];
+const mb = (b) => b ? (b / 1e6).toFixed(b < 1e5 ? 2 : 1) + ' MB' : '';
+for (const g of groups) {
+  const h = document.createElement('h2'); h.textContent = g; list.append(h);
+  const grid = document.createElement('div'); grid.className = 'grid'; list.append(grid);
+  for (const it of items.filter((i) => i.group === g)) {
+    const el = document.createElement('div'); el.className = 'card';
+    el.innerHTML = `<div class="view"></div><div class="lbl"><span class="n">#${it.n}</span>${it.name}<br><span class="q"></span><span class="st">${mb(it.bytes)}</span></div>`;
+    grid.append(el);
+    const c = { it, el, view: el.querySelector('.view'), spin: true, ang: 0.6 };
+    el.onclick = () => { c.spin = !c.spin; };
+    cards.push(c);
+  }
+}
+document.getElementById('sum').textContent = `${items.length} models, numbered for reference. Scroll to see them all.`;
+
+let world = null, ferrari = null;
+async function make(it) {
+  if (it.type === 'product') return { obj: buildItem(it.key), code: true };
+  if (it.type === 'car' && it.kind !== 'ferrari') { world ||= buildWorld(new THREE.Scene()); return { obj: world.cars[it.kind](0, 0, 0, it.color ?? undefined), code: true }; }
+  if (it.type === 'car') {
+    ferrari ||= loader.loadAsync(it.src);
+    const car = (await ferrari).scene.clone(true); paintFerrari(car, it.color ?? undefined); return { obj: car };
+  }
+  const g = await loader.loadAsync(it.src);
+  let mixer = null;
+  if (g.animations.length) { mixer = new THREE.AnimationMixer(g.scene); mixer.clipAction(g.animations.find((a) => a.name === 'Walk') || g.animations[0]).play(); mixer.update(0.4); }
+  return { obj: g.scene, mixer };
+}
+function stats(obj) {
+  let tris = 0, tex = 0; const seen = new Set();
+  obj.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    tris += n * (o.isInstancedMesh ? o.count : 1);
+    for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
+      const t = m?.[k]; if (!t || seen.has(t)) continue; seen.add(t);
+      tex = Math.max(tex, t.image?.width || 0);
+    }
+  });
+  return { tris: Math.round(tris), tex };
+}
+function label(c, s, code) {
+  const q = c.el.querySelector('.q'), st = c.el.querySelector('.st');
+  const lvl = code ? (s.tris >= 3000 ? ['m', 'Medium'] : ['s', 'Simple']) // shapes built in code never count as detailed
+    : s.tris >= 20000 || (s.tex >= 1024 && s.tris >= 5000) ? ['d', 'Detailed'] : s.tris >= 3000 ? ['m', 'Medium'] : ['s', 'Simple'];
+  q.className = 'q ' + lvl[0]; q.textContent = lvl[1];
+  st.textContent = [s.tris.toLocaleString() + ' triangles', s.tex ? `${s.tex}px textures` : (code ? 'built in code' : 'no textures'), mb(c.it.bytes)].filter(Boolean).join(' · ');
+}
+async function load(c) {
+  const it = c.it;
+  if (it.type === 'tree') {
+    c.view.style.backgroundImage = `url(${it.src}), radial-gradient(circle at 50% 40%,#fff,#e4dfd4)`;
+    c.view.style.backgroundSize = `${it.views * 100}% auto, cover`; c.view.style.backgroundPosition = '0% 100%, 0 0';
+    c.tree = true; label(c, { tris: 2, tex: 512 }, false); c.el.querySelector('.st').textContent = `flat picture, ${it.views} angles · ${mb(it.bytes)}`;
+    return;
+  }
+  try {
+    const { obj, mixer, code } = await make(it);
+    obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.removeFromParent();
+    const scene = new THREE.Scene(); scene.environment = env;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f70, 1.2));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
+    const pivot = new THREE.Group(); pivot.add(obj); scene.add(pivot);
+    obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    const refit = () => {
+      obj.position.set(0, 0, 0); pivot.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(obj, true); if (box.isEmpty()) return;
+      const ctr = box.getCenter(new THREE.Vector3()); obj.position.set(-ctr.x, -ctr.y, -ctr.z);
+      const r = box.getSize(new THREE.Vector3()).length() / 2;
+      c.cam.position.set(0, r * 0.45, r / Math.sin(THREE.MathUtils.degToRad(15)) * 0.95); c.cam.near = r / 50; c.cam.far = r * 20;
+      c.cam.lookAt(0, 0, 0); c.cam.updateProjectionMatrix();
+    };
+    Object.assign(c, { scene, pivot, mixer, cam: new THREE.PerspectiveCamera(30, 1), refit });
+    refit(); label(c, stats(obj), code);
+    if (it.type === 'product') setTimeout(() => { refit(); label(c, stats(obj), code); }, 3000); // GLB-backed products fill in late
+  } catch (e) { c.el.querySelector('.st').textContent = 'failed to load'; console.warn(it.src, e); }
+}
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); load(cards.find((c) => c.view === e.target)); } }), { rootMargin: '400px' });
+cards.forEach((c) => io.observe(c.view));
+
+const clock = new THREE.Clock(); let t = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.05, clock.getDelta()); t += dt;
+  const W = innerWidth, H = innerHeight;
+  if (canvas.width !== Math.round(W * renderer.getPixelRatio()) || canvas.height !== Math.round(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);
+  renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
+  for (const c of cards) {
+    const r = c.view.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > H) continue;
+    if (c.spin) c.ang += dt * 0.6;
+    if (c.tree) { if (c.spin) c.view.style.backgroundPosition = `${(Math.floor(c.ang * 1.3) % c.it.views) / (c.it.views - 1) * 100}% 100%, 0 0`; continue; }
+    if (!c.scene) continue;
+    c.pivot.rotation.y = c.ang; c.mixer?.update(c.spin ? dt : 0);
+    renderer.setViewport(r.left, H - r.bottom, r.width, r.height); renderer.setScissor(r.left, H - r.bottom, r.width, r.height);
+    renderer.render(c.scene, c.cam);
+  }
+});
+</script>
+</body></html>

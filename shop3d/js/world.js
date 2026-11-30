@@ -968,5 +968,5 @@ export function buildWorld(scene) {
     im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
   }
   const hideLeafCards = ([a, b]) => { if (!leafIM || a >= b) return; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = a; i < b; i++) leafIM.setMatrixAt(i, z); leafIM.instanceMatrix.needsUpdate = true; };
-  return { flora, hideLeafCards, colliders, shoppables, blockers, houses: runtime, glows, litGlass, lampGlass, carSpots, carMats, tick: (dt) => { for (const t of tickers) t(dt); } };
+  return { flora, hideLeafCards, colliders, shoppables, blockers, houses: runtime, glows, litGlass, lampGlass, carSpots, carMats, cars: CARS, tick: (dt) => { for (const t of tickers) t(dt); } };
 }
