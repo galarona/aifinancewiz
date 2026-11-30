@@ -209,7 +209,7 @@ addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) ret
 // house picker
 let pickedHouse = null;
 $('housesList').innerHTML = houses.map((h, i) => `<button data-i="${i}"><b>${h.data.name}</b><span>${h.data.blurb} · ${new Set(shoppables.filter((s) => s.userData.house === h.data.id).map((s) => s.userData.key)).size} items</span></button>`).join('');
-$('housesList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const h = houses[+b.dataset.i]; pickedHouse = h; stopTour(); setMode('walk'); Object.assign(player, { x: h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), z: 3, yaw: 0, pitch: -0.05 }); $('houses').classList.remove('open'); };
+$('housesList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const h = houses[+b.dataset.i]; pickedHouse = h; nav = null; stopTour(); setMode('walk'); Object.assign(player, { x: h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), z: 3, yaw: 0, pitch: -0.05 }); $('houses').classList.remove('open'); };
 $('bHouses').onclick = () => $('houses').classList.toggle('open');
 
 // ---------- minimap ----------
@@ -268,9 +268,11 @@ function navPath(sx, sz, tx, tz) {
 const navPts = [], navHits = [], navGroup = new THREE.Group(); scene.add(navGroup);
 const navRingGeo = new THREE.RingGeometry(0.17, 0.25, 32).rotateX(-Math.PI / 2), navDotGeo = new THREE.CircleGeometry(0.07, 20).rotateX(-Math.PI / 2), navHitGeo = new THREE.CircleGeometry(0.7, 12).rotateX(-Math.PI / 2);
 const navMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }), navHitMat = new THREE.MeshBasicMaterial({ visible: false });
+const navDown = new THREE.Raycaster(); navDown.far = 0.35; navDown.camera = camera; scene.updateMatrixWorld(true);
 function addNavPoint(x, z) {
   const k = navNearFree(navCell(x, z), 6); if (k < 0) return; if (!navFree(navCell(x, z))) [x, z] = navXZ(k);
-  const m = new THREE.Group(); m.position.set(x, 0.04, z); navGroup.add(m);
+  navDown.set(new THREE.Vector3(x, 0.3, z), new THREE.Vector3(0, -1, 0)); const g = navDown.intersectObjects(scene.children, true).find((o) => o.object.isMesh && o.object.material.visible !== false && !navGroup.getObjectById(o.object.id));
+  const m = new THREE.Group(); m.position.set(x, (g ? g.point.y : 0) + 0.04, z); navGroup.add(m);
   const ring = new THREE.Mesh(navRingGeo, navMat), dot = new THREE.Mesh(navDotGeo, navMat), hit = new THREE.Mesh(navHitGeo, navHitMat);
   ring.renderOrder = dot.renderOrder = 3; m.add(ring, dot, hit); const p = { x, z, m, ring }; hit.userData.nav = p; navHits.push(hit); navPts.push(p);
 }
@@ -303,6 +305,7 @@ function updateNavPoints(t) {
 // ---------- tour (scripted walk-through) ----------
 let tour = null;
 function startTour() {
+  nav = null;
   stopTour(); closeCard(); setMode('walk');
   const savedCart = cart.splice(0); renderCart();
   const s = tourSteps[0]; Object.assign(player, { x: s.x, z: s.z, yaw: s.yaw, pitch: -0.05 });
