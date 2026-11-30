@@ -379,7 +379,7 @@ function navTap(nx, ny) {
   if (!nav && item) openCard(item);
 }
 // Aerial tap: drop back to walk view and walk to whatever was tapped.
-let roomsFor = null;
+let roomsFor = null, plantTick = 0;
 function roomButtons(h) {
   roomsFor = h; const el = $('rooms'); el.innerHTML = ''; el.style.display = h ? 'flex' : 'none'; if (!h) return;
   const b0 = h.bounds, dests = [...h.rooms.map((r) => [r.name, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]), ['Front yard', h.door.x, h.door.z + 4], ['Backyard', (b0.x0 + b0.x1) / 2, b0.z0 - 3]];
@@ -513,6 +513,7 @@ function update(dt) {
   const place = currentPlace();
   if (place.house) world.wasInside = true; else if (world.wasInside) world.leftHouse = true;
   { const rh = mode === 'walk' && !(tour && !tour.done) ? place.house : null; if (rh !== roomsFor) roomButtons(rh); if (rh) for (const b of $('rooms').children) b.classList.toggle('on', b.textContent === place.room?.name); }
+  if (world.plantChunks && (plantTick = (plantTick + 1) % 12) === 0) { const cx = camera.position.x, cz = camera.position.z; for (const c of world.plantChunks) c.im.visible = Math.hypot(c.x - cx, c.z - cz) < 75; }
   for (const h of houses) { const v = mode !== 'walk' || place.house === h || Math.hypot(h.door.x - player.x, h.door.z - player.z) < 16; if (h.inner.visible !== v) h.inner.visible = v; }
   for (const h of houses) { const rs = h.rooms, cur = place.house === h && mode === 'walk' ? place.room : null; h.roomGroups.forEach((rg, i) => { const r = rs[i], v = !cur || r === cur || touches(r, cur); if (rg.visible !== v) rg.visible = v; }); }
   world.indoors = !!place.house && Math.hypot(place.house.door.x - player.x, place.house.door.z - player.z) > 3 && Math.abs(wrap(player.yaw - Math.PI)) > 1.3;

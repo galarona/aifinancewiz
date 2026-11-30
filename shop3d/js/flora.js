@@ -56,6 +56,7 @@ export async function addFlora(scene, world) {
         const im = new THREE.InstancedMesh(o.geometry, o.material, part.length);
         part.forEach((r, i) => { const s = r.h / h; im.setMatrixAt(i, m4.compose(new THREE.Vector3(r.x, r.y || 0, r.z), q.setFromAxisAngle(up, r.rot), new THREE.Vector3(s, s, s)).multiply(base).multiply(o.matrixWorld)); });
         im.castShadow = name === 'p:envshrub' || (name === 'p:envpalm' && list.length < 60); im.receiveShadow = true; im.computeBoundingSphere();
+        (world.plantChunks ||= []).push({ im, x: part.reduce((t, r) => t + r.x, 0) / part.length, z: part.reduce((t, r) => t + r.z, 0) / part.length });
         scene.add(await warm(im));
       }
     } else if (meta[name]) {
