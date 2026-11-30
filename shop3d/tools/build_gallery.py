@@ -14,7 +14,7 @@ Usage:
 import argparse, json, os, re
 from pathlib import Path
 
-CAR_NAMES = {'ferrari': 'Ferrari 458 Italia', 'porsche': 'Porsche 911 Carrera 4S', 'lotus': 'Lotus Elise', 'honda': 'Honda NR750 motorcycle', 'jaguar': 'Jaguar XJ220', 'mustang': '1965 Ford Mustang convertible', 'supra': 'Toyota Supra Mk IV', 'gwagon': 'Mercedes G-Wagon (built in code)',
+CAR_NAMES = {'ferrari': 'Ferrari 458 Italia', 'porsche': 'Porsche 911 Carrera 4S', 'honda': 'Honda NR750 motorcycle', 'jaguar': 'Jaguar XJ220', 'mustang': '1965 Ford Mustang convertible', 'supra': 'Toyota Supra Mk IV', 'bmw': 'BMW M4 CSL', 'lambo': 'Lamborghini Centenario LP-770', 'gwagon': 'Mercedes-Benz G63 AMG',
              'defender': 'Land Rover Defender (built in code)'}
 COLOR_NAMES = {0xe0141f: 'red', 0xd4141c: 'red', 0x0b0b0d: 'black', 0x101012: 'black', 0xf4f3ef: 'white', 0x4a4d52: 'grey'}
 VENDOR_NAMES = {'michelle': 'Michelle (dog walker)', 'soldier': 'Soldier (walk animation source, not shown)', 'shiba': 'Shiba Inu dog', 'husky': 'Husky dog'}

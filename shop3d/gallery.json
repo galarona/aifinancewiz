@@ -38,9 +38,9 @@
   "type": "car",
   "kind": "gwagon",
   "color": null,
-  "name": "Mercedes G-Wagon (built in code)",
-  "src": null,
-  "bytes": null,
+  "name": "Mercedes-Benz G63 AMG",
+  "src": "vendor/models/gwagon.glb",
+  "bytes": 2564192,
   "n": 4
  },
  {
@@ -706,17 +706,6 @@
   "n": 84
  },
  {
-  "id": "car:lotus:None",
-  "group": "Cars",
-  "type": "car",
-  "kind": "lotus",
-  "color": null,
-  "name": "Lotus Elise",
-  "src": "vendor/models/lotus.glb",
-  "bytes": 1128420,
-  "n": 85
- },
- {
   "id": "car:honda:None",
   "group": "Cars",
   "type": "car",
@@ -759,5 +748,27 @@
   "src": "vendor/models/supra.glb",
   "bytes": 1469828,
   "n": 89
+ },
+ {
+  "id": "car:bmw:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "bmw",
+  "color": null,
+  "name": "BMW M4 CSL",
+  "src": "vendor/models/bmw.glb",
+  "bytes": 1835880,
+  "n": 90
+ },
+ {
+  "id": "car:lambo:None",
+  "group": "Cars",
+  "type": "car",
+  "kind": "lambo",
+  "color": null,
+  "name": "Lamborghini Centenario LP-770",
+  "src": "vendor/models/lambo.glb",
+  "bytes": 1447180,
+  "n": 91
  }
 ]

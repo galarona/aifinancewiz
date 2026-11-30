@@ -66,11 +66,14 @@ export function paintFerrari(car, color) {
 }
 
 // Imported vehicle GLBs (already black): scale to real size, wheels on the ground, nose toward +z. Returns { car, mats }.
-export const GLB_CARS = { porsche: { scale: 1.03, y: 0.65, yaw: 0 }, lotus: { scale: 0.665, y: 0.01, yaw: Math.PI }, honda: { scale: 1, y: 0, yaw: 0 },
-  jaguar: { scale: 1, y: 0.01, yaw: 0 }, mustang: { scale: 0.0535, y: 0.003, yaw: 0 }, supra: { scale: 1, y: 0.015, yaw: 0 } };
+export const GLB_CARS = { porsche: { scale: 1.03, y: 0.65, yaw: 0 }, honda: { scale: 1, y: 0, yaw: 0 },
+  jaguar: { scale: 1, y: 0.01, yaw: 0 }, mustang: { scale: 0.0535, y: 0.003, yaw: 0 }, supra: { scale: 1, y: 0.015, yaw: 0 },
+  bmw: { scale: 1, y: 0.005, yaw: -Math.PI / 2 }, gwagon: { scale: 1, y: -0.02, yaw: 0 },
+  lambo: { scale: 1, fit: true, yaw: 0 } };
 export function glbCar(kind, src) {
   const k = GLB_CARS[kind], car = new THREE.Group(), body = src.clone(true);
-  body.scale.setScalar(k.scale); body.position.y = k.y; body.rotation.y = k.yaw; car.add(body);
+  body.scale.setScalar(k.scale); body.position.y = k.y ?? 0; body.rotation.y = k.yaw; car.add(body);
+  if (k.fit) body.position.y -= new THREE.Box3().setFromObject(body, true).min.y; // wheels on the ground
   const mats = new Set();
   body.traverse((c) => { if (c.isMesh && !c.material.transparent) { c.material.userData.envScale = c.material.envMapIntensity = 0.3; mats.add(c.material); } }); // black paint otherwise mirrors the sunset as bronze
   return { car, mats: [...mats] };
