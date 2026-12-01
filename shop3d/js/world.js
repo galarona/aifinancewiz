@@ -647,6 +647,7 @@ export function buildWorld(scene) {
       o.material = themeCache.get(key);
     });
   };
+  const trimM = M(0xf6f3ec, { roughness: 0.45 });
   for (const h of houses) {
     const g = new THREE.Group(); g.position.set(h.cx, 0, FRONT_Z); scene.add(g);
     const { w, d } = h, interior = new THREE.MeshStandardMaterial({ map: textures.limewash(), roughness: 0.95 }), kind = h.siding;
@@ -698,7 +699,9 @@ export function buildWorld(scene) {
     for (const [x1, z1, x2, z2, gaps] of h.walls) {
       const horiz = z1 === z2; let cur = horiz ? Math.min(x1, x2) : Math.min(z1, z2); const end = horiz ? Math.max(x1, x2) : Math.max(z1, z2);
       const piece = (a, b, y0, collide) => { const len = b - a, mid = (a + b) / 2; if (len <= 0) return; if (horiz) box(g, len, H - y0, 0.14, IW(len, H - y0), mid, y0, z1, { collide }); else box(g, 0.14, H - y0, len, IW(len, H - y0), x1, y0, mid, { collide }); };
-      for (const [a, b] of gaps.slice().sort((p, q) => p[0] - q[0])) { piece(cur, a, 0, true); piece(a, b, 2.15, false); cur = b; }
+      const trim = (l, hh, th, along, y0, off) => { const o = { shadow: false, block: false }; if (horiz) box(g, l, hh, th, trimM, along, y0, z1 + off, o); else box(g, th, hh, l, trimM, x1 + off, y0, along, o); };
+      const casing = (a, b) => { const mid = (a + b) / 2, w = b - a; for (const s of [-1, 1]) { const f = s * 0.085; trim(0.09, 2.15, 0.03, a - 0.045, 0, f); trim(0.09, 2.15, 0.03, b + 0.045, 0, f); trim(w + 0.18, 0.12, 0.03, mid, 2.15, f); trim(w + 0.26, 0.04, 0.05, mid, 2.27, s * 0.095); trim(w + 0.32, 0.03, 0.07, mid, 2.31, s * 0.105); } };
+      for (const [a, b] of gaps.slice().sort((p, q) => p[0] - q[0])) { piece(cur, a, 0, true); piece(a, b, 2.15, false); casing(a, b); cur = b; }
       piece(cur, end, 0, true);
     }
     // shoppable baseboards and crown molding around every room, broken at doorways
