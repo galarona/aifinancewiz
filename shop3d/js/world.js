@@ -81,6 +81,7 @@ function imgTex(url, rx, ry) {
   if (e.done) t.needsUpdate = true; else e.list.push(t); return t;
 }
 function imgMat(url, rx, ry, roughness) { const k = `${url}:${rx.toFixed(1)}:${ry.toFixed(1)}`; if (!imgMats.has(k)) imgMats.set(k, new THREE.MeshStandardMaterial({ map: imgTex(url, rx, ry), roughness })); return imgMats.get(k); }
+const woodMats = new Map(); function woodM(tint = 0xffffff, roughness = 0.6) { const k = tint + ':' + roughness; if (!woodMats.has(k)) woodMats.set(k, new THREE.MeshStandardMaterial({ map: imgTex('textures/stoolwood.jpg', 1, 1), color: tint, roughness })); return woodMats.get(k); }
 const IMG_FLOOR = { wood: ['textures/wood.jpg', 1.6, 1, 0.55], concrete: ['textures/concrete.jpg', 2.4, 653 / 1024, 0.7], granite: ['textures/granite.jpg', 1.6, 1, 0.35] };
 const FLOOR = { wood: [2, 0.85], tile: [1, 0.35], carpet: [0.5, 1], rubber: [0.5, 0.9], plank: [2.4, 0.55], herringbone: [1.6, 0.5], marble: [1.2, 0.18], plush: [0.6, 1], travertine: [1.8, 0.3] };
 function floorMaterial(kind, w, d) {
@@ -404,8 +405,8 @@ export function buildWorld(scene) {
   }
 
   // ---------- luxe interior materials + helpers ----------
-  const walnutM = M(0x5a3d29, { roughness: 0.55 }), walnutDarkM = M(0x3b2b21, { roughness: 0.5 }), oakM = M(0x8a6a4c, { roughness: 0.7 }), tealWoodM = M(0x8a5530, { roughness: 0.45 });
-  const liveEdgeM = M(0x7a4a28, { roughness: 0.5 }), ebonyM = M(0x161617, { roughness: 0.55 }), creamM = M(0xf2eee6, { roughness: 0.9 }), whitePotM = M(0xf3f1ec, { roughness: 0.45 });
+  const walnutM = woodM(0xffffff, 0.55), walnutDarkM = woodM(0x9a8a80, 0.5), oakM = woodM(0xffffff, 0.7), tealWoodM = woodM(0xffffff, 0.45);
+  const liveEdgeM = woodM(0xffffff, 0.5), ebonyM = M(0x161617, { roughness: 0.55 }), creamM = M(0xf2eee6, { roughness: 0.9 }), whitePotM = M(0xf3f1ec, { roughness: 0.45 });
   const marbleM = new THREE.MeshStandardMaterial({ map: textures.marble(), roughness: 0.2 }), darkMarbleM = new THREE.MeshStandardMaterial({ map: textures.darkmarble(), roughness: 0.25 });
   const trunkM = M(0x5a4232, { roughness: 0.95 }), metalPotM = M(0x8f8a82, { metalness: 0.85, roughness: 0.32, flatShading: true }), stonePotM = M(0x2f3033, { roughness: 0.85, flatShading: true });
   const leafM = (c) => M(c, { roughness: 1 });
@@ -439,7 +440,7 @@ export function buildWorld(scene) {
       for (const [x, y, s] of [[-0.2, 1.12, 0.17], [0.22, 1.25, 0.16], [-0.18, 1.38, 0.15], [0.05, 1.52, 0.17]]) puff(g, leafMats[2], x, y, 0, s, s * 0.35, s * 0.8);
     },
     weeping: (g) => {
-      box(g, 0.46, 0.05, 0.46, M(0x5a2a1a, { roughness: 0.5 }), 0, 0.7, 0); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, 0.04, 0.7, 0.04, M(0x5a2a1a), a * 0.2, 0, b * 0.2);
+      box(g, 0.46, 0.05, 0.46, woodM(0xffffff, 0.5), 0, 0.7, 0); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, 0.04, 0.7, 0.04, woodM(), a * 0.2, 0, b * 0.2);
       box(g, 0.46, 0.14, 0.34, M(0x4f5a4a, { roughness: 0.7 }), 0, 0.75, 0); puff(g, leafMats[2], 0, 0.9, 0, 0.2, 0.03, 0.14);
       tube(g, [[0, 0.88, 0], [0.08, 1.05, 0], [-0.06, 1.22, 0], [0.04, 1.4, 0]], 0.03, M(0x3e4a2e));
       for (let i = 0; i < 12; i++) { const a = i * 0.52; puff(g, leafMats[i % 2 + 1], Math.cos(a) * 0.3, 1.18, Math.sin(a) * 0.22, 0.09, 0.3, 0.09); }
@@ -472,10 +473,10 @@ export function buildWorld(scene) {
       return { surface: () => place(g, f.items, w, 0.58, 0.1, f.house) };
     },
     sofa: (g, f) => { const c = f.color, w = f.w || 2; box(g, w, 0.45, 0.9, c, 0, 0, 0); box(g, w, 0.5, 0.2, c, 0, 0.45, -0.35); box(g, 0.2, 0.25, 0.9, c, -w / 2 + 0.1, 0.45, 0); box(g, 0.2, 0.25, 0.9, c, w / 2 - 0.1, 0.45, 0); return { surface: () => place(g, f.items, w * 0.6, 0.45, -0.1, f.house) }; },
-    table: (g, f) => { const { w, d, h } = f; box(g, w, 0.05, d, 0x7a5230, 0, h - 0.05, 0); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, 0.05, h - 0.05, 0.05, 0x3a2a1a, a * (w / 2 - 0.06), 0, b * (d / 2 - 0.06)); return { surface: () => place(g, f.items, w * 0.9, h, 0, f.house) }; },
+    table: (g, f) => { const { w, d, h } = f; box(g, w, 0.05, d, woodM(), 0, h - 0.05, 0); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, 0.05, h - 0.05, 0.05, woodM(0x9a8a80), a * (w / 2 - 0.06), 0, b * (d / 2 - 0.06)); return { surface: () => place(g, f.items, w * 0.9, h, 0, f.house) }; },
     dining: (g, f) => {
-      const { w, d } = f, h = 0.76; box(g, w, 0.05, d, 0x8a5a33, 0, h - 0.05, 0); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, 0.06, h - 0.05, 0.06, 0x3a2a1a, a * (w / 2 - 0.08), 0, b * (d / 2 - 0.08));
-      for (const [x, z, r] of [[-w / 4, d / 2 + 0.35, 0], [w / 4, d / 2 + 0.35, 0], [-w / 4, -d / 2 - 0.35, Math.PI], [w / 4, -d / 2 - 0.35, Math.PI]]) { const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = r; g.add(c); box(c, 0.42, 0.04, 0.42, 0x6e4529, 0, 0.45, 0); box(c, 0.42, 0.45, 0.04, 0x6e4529, 0, 0.49, 0.19); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(c, 0.03, 0.45, 0.03, 0x3a2a1a, a * 0.18, 0, b * 0.18); }
+      const { w, d } = f, h = 0.76; box(g, w, 0.05, d, woodM(), 0, h - 0.05, 0); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(g, 0.06, h - 0.05, 0.06, woodM(0x9a8a80), a * (w / 2 - 0.08), 0, b * (d / 2 - 0.08));
+      for (const [x, z, r] of [[-w / 4, d / 2 + 0.35, 0], [w / 4, d / 2 + 0.35, 0], [-w / 4, -d / 2 - 0.35, Math.PI], [w / 4, -d / 2 - 0.35, Math.PI]]) { const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = r; g.add(c); box(c, 0.42, 0.04, 0.42, woodM(), 0, 0.45, 0); box(c, 0.42, 0.45, 0.04, woodM(), 0, 0.49, 0.19); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(c, 0.03, 0.45, 0.03, woodM(0x9a8a80), a * 0.18, 0, b * 0.18); }
       return { surface: () => place(g, f.items, w * 0.9, h, 0, f.house) };
     },
     // walnut bookcase with fluted pilasters
@@ -549,7 +550,7 @@ export function buildWorld(scene) {
     // live-edge walnut floating shelves
     floating: (g, f) => {
       const w = f.w || 1.8, ys = [0.95, 1.45];
-      for (const y of ys) { box(g, w, 0.07, 0.3, liveEdgeM, 0, y - 0.07, 0); for (let i = 0; i < 6; i++) box(g, w / 6 + 0.02, 0.06, 0.03, i % 2 ? liveEdgeM : 0x5a3a22, -w / 2 + (i + 0.5) * w / 6, y - 0.065, 0.15 + ((i * 37) % 5) * 0.006, { shadow: false }); }
+      for (const y of ys) { box(g, w, 0.07, 0.3, liveEdgeM, 0, y - 0.07, 0); for (let i = 0; i < 6; i++) box(g, w / 6 + 0.02, 0.06, 0.03, i % 2 ? liveEdgeM : woodM(), -w / 2 + (i + 0.5) * w / 6, y - 0.065, 0.15 + ((i * 37) % 5) * 0.006, { shadow: false }); }
       return { noCollide: true, surface: () => f.items.forEach((keys, i) => keys.length && place(g, keys, w * 0.8, ys[i], 0, f.house)) };
     },
     // backlit stone wall art with a little tree on a black shelf
@@ -593,9 +594,9 @@ export function buildWorld(scene) {
       }
       return { surface: () => place(g, f.items, w * 0.85, 0.92, 0, f.house) };
     },
-    bed: (g, f) => { box(g, 1.7, 0.42, 2.1, 0x6d4c33, 0, 0, 0); box(g, 1.6, 0.16, 2.0, 0xffffff, 0, 0.42, 0); box(g, 1.7, 1.05, 0.1, 0x6d4c33, 0, 0, -1.02); for (const a of [-0.4, 0.4]) box(g, 0.6, 0.12, 0.35, 0xf5f5f5, a, 0.58, -0.72); box(g, 1.62, 0.05, 1.2, 0x6a7fb5, 0, 0.58, 0.35);
+    bed: (g, f) => { box(g, 1.7, 0.42, 2.1, woodM(), 0, 0, 0); box(g, 1.6, 0.16, 2.0, 0xffffff, 0, 0.42, 0); box(g, 1.7, 1.05, 0.1, woodM(), 0, 0, -1.02); for (const a of [-0.4, 0.4]) box(g, 0.6, 0.12, 0.35, 0xf5f5f5, a, 0.58, -0.72); box(g, 1.62, 0.05, 1.2, 0x6a7fb5, 0, 0.58, 0.35);
       return { surface: () => place(g, f.items, 1.2, 0.63, 0.25, f.house) }; },
-    dresser: (g, f) => { box(g, 1.4, 0.9, 0.5, 0xa47551, 0, 0, 0); for (const y of [0.15, 0.45]) box(g, 1.3, 0.25, 0.01, 0x8d6240, 0, y, 0.255, { shadow: false }); box(g, 0.9, 0.7, 0.03, M(0xdfe9f2, { metalness: 0.9, roughness: 0.05 }), 0, 1.15, -0.22);
+    dresser: (g, f) => { box(g, 1.4, 0.9, 0.5, woodM(), 0, 0, 0); for (const y of [0.15, 0.45]) box(g, 1.3, 0.25, 0.01, woodM(), 0, y, 0.255, { shadow: false }); box(g, 0.9, 0.7, 0.03, M(0xdfe9f2, { metalness: 0.9, roughness: 0.05 }), 0, 1.15, -0.22);
       return { surface: () => place(g, f.items, 1.2, 0.9, 0.05, f.house) }; },
     desk: (g, f) => { const w = f.w || 1.6; box(g, w, 0.04, 0.7, 0xdcc7a1, 0, 0.73, 0); for (const a of [-1, 1]) box(g, 0.05, 0.73, 0.65, 0x333333, a * (w / 2 - 0.05), 0, 0); box(g, 0.6, 0.36, 0.03, M(0x111111, { emissive: 0x335577, emissiveIntensity: 0.8 }), 0, 0.98, -0.25); box(g, 0.05, 0.22, 0.05, 0x333333, 0, 0.77, -0.25);
       return { surface: () => place(g, f.items, w * 0.9, 0.77, 0.12, f.house) }; },
@@ -665,7 +666,7 @@ export function buildWorld(scene) {
       else if (/^stone\d$/.test(a.s)) at(H - 0.02, 0, 0.03, imgMat(`textures/${a.s}.jpg`, len / 1.4, H / (1.4 * 717 / 1024), 0.9));
       else if (a.s === 'stone') {
         const fw = a.w ?? 2.4; at(H - 0.02, 0, 0.35, surf('graystone', 1, 1), 0, fw, { collide: true });
-        at(0.62, 0.3, 0.02, fireboxM, 0.35, 1.3); at(0.2, 0.32, 0.03, flameM, 0.35, 1.0); at(0.08, 1.15, 0.14, M(0x3a2618, { roughness: 0.6 }), 0.35, fw + 0.3);
+        at(0.62, 0.3, 0.02, fireboxM, 0.35, 1.3); at(0.2, 0.32, 0.03, flameM, 0.35, 1.0); at(0.08, 1.15, 0.14, woodM(), 0.35, fw + 0.3);
         const [x, z] = wp(mid, 0.6); glow(x, 0.5, z, 1.3);
       }
     }

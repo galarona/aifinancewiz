@@ -95,6 +95,7 @@ export const trimMaterial = () => new THREE.MeshStandardMaterial({ color: 0xf6f5
 export const money = (cents) => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const M = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...opts });
+let stoolWood; const stoolWoodTex = () => { if (!stoolWood) { stoolWood = new THREE.TextureLoader().load('textures/stoolwood.jpg'); stoolWood.colorSpace = THREE.SRGBColorSpace; stoolWood.wrapS = stoolWood.wrapT = THREE.RepeatWrapping; } return stoolWood; };
 function box(g, w, h, d, c, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'number' ? M(c) : c);
   m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
@@ -302,7 +303,7 @@ export const builders = {
       pw.position.x -= 0.1 * Math.sin(t); });
   },
   boucleottoman: (g) => {
-    const oak = M(0xb07a4a, { roughness: 0.6 });
+    const oak = M(0xffffff, { roughness: 0.6, map: stoolWoodTex() });
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, l = cyl(g, 0.018, 0.012, 0.16, oak, Math.cos(a) * 0.15, 0, Math.sin(a) * 0.15, 10); l.rotation.set(Math.sin(a) * 0.2, 0, -Math.cos(a) * 0.2); }
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.26, 28, 16), boucle()); top.scale.set(1, 0.55, 1); top.position.y = 0.3; top.castShadow = true; g.add(top);
     cyl(g, 0.255, 0.24, 0.12, boucle(), 0, 0.16, 0, 28);
