@@ -1,7 +1,8 @@
 // Scripted walk-through used by "Full tour" / "Start tour" and the video recorder.
 // yaw: 0 faces -z (into the houses), PI faces +z (the street), -PI/2 faces +x, PI/2 faces -x.
+import { XMAS } from './site.js';
 const PI = Math.PI;
-export const tourSteps = [
+const mainSteps = [
   { x: -41, z: -0.3, yaw: -PI / 2 },
   { caption: 'Maple Street: walk into any house to shop. Even the garden is for sale', go: [-35.5, -0.3], speed: 2.2 },
   { caption: 'Price check the wrought iron gate', buy: 'irongate', house: 'maple' },
@@ -53,8 +54,27 @@ export const tourSteps = [
 ];
 
 // Per-house tours behind the "Tour house" button; houses without one get a short walk-in built in main.js.
-const at = (c) => tourSteps.findIndex((s) => s.caption === c);
-export const houseTours = {
-  maple: tourSteps.slice(0, at('Past the Porsche and Lamborghini to Oak Haven')),
-  oak: [{ x: 31.9, z: -0.3, yaw: 0 }, ...tourSteps.slice(at('Oak Haven: curved paver path, lanterns and hydrangeas'), at('Through the hedge garden walk into the next yard'))],
+const at = (c) => mainSteps.findIndex((s) => s.caption === c);
+const mainTours = {
+  maple: mainSteps.slice(0, at('Past the Porsche and Lamborghini to Oak Haven')),
+  oak: [{ x: 31.9, z: -0.3, yaw: 0 }, ...mainSteps.slice(at('Oak Haven: curved paver path, lanterns and hydrangeas'), at('Through the hedge garden walk into the next yard'))],
 };
+
+const xmasSteps = [
+  { x: -16, z: -0.3, yaw: -PI / 2 },
+  { caption: 'Holly & Pine: a Christmas shop under snowy Wasatch peaks', go: [0, -0.3], speed: 2.4 },
+  { turn: 0, rate: 1.6 },
+  { caption: 'Cedar door garland with red bead strands', buy: 'beadgarland', house: 'xmas' },
+  { go: [0, -6.4], speed: 1.6 },
+  { go: [0, -9.4], speed: 1.4 },
+  { caption: 'Plaid-bow wreath on the white lattice wall', buy: 'wreath', house: 'xmas' },
+  { caption: 'Hand-painted holiday mugs', buy: 'santamug', house: 'xmas' },
+  { caption: 'Pre-lit tree with copper, silver and ivory ornaments', buy: 'xmastree', house: 'xmas' },
+  { caption: 'Into the tree room', go: [0, -14.6], speed: 1.5 },
+  { go: [0, -16.6], speed: 1.4 },
+  { caption: 'Snow-flocked and pencil trees, ready to take home', buy: 'flockedtree', house: 'xmas' },
+  { turn: 0, rate: 1.2 },
+  { caption: 'Holly & Pine from above', aerial: 8 },
+];
+export const tourSteps = XMAS ? xmasSteps : mainSteps;
+export const houseTours = XMAS ? {} : mainTours;

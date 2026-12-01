@@ -66,6 +66,22 @@ export const catalog = {
   smegkettle: P(131, 'Smeg 50s Retro Electric Kettle, Pastel Blue', 'Smeg', 19995, 'Home & Kitchen', 4.6, 9120, ['1.7 L', 'Auto shut-off', '360° swivel base']),
   smegtoaster: P(132, 'Smeg 2-Slice Retro Toaster, Pastel Blue', 'Smeg', 19995, 'Home & Kitchen', 4.5, 7310, ['Extra-wide slots', '6 browning levels', 'Reheat & defrost']),
   smegmixer: P(133, 'Smeg Retro Stand Mixer, Pastel Blue', 'Smeg', 54995, 'Home & Kitchen', 4.7, 2650, ['10 speeds', 'Stainless steel bowl', 'Planetary mixing']),
+  xmastree: P(195, 'Pre-Lit 7.5 ft Decorated Christmas Tree, Copper, Silver & Ivory Ornaments', 'Holly & Pine', 39900, 'Holiday', 4.7, 2318, ['900 warm-white LEDs', '64 shatterproof ornaments included', 'Gold tree collar']),
+  flockedtree: P(196, 'Snow-Flocked 6.5 ft Christmas Tree in Wicker Basket', 'Holly & Pine', 29900, 'Holiday', 4.6, 1544, ['Realistic flocked tips', 'Woven seagrass base', 'Silver ornament set']),
+  slimtree: P(197, 'Pencil Slim 7 ft Pre-Lit Tree with Red Berry Picks', 'Holly & Pine', 19900, 'Holiday', 4.5, 987, ['Fits narrow corners', '350 warm LEDs', 'Burlap base wrap']),
+  wreath: P(198, 'Fresh Cedar & Pine Wreath with Red Plaid Bow, 30 in', 'Holly & Pine', 8900, 'Holiday', 4.8, 3412, ['Pinecones + red berries', 'Wired tartan bow', 'Indoor/outdoor']),
+  beadgarland: P(199, 'Cedar Door Garland with Red Wood Bead Strands, 12 ft', 'Holly & Pine', 24900, 'Holiday', 4.6, 642, ['Frames a double door', 'Swagged red bead strands', 'Weatherproof']),
+  berrystems: P(200, 'Red Berry Stems in White Ceramic Bow Urn', 'Holly & Pine', 7900, 'Holiday', 4.5, 811, ['Faux winter berries', 'Glazed ceramic urn', 'Fresh-look greenery']),
+  blueurn: P(201, 'Blue & White Chinoiserie Planter with Cedar Spray', 'Holly & Pine', 12900, 'Holiday', 4.7, 455, ['Hand-painted porcelain', 'Faux cedar + berries', 'Porch or entry']),
+  giftbag: P(202, 'Tartan Plaid Gift Bags with Rope Handles, Set of 2', 'Holly & Pine', 2400, 'Holiday', 4.6, 2210, ['Red & green tartan', 'Tissue included', 'Reusable']),
+  wickerbasket: P(203, 'Seagrass Basket of Red Glass Ornaments', 'Holly & Pine', 4500, 'Holiday', 4.6, 734, ['24 glossy red ornaments', 'Woven seagrass basket', 'Table centerpiece']),
+  bearglass: P(204, 'Holiday Teddy Bear Tumblers, Set of 4', 'Holly & Pine', 3200, 'Holiday', 4.7, 1290, ['Printed bear with red scarf', '14 oz glass', 'Dishwasher safe']),
+  santamug: P(205, 'Santa Face Stoneware Mugs, Set of 2', 'Holly & Pine', 2800, 'Holiday', 4.8, 1876, ['Hand-painted Santa', 'Green glaze inside', '14 oz']),
+  gingermug: P(206, 'Gingerbread Man Mugs, Set of 2', 'Holly & Pine', 3000, 'Holiday', 4.7, 1302, ['Hand-painted gingerbread', 'Red glaze inside', '16 oz']),
+  ornamug: P(207, 'Red Ornament Mugs with Teal Interior, Set of 2', 'Holly & Pine', 2600, 'Holiday', 4.6, 958, ['Vintage ornament print', 'Stoneware', 'Microwave safe']),
+  candymug: P(208, 'Snowflake Mugs with Candy Cane Handle, Set of 2', 'Holly & Pine', 2600, 'Holiday', 4.7, 1104, ['Candy-cane handle', 'Ice-blue glaze', '12 oz']),
+  berryplate: P(209, 'Winter Berry Rim Dinner Plates, Set of 4', 'Holly & Pine', 4900, 'Holiday', 4.8, 2077, ['Holly + berry rim', 'Porcelain', 'Dishwasher safe']),
+  plaidthrow: P(210, 'Red Buffalo Plaid Sherpa Throw', 'Holly & Pine', 3900, 'Holiday', 4.7, 3360, ['50 x 60 in', 'Sherpa back', 'Machine washable']),
   proespresso: P(194, 'Commercial 2-Group Espresso Machine, Polished Steel & Brass', 'La Marzocco', 1890000, 'Home & Kitchen', 4.8, 412, ['Dual boilers', 'Two group heads + steam wands', 'PID temperature control']),
   smegespresso: P(134, 'Smeg Retro Espresso Machine, Pastel Blue', 'Smeg', 49995, 'Home & Kitchen', 4.4, 3980, ['15-bar pump', 'Steam wand', 'Removable water tank']),
   crown: { ...P(135, 'Art3d High Impact Crown Molding Trim for Ceiling, 10-Pack, 2.25" W, White', 'Art3d', 3999, 'Home & Kitchen', 4.2, 273, ['Covers 47 ft', 'Lightweight polystyrene', 'Interior walls & corners']), amazon: true },
@@ -183,6 +199,34 @@ function postcard(g) {
 }
 
 // Simple stand-in models built from primitives. Each sits on y=0 and faces +z.
+// ---------- Christmas shop helpers ----------
+const xTex = {};
+const xCanvas = (k, w, h, draw) => xTex[k] || (xTex[k] = (() => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
+const plaidTex = () => xCanvas('plaid', 128, 128, (x, w) => { x.fillStyle = '#a3182a'; x.fillRect(0, 0, w, w); x.fillStyle = 'rgba(20,60,35,.75)'; for (const o of [16, 80]) { x.fillRect(o, 0, 26, w); x.fillRect(0, o, w, 26); } x.fillStyle = 'rgba(0,0,0,.35)'; for (const o of [56, 120]) { x.fillRect(o, 0, 4, w); x.fillRect(0, o, w, 4); } x.fillStyle = 'rgba(255,255,255,.5)'; for (const o of [6, 66]) { x.fillRect(o, 0, 2, w); x.fillRect(0, o, w, 2); } });
+let xs = 1; const xr = () => { xs = (xs * 16807) % 2147483647; return (xs - 1) / 2147483646; };
+// instanced dots: one mesh for many small spheres (ornaments, lights, berries, needle tufts)
+function dots(g, pts, r, mat, seg = 8, sy = 1) {
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, seg, Math.max(4, seg - 2)), typeof mat === 'number' ? M(mat) : mat, pts.length), o = new THREE.Object3D();
+  pts.forEach(([x, y, z, s = 1], i) => { o.position.set(x, y, z); o.scale.set(s, s * sy, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); g.add(m); return m;
+}
+const ledM = () => M(0xffe2a0, { emissive: 0xffc35a, emissiveIntensity: 2.2 });
+// cone-layered fir; returns surface points for ornaments
+function fir(g, H, R, color, seed, layers = 7) {
+  xs = seed; const pts = [], mat = M(color, { roughness: 0.95, flatShading: true });
+  for (let i = 0; i < layers; i++) {
+    const t = i / layers, y0 = 0.25 + t * (H - 0.45), lr = R * (1 - t * 0.85), lh = (H - 0.25) / layers * 1.9;
+    const c = new THREE.Mesh(new THREE.ConeGeometry(lr, lh, 13, 1), mat); c.position.y = y0 + lh / 2; c.rotation.y = xr() * 6.28; c.castShadow = true; g.add(c);
+    for (let k = 0; k < 16 - i * 1.6; k++) { const a = xr() * 6.283, f = 0.15 + xr() * 0.55, rr = lr * (1 - f) * 1.04; pts.push([Math.sin(a) * rr, y0 + lh * f, Math.cos(a) * rr]); }
+  }
+  return pts;
+}
+function xmug(g, x, z, side, inner, handle, r = 0.045, h = 0.1) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.92, h, 24, 1, true), side); m.position.set(x, h / 2, z); m.castShadow = true; g.add(m);
+  const t = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 24), M(inner, { roughness: 0.3 })); t.rotation.x = -Math.PI / 2; t.position.set(x, h - 0.008, z); g.add(t);
+  const hd = new THREE.Mesh(new THREE.TorusGeometry(h * 0.27, 0.008, 8, 16), typeof handle === 'number' ? M(handle, { roughness: 0.3 }) : handle); hd.position.set(x + r + 0.01, h * 0.52, z); g.add(hd);
+}
+const mugTex = (k, bg, draw) => M(0xffffff, { roughness: 0.3, map: xCanvas(k, 256, 96, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) draw(x, 32 + i * 64, h / 2); }) });
+
 export const builders = {
   postcard: (g) => postcard(g),
   birthdaycard: (g) => greetingCard(g, 'birthday'),
@@ -361,6 +405,102 @@ export const builders = {
     const bowl = lathe(g, [[0, 0], [0.045, 0], [0.09, 0.05], [0.105, 0.14], [0.11, 0.15]], chrome(), -0.07, 0.06); bowl.material.side = THREE.DoubleSide;
     cyl(g, 0.006, 0.006, 0.12, c, -0.07, 0.17, 0); cyl(g, 0.018, 0.018, 0.03, c, 0.21, 0.31, 0).rotation.x = Math.PI / 2;
   },
+  xmastree: (g) => {
+    cyl(g, 0.34, 0.3, 0.3, metal(0xc9a24a)); const pts = fir(g, 2.3, 0.9, 0x24452c, 7);
+    xs = 11; const orn = [0xb87333, 0xd8d8dc, 0xf3ecdc, 0xc98f7a];
+    orn.forEach((c, j) => dots(g, pts.filter((_, i) => i % 5 === j).map(([x, y, z]) => [x, y, z, 0.8 + xr() * 0.6]), 0.045, M(c, { metalness: c === 0xf3ecdc ? 0.1 : 0.8, roughness: 0.25 })));
+    dots(g, pts.filter((_, i) => i % 5 === 4).map(([x, y, z]) => [x * 1.02, y + 0.05, z * 1.02]), 0.014, ledM(), 6);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.1), metal(0xe3c164)); star.position.y = 2.36; star.scale.set(1, 1.4, 0.4); g.add(star);
+  },
+  flockedtree: (g) => {
+    cyl(g, 0.4, 0.33, 0.36, M(0xa98257, { roughness: 1 }));
+    for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.37 - i * 0.012, 0.012, 6, 28), M(0x8a6a44, { roughness: 1 })); t.rotation.x = Math.PI / 2; t.position.y = 0.06 + i * 0.07; g.add(t); }
+    const gp = new THREE.Group(); gp.position.y = 0.12; g.add(gp); const pts = fir(gp, 2.0, 0.8, 0x3f5a3f, 23);
+    xs = 31; dots(gp, pts.flatMap(([x, y, z]) => [[x, y + 0.03, z, 1 + xr()], [x * 0.9, y + 0.1, z * 0.9, 0.8 + xr()]]), 0.07, M(0xf4f6f4, { roughness: 1 }), 6, 0.45);
+    dots(gp, pts.filter((_, i) => i % 3 === 0).map(([x, y, z]) => [x * 1.04, y - 0.03, z * 1.04]), 0.04, M(0xd8dade, { metalness: 0.85, roughness: 0.2 }));
+  },
+  slimtree: (g) => {
+    cyl(g, 0.2, 0.22, 0.28, M(0xb59a74, { roughness: 1 })); const gp = new THREE.Group(); gp.position.y = 0.1; g.add(gp); const pts = fir(gp, 2.1, 0.42, 0x2d4c31, 41, 8);
+    xs = 43; dots(gp, pts.flatMap(([x, y, z]) => [[x * 1.03, y + 0.02, z * 1.03], [x * 0.98, y + 0.12, z * 0.98]]), 0.013, ledM(), 6);
+    dots(gp, pts.filter((_, i) => i % 2).map(([x, y, z]) => [x * 1.05, y - 0.04, z * 1.05, 0.8 + xr() * 0.5]), 0.022, M(0xb3121c, { roughness: 0.25 }));
+  },
+  wreath: (g) => {
+    const cy = 0.45, ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.09, 8, 32), M(0x2b4a2c, { roughness: 1, flatShading: true })); ring.position.y = cy; g.add(ring);
+    xs = 5; const tuft = [], berry = [], cone = [];
+    for (let i = 0; i < 90; i++) { const a = xr() * 6.283, rr = 0.36 + (xr() - 0.5) * 0.17; tuft.push([Math.cos(a) * rr, cy + Math.sin(a) * rr, 0.04 + xr() * 0.05, 0.8 + xr() * 0.6]); if (i % 4 === 0) berry.push([Math.cos(a) * rr, cy + Math.sin(a) * rr, 0.1]); if (i % 15 === 0) cone.push([Math.cos(a + 0.2) * rr, cy + Math.sin(a + 0.2) * rr, 0.09]); }
+    dots(g, tuft.filter((_, i) => i % 2), 0.05, M(0x3c6a3a, { roughness: 1, flatShading: true }), 5, 0.6); dots(g, tuft.filter((_, i) => !(i % 2)), 0.05, M(0x5b7d52, { roughness: 1, flatShading: true }), 5, 0.6);
+    dots(g, berry, 0.017, M(0xb8121c, { roughness: 0.25 })); dots(g, cone, 0.04, M(0x6b4a2e, { roughness: 1, flatShading: true }), 5, 1.4);
+    const pm = M(0xffffff, { roughness: 0.9, map: plaidTex() }), bow = new THREE.Group(); bow.position.set(0, cy - 0.33, 0.12); g.add(bow);
+    for (const s of [-1, 1]) { const l = rb(bow, 0.2, 0.12, 0.05, pm, s * 0.11, -0.06, 0, 0.03); l.rotation.z = s * 0.35; const t = box(bow, 0.07, 0.26, 0.012, pm, s * 0.06, -0.3, -0.01); t.rotation.z = s * 0.25; }
+    rb(bow, 0.07, 0.08, 0.06, pm, 0, -0.04, 0.01, 0.02);
+  },
+  beadgarland: (g) => {
+    const X = 1.2, Y = 2.55, path = [];
+    for (let y = 0; y <= Y; y += 0.07) path.push([-X, y], [X, y]);
+    for (let x = -X; x <= X; x += 0.07) path.push([x, Y + 0.05]);
+    xs = 9; const tones = [0x2b4a2c, 0x3d6a3b, 0x56784d], tu = [[], [], []], cone = [];
+    path.forEach(([x, y], i) => { for (let k = 0; k < 3; k++) tu[(i + k) % 3].push([x + (xr() - 0.5) * 0.28, y + (xr() - 0.5) * 0.2, 0.1 + xr() * 0.12, 0.9 + xr() * 0.7]); if (i % 9 === 0) cone.push([x + (xr() - 0.5) * 0.2, y, 0.22]); });
+    tu.forEach((p, i) => dots(g, p, 0.075, M(tones[i], { roughness: 1, flatShading: true }), 5, 0.65)); dots(g, cone, 0.045, M(0x6b4a2e, { roughness: 1, flatShading: true }), 5, 1.4);
+    const beads = [], swag = (ax, ay, bx, by, sag) => { for (let t = 0; t <= 1; t += 0.035) beads.push([ax + (bx - ax) * t, ay + (by - ay) * t - Math.sin(Math.PI * t) * sag, 0.27]); };
+    for (let i = 0; i < 4; i++) { const a = -X + (i * 2 * X) / 4, b = -X + ((i + 1) * 2 * X) / 4; swag(a, Y, b, Y, 0.22); swag(a, Y - 0.05, b, Y - 0.05, 0.4); }
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const y0 = Y - i * 0.6; swag(s * X, y0, s * X * 0.82, y0 - 0.6, 0.12); }
+    dots(g, beads, 0.024, M(0xa8121b, { roughness: 0.3 }));
+  },
+  berrystems: (g) => {
+    lathe(g, [[0.001, 0], [0.08, 0], [0.09, 0.03], [0.07, 0.06], [0.12, 0.18], [0.11, 0.24], [0.1, 0.25]], M(0xf3f0ea, { roughness: 0.3 }));
+    xs = 3; const tips = [];
+    for (let i = 0; i < 9; i++) { const a = xr() * 6.283, lean = 0.1 + xr() * 0.25, L = 0.32 + xr() * 0.22, st = cyl(g, 0.004, 0.005, L, 0x4a3324, 0, 0.2, 0, 5); st.position.set(Math.sin(a) * lean * L * 0.5, 0.2 + L / 2, Math.cos(a) * lean * L * 0.5); st.rotation.set(Math.cos(a) * lean, 0, -Math.sin(a) * lean);
+      for (let k = 0; k < 6; k++) { const f = 0.45 + k * 0.1; tips.push([Math.sin(a) * lean * L * f + (xr() - 0.5) * 0.04, 0.2 + L * f, Math.cos(a) * lean * L * f + (xr() - 0.5) * 0.04]); } }
+    dots(g, tips, 0.014, M(0xc0141e, { roughness: 0.25 }));
+    dots(g, Array.from({ length: 14 }, () => [(xr() - 0.5) * 0.2, 0.26 + xr() * 0.05, (xr() - 0.5) * 0.2]), 0.04, M(0x40633d, { roughness: 1, flatShading: true }), 5, 0.6);
+  },
+  blueurn: (g) => {
+    const pm = M(0xffffff, { roughness: 0.2, map: xCanvas('chino', 256, 128, (x, w, h) => { x.fillStyle = '#f4f3ee'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1f3f8a'; x.fillStyle = '#244a9a'; x.lineWidth = 3; x.fillRect(0, 6, w, 8); x.fillRect(0, h - 14, w, 8); for (let i = 0; i < 5; i++) { const cx = 26 + i * 52; x.beginPath(); x.arc(cx, h / 2, 16, 0, 6.283); x.stroke(); x.beginPath(); for (let k = 0; k < 6; k++) { const a = k * 1.047; x.moveTo(cx, h / 2); x.lineTo(cx + Math.cos(a) * 12, h / 2 + Math.sin(a) * 12); } x.stroke(); x.beginPath(); x.moveTo(cx + 18, h / 2 + 22); x.quadraticCurveTo(cx + 26, h / 2 - 26, cx + 34, h / 2 + 22); x.stroke(); } }) });
+    lathe(g, [[0.001, 0], [0.12, 0], [0.13, 0.04], [0.2, 0.18], [0.21, 0.32], [0.18, 0.4], [0.2, 0.43], [0.19, 0.44]], pm);
+    const gp = new THREE.Group(); gp.position.y = 0.38; g.add(gp); const pts = fir(gp, 0.75, 0.24, 0x355d36, 61, 4);
+    dots(gp, pts.map(([x, y, z]) => [x * 1.05, y, z * 1.05]), 0.016, M(0xc0141e, { roughness: 0.25 }));
+  },
+  giftbag: (g) => {
+    const pm = M(0xffffff, { roughness: 0.85, map: plaidTex() }), tm = M(0xfbfaf6, { roughness: 1 }), jm = M(0xc9b08a, { roughness: 1 });
+    for (const [x, w, h, r] of [[-0.12, 0.24, 0.32, 0.12], [0.13, 0.2, 0.26, -0.18]]) {
+      const b = new THREE.Group(); b.position.x = x; b.rotation.y = r; g.add(b); box(b, w, h, 0.12, pm);
+      for (const s of [-1, 1]) { const hd = new THREE.Mesh(new THREE.TorusGeometry(w * 0.22, 0.005, 6, 16, Math.PI), jm); hd.position.set(0, h, s * 0.03); b.add(hd); }
+      for (let k = 0; k < 3; k++) { const t = box(b, w * 0.5, 0.08, 0.004, tm, (k - 1) * w * 0.2, h - 0.03, 0); t.rotation.z = (k - 1) * 0.4; }
+    }
+  },
+  wickerbasket: (g) => {
+    const wm = M(0xffffff, { roughness: 1, map: xCanvas('weave', 128, 64, (x, w, h) => { x.fillStyle = '#9c7a4e'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) { x.fillStyle = (r + c) % 2 ? '#c7a574' : '#b08c5c'; x.fillRect(c * 8 + 1, r * 8 + 1, 6, 6); } }) });
+    wm.map.repeat.set(3, 1); lathe(g, [[0.001, 0], [0.16, 0], [0.2, 0.06], [0.22, 0.16], [0.225, 0.17]], wm);
+    const lm = M(0x8a6a44, { roughness: 1 }); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.222, 0.012, 6, 32), lm); rim.rotation.x = Math.PI / 2; rim.position.y = 0.17; g.add(rim);
+    xs = 17; const o = []; for (let i = 0; i < 24; i++) { const a = xr() * 6.283, r = Math.sqrt(xr()) * 0.15; o.push([Math.sin(a) * r, 0.15 + xr() * 0.06, Math.cos(a) * r]); }
+    dots(g, o, 0.05, M(0xb3101b, { roughness: 0.15, metalness: 0.4 }), 12);
+  },
+  bearglass: (g) => {
+    const gm = glass(0xe9f3f6, 0.35), dm = M(0xffffff, { transparent: true, roughness: 0.3, map: xCanvas('bear', 256, 96, (x, w, h) => { for (let i = 0; i < 4; i++) { const cx = 32 + i * 64, cy = 52; x.fillStyle = '#8a5a34'; for (const [dx, dy, r] of [[-11, -16, 7], [11, -16, 7], [0, -2, 15], [0, 22, 14]]) { x.beginPath(); x.arc(cx + dx, cy + dy, r, 0, 6.283); x.fill(); } x.fillStyle = '#d8b48a'; x.beginPath(); x.arc(cx, cy + 2, 6, 0, 6.283); x.fill(); x.fillStyle = '#c0141e'; x.fillRect(cx - 14, cy + 10, 28, 6); x.fillRect(cx + 6, cy + 12, 6, 14); x.fillStyle = '#111'; x.fillRect(cx - 6, cy - 6, 3, 3); x.fillRect(cx + 3, cy - 6, 3, 3); } }) });
+    [[-0.07, -0.07], [0.07, -0.07], [-0.07, 0.07], [0.07, 0.07]].forEach(([x, z]) => { cyl(g, 0.042, 0.036, 0.13, gm, x, 0, z, 20); const d = new THREE.Mesh(new THREE.CylinderGeometry(0.0425, 0.0365, 0.09, 20, 1, true), dm); d.position.set(x, 0.065, z); g.add(d); });
+  },
+  santamug: (g) => {
+    const m = mugTex('santa', '#f6f3ec', (x, cx, cy) => { x.fillStyle = '#f2c9a8'; x.beginPath(); x.arc(cx, cy, 15, 0, 6.283); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy + 14, 15, 0, 3.14); x.fill(); x.fillStyle = '#c0141e'; x.beginPath(); x.moveTo(cx - 17, cy - 6); x.lineTo(cx + 17, cy - 6); x.lineTo(cx + 10, cy - 34); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.fillRect(cx - 18, cy - 9, 36, 6); x.beginPath(); x.arc(cx + 10, cy - 36, 5, 0, 6.283); x.fill(); x.fillStyle = '#222'; x.fillRect(cx - 7, cy - 1, 3, 3); x.fillRect(cx + 4, cy - 1, 3, 3); x.fillStyle = '#e88'; x.beginPath(); x.arc(cx, cy + 4, 3, 0, 6.283); x.fill(); });
+    xmug(g, -0.06, 0, m, 0x2f6b3a, 0xf6f3ec); xmug(g, 0.07, 0.03, m, 0x2f6b3a, 0xf6f3ec);
+  },
+  gingermug: (g) => {
+    const m = mugTex('ginger', '#f7f4ec', (x, cx, cy) => { x.fillStyle = '#9a5b2e'; x.beginPath(); x.arc(cx, cy - 18, 9, 0, 6.283); x.fill(); x.fillRect(cx - 8, cy - 10, 16, 22); x.fillRect(cx - 20, cy - 8, 40, 7); x.fillRect(cx - 9, cy + 10, 7, 16); x.fillRect(cx + 2, cy + 10, 7, 16); x.fillStyle = '#fff'; for (const [dx, dy] of [[-3, -20], [3, -20], [0, -4], [0, 4]]) { x.beginPath(); x.arc(cx + dx, cy + dy, 1.8, 0, 6.283); x.fill(); } x.fillStyle = '#c0141e'; x.fillRect(cx - 8, cy - 10, 16, 3); });
+    xmug(g, -0.06, 0, m, 0xb3121c, 0x9a5b2e, 0.048, 0.11); xmug(g, 0.07, 0.03, m, 0xb3121c, 0x9a5b2e, 0.048, 0.11);
+  },
+  ornamug: (g) => {
+    const m = mugTex('orn', '#b3121c', (x, cx, cy) => { x.fillStyle = '#f4efe2'; x.beginPath(); x.arc(cx, cy + 4, 14, 0, 6.283); x.fill(); x.fillStyle = '#c9a24a'; x.fillRect(cx - 4, cy - 16, 8, 6); x.strokeStyle = '#f4efe2'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 16); x.lineTo(cx, cy - 48); x.stroke(); x.fillStyle = '#2a8a8a'; x.fillRect(cx - 14, cy, 28, 6); });
+    xmug(g, -0.06, 0, m, 0x2a8a8a, 0xb3121c); xmug(g, 0.07, 0.03, m, 0x2a8a8a, 0xb3121c);
+  },
+  candymug: (g) => {
+    const m = mugTex('snow', '#a9d3e8', (x, cx, cy) => { x.strokeStyle = '#fff'; x.lineWidth = 2.5; for (let k = 0; k < 3; k++) { const a = k * 1.047; x.beginPath(); x.moveTo(cx - Math.cos(a) * 16, cy - Math.sin(a) * 16); x.lineTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16); x.stroke(); } x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + 30, cy - 26, 3, 0, 6.283); x.fill(); x.beginPath(); x.arc(cx - 24, cy + 30, 2.5, 0, 6.283); x.fill(); });
+    const cane = M(0xffffff, { roughness: 0.3, map: xCanvas('cane', 64, 8, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0141e'; for (let i = 0; i < 8; i++) x.fillRect(i * 8, 0, 4, h); }) });
+    xmug(g, -0.06, 0, m, 0xf6f3ec, cane); xmug(g, 0.07, 0.03, m, 0xf6f3ec, cane);
+  },
+  berryplate: (g) => {
+    const top = M(0xffffff, { roughness: 0.25, map: xCanvas('berryrim', 256, 256, (x, w) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, w); for (let i = 0; i < 36; i++) { const a = (i / 36) * 6.283, r = 104; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(a + 0.6); x.fillStyle = i % 2 ? '#2f6b3a' : '#4a8a4a'; x.beginPath(); x.ellipse(0, 0, 12, 5, 0, 0, 6.283); x.fill(); x.restore(); if (i % 3 === 0) { x.fillStyle = '#c0141e'; x.beginPath(); x.arc(128 + Math.cos(a + 0.08) * (r - 12), 128 + Math.sin(a + 0.08) * (r - 12), 5, 0, 6.283); x.fill(); } } }) }), side = M(0xfbfaf6, { roughness: 0.25 });
+    for (let i = 0; i < 4; i++) { cyl(g, 0.14, 0.11, 0.014, side, 0, i * 0.016, 0, 40); const t = new THREE.Mesh(new THREE.CircleGeometry(0.139, 40), top); t.rotation.x = -Math.PI / 2; t.position.y = 0.0145 + i * 0.016; g.add(t); }
+  },
+  plaidthrow: (g) => { const pm = M(0xffffff, { roughness: 1, map: plaidTex() }); rb(g, 0.36, 0.1, 0.26, pm, 0, 0, 0, 0.04); rb(g, 0.34, 0.012, 0.25, M(0xf3eee2, { roughness: 1 }), 0, 0.098, 0, 0.005); },
   proespresso: (g) => {
     const c = chrome(), blk = M(0x0d0d0f, { roughness: 0.25, metalness: 0.3 }), brass = M(0xc8a24a, { roughness: 0.3, metalness: 1 }), cup = M(0xf4f1ea, { roughness: 0.3 });
     for (const x of [-0.32, 0.32]) for (const z of [-0.2, 0.2]) cyl(g, 0.025, 0.03, 0.04, blk, x, 0, z, 12);

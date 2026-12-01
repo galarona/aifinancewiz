@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { houses, decorHouses } from './houses.js';
+import { XMAS } from './site.js';
 import { buildItem, catalog, moldingGeometry, trimMaterial, fetchModel, setDefer } from './products.js';
 import { warm } from './warm.js';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
@@ -407,7 +408,7 @@ export function buildWorld(scene) {
   }
 
   // ---------- luxe interior materials + helpers ----------
-  const walnutM = woodM(0xffffff, 0.55), walnutDarkM = woodM(0x9a8a80, 0.5), oakM = woodM(0xffffff, 0.7), tealWoodM = woodM(0xffffff, 0.45);
+  const shelfWhiteM = M(0xf5f3ee, { roughness: 0.55 }), walnutM = woodM(0xffffff, 0.55), walnutDarkM = woodM(0x9a8a80, 0.5), oakM = woodM(0xffffff, 0.7), tealWoodM = woodM(0xffffff, 0.45);
   const liveEdgeM = woodM(0xffffff, 0.5), ebonyM = M(0x161617, { roughness: 0.55 }), creamM = M(0xf2eee6, { roughness: 0.9 }), whitePotM = M(0xf3f1ec, { roughness: 0.45 });
   const marbleM = new THREE.MeshStandardMaterial({ map: textures.marbleslab(), roughness: 0.2 }), darkMarbleM = new THREE.MeshStandardMaterial({ map: textures.darkmarble(), roughness: 0.25 });
   const trunkM = M(0x5a4232, { roughness: 0.95 }), metalPotM = M(0x8f8a82, { metalness: 0.85, roughness: 0.32, flatShading: true }), stonePotM = M(0x2f3033, { roughness: 0.85, flatShading: true });
@@ -523,12 +524,26 @@ export function buildWorld(scene) {
     },
     // store wall bay: walnut plinth, marble back, brass frame, LED-lit walnut shelves
     boutique: (g, f) => {
+      const bm = f.white ? shelfWhiteM : walnutM, bm2 = f.white ? shelfWhiteM : walnutDarkM, bb = f.white ? shelfWhiteM : brassM;
       const w = f.w || 4, levels = [0.16, 0.66, 1.16, 1.66], top = 2.3, bays = Math.max(1, Math.round(w / 1.25));
-      box(g, w, 0.12, 0.44, walnutDarkM, 0, 0, 0); box(g, w, top, 0.03, walnutM, 0, 0, -0.21, { shadow: false }); for (const s of [-1, 1]) box(g, 0.04, top, 0.44, walnutM, s * (w / 2 + 0.02), 0, 0);
-      for (let i = 0; i <= bays; i++) box(g, 0.035, top, 0.035, brassM, -w / 2 + i * w / bays, 0, 0.2);
-      for (const y of levels) { box(g, w, 0.035, 0.42, walnutM, 0, y - 0.035, -0.01); box(g, w, 0.012, 0.02, brassM, 0, y - 0.035, 0.205, { shadow: false }); if (y > 0.5) box(g, w - 0.1, 0.01, 0.02, lampGlass, 0, y - 0.047, 0.15, { shadow: false, block: false }); }
-      box(g, w + 0.06, 0.08, 0.46, brassM, 0, top, 0); box(g, w - 0.1, 0.012, 0.02, lampGlass, 0, top - 0.012, 0.15, { shadow: false, block: false });
+      box(g, w, 0.12, 0.44, bm2, 0, 0, 0); box(g, w, top, 0.03, bm, 0, 0, -0.21, { shadow: false }); for (const s of [-1, 1]) box(g, 0.04, top, 0.44, bm, s * (w / 2 + 0.02), 0, 0);
+      for (let i = 0; i <= bays; i++) box(g, 0.035, top, 0.035, bb, -w / 2 + i * w / bays, 0, 0.2);
+      for (const y of levels) { box(g, w, 0.035, 0.42, bm, 0, y - 0.035, -0.01); box(g, w, 0.012, 0.02, bb, 0, y - 0.035, 0.205, { shadow: false }); if (y > 0.5) box(g, w - 0.1, 0.01, 0.02, lampGlass, 0, y - 0.047, 0.15, { shadow: false, block: false }); }
+      box(g, w + 0.06, 0.08, 0.46, bb, 0, top, 0); box(g, w - 0.1, 0.012, 0.02, lampGlass, 0, top - 0.012, 0.15, { shadow: false, block: false });
       return { surface: () => f.items.forEach((keys, i) => keys.length && place(g, keys, w - 0.3, levels[i], 0.0, f.house)) };
+    },
+    roundtable: (g, f) => {
+      const r = f.rad || 0.75, h = f.h || 0.78, wm = woodM(), add = (geo, y) => { const o = new THREE.Mesh(geo, wm); o.position.y = y; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+      add(new THREE.CylinderGeometry(r, r, 0.05, 40), h - 0.025); add(new THREE.CylinderGeometry(0.09, 0.13, h - 0.1, 16), h / 2); add(new THREE.CylinderGeometry(0.42, 0.46, 0.05, 28), 0.025);
+      return { surface: () => place(g, f.items, r * 1.4, h, 0, f.house) };
+    },
+    // freestanding white diamond-lattice display wall
+    lattice: (g, f) => {
+      const w = f.w || 2.8, h = f.h || 2.7, fm = M(0xfaf8f4, { roughness: 0.45 });
+      const tex = canvasTex(128, (c, s) => { c.fillStyle = '#d3cfc6'; c.fillRect(0, 0, s, s); for (const [col, lw, off] of [['#b3ada2', 15, 3], ['#fbfaf7', 11, 0]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let k = -1; k <= 1; k++) { c.moveTo(k * s + off, off); c.lineTo(k * s + s + off, s + off); c.moveTo(k * s + s + off, off); c.lineTo(k * s + off, s + off); } c.stroke(); } }, [(w - 0.16) / 0.5, (h - 0.16) / 0.5]);
+      box(g, w, h, 0.08, M(0xf2f0eb, { roughness: 0.6 }), 0, 0, 0);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.16, h - 0.16), M(0xffffff, { map: tex, roughness: 0.7 })); face.position.set(0, h / 2, 0.043); face.receiveShadow = true; g.add(face);
+      for (const [bw, bh, x, y] of [[w, 0.09, 0, h - 0.09], [w, 0.12, 0, 0], [0.09, h, -w / 2 + 0.045, 0], [0.09, h, w / 2 - 0.045, 0]]) box(g, bw, bh, 0.12, fm, x, y, 0);
     },
     // sculpted wavy bookcase made of rounded loops
     wavy: (g, f) => {
@@ -959,7 +974,7 @@ export function buildWorld(scene) {
     }
     if (kind === 'rect') { for (const x of [-4, 4]) box(gp, 0.9, 0.08, 0.5, copingM, x * 0.6, 0, 2.55, { block: false }); }
   }
-  swimPool(houses[0].cx, -27.5, 'kidney'); swimPool(houses[1].cx, -28, 'rect'); swimPool(houses[2].cx, -27, 'lagoon');
+  swimPool(houses[0].cx, -27.5, 'kidney'); if (houses[1]) swimPool(houses[1].cx, -28, 'rect'); if (houses[2]) swimPool(houses[2].cx, -27, 'lagoon');
 
   for (const hx of [-48, -12.5, 22.5, 52]) hydrant(hx, 1.7);
   for (const hx of [-27, 27]) hydrant(hx, 16.3, Math.PI);
@@ -1040,6 +1055,24 @@ export function buildWorld(scene) {
         x = nx; z = nz; rb.position.x = x; rb.position.z = z;
       });
     }
+  }
+  // Christmas page: huge snow-capped ranges on the horizon, like the Wasatch above Salt Lake City (no fog so they stay crisp)
+  if (XMAS) {
+    const ridge = (zc, depth, span, peak, seed, snow, cols) => {
+      const geo = new THREE.PlaneGeometry(span, depth, 260, 40); geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i), u = Math.max(0, 1 - Math.abs(z) / (depth / 2));
+        const base = Math.sin(x * 0.004 + seed) * 0.3 + Math.sin(x * 0.011 + seed * 2) * 0.22 + Math.sin(x * 0.029 + seed * 3) * 0.12 + Math.abs(Math.sin(x * 0.067 + seed)) * 0.1;
+        const n = Math.sin(x * 0.21 + z * 0.17 + seed) * Math.sin(x * 0.13 - z * 0.29) * 0.05, ht = peak * Math.pow(u, 1.25) * Math.max(0.18, 0.72 + base + n);
+        pos.setY(i, ht - 6); const f = ht / peak; c.setHex(f > snow + n * 3 ? cols[0] : f > snow * 0.55 ? cols[1] : cols[2]); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false })); m.position.z = zc; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m);
+    };
+    ridge(-760, 320, 2600, 330, 4.1, 0.42, [0xe9eff7, 0x8d9bb0, 0x7a8aa0]);
+    ridge(-470, 280, 2000, 220, 1.3, 0.5, [0xf6f9fc, 0x6c7c93, 0x4b5868]);
+    ridge(430, 240, 2000, 110, 2.7, 0.62, [0xeef3f8, 0x7c8798, 0x5d6878]);
   }
   return { flora, hideLeafCards, colliders, shoppables, blockers, houses: runtime, glows, litGlass, lampGlass, carSpots, carMats, cars: CARS, tick: (dt) => { for (const t of tickers) t(dt); } };
 }

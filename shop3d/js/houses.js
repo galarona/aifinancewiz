@@ -1,10 +1,11 @@
+import { XMAS } from './site.js';
 // Floorplans. Each house is data only; world.js turns it into 3D.
 // House-local frame: x across the front (-w/2..w/2), z from the front wall (0) to the back wall (-d).
 // Walls: [x1, z1, x2, z2, gaps], gaps are [from, to] door openings along the wall.
 // Furniture: t = type, x/z position, r = rotation in degrees (0 faces the front of the house, +z).
 // Items on furniture are product keys from products.js; shelves take one list per shelf, bottom to top.
 
-export const houses = [
+const mainHouses = [
   {
     id: 'maple', name: 'Maple Hollow', signSub: 'Est. 2026', blurb: '2 bed · white stucco modern', cx: -34, car: 'gwagon', mailbox: 'classic', num: '2358', exterior: { wall: 'stucco', cap: 0x1b1b1c }, interiorWall: 0xf3ece0,
     w: 14, d: 11, siding: 'stucco', doorX: -1.5, door: { style: 'wood' },
@@ -218,3 +219,43 @@ export const decorHouses = [
   { cx: 14, w: 12, d: 8, siding: 'lap', roof: { kind: 'flat', overhang: 0.9 }, door: 'wood', windows: [[-3.4, 2.4, true], [3.4, 2.4]], accent: [-1.9, -0.8] },
   { cx: 40, w: 12, d: 8, siding: 'cedar', roof: { kind: 'shed', rise: 1.1, overhang: 0.6, color: 0x1c1c1e }, door: 'glass', windows: [[-3.5, 2.2, true], [3.5, 2.2, true]] },
 ];
+
+// Christmas page (xmas.html): a single Christmas store on the street
+const xmasStore = [{
+  id: 'xmas', name: 'Holly & Pine', signSub: 'Christmas Shop', blurb: 'trees · wreaths · holiday mugs & tableware', cx: 0, mailbox: 'modern', num: '1225', exterior: { wall: 'board', cap: 0x1c1c1e }, interiorWall: 0xf5f3ef,
+  w: 18, d: 13, siding: 'board', doorX: 0, door: { style: 'glass', double: true },
+  roof: { kind: 'flat', overhang: 0.6 },
+  facade: [{ t: 'panel', a0: -8.6, a1: -7.4, mat: 'cedar' }, { t: 'panel', a0: 7.4, a1: 8.6, mat: 'cedar' }],
+  yard: { walk: 'wide', walkW: 3.0, lights: 'path', plants: ['box', 'grass', 'red', 'box', 'grass', 'red'] },
+  rooms: [
+    { name: 'Holiday Shop', x0: -9, x1: 9, z0: -7, z1: 0, floor: 'concrete', theme: 0x8a1c24 },
+    { name: 'Tree Room', x0: -9, x1: 9, z0: -13, z1: -7, floor: 'wood', theme: 0x2d4c31 },
+  ],
+  accents: [],
+  walls: [[-9, -7, 9, -7, [[-3, 3]]]],
+  windows: [['front', -5.4, 4.4, 'tall'], ['front', 5.4, 4.4, 'tall'], ['left', -10, 2.4, 'tall'], ['right', -10, 2.4, 'tall']],
+  furniture: [
+    { t: 'item', key: 'beadgarland', x: 0, z: 0.13 },
+    { t: 'item', key: 'blueurn', x: -2.3, z: 0.75 }, { t: 'item', key: 'blueurn', x: 2.3, z: 0.75 },
+    { t: 'item', key: 'slimtree', x: -3.9, z: 1.0, collide: true }, { t: 'item', key: 'slimtree', x: 3.9, z: 1.0, collide: true },
+    { t: 'lattice', x: -4.6, z: -4.6, w: 2.8, h: 2.7 },
+    { t: 'item', key: 'wreath', x: -4.6, z: -4.5, y: 1.05 },
+    { t: 'roundtable', x: -4.6, z: -3.0, rad: 0.75, h: 0.78, items: ['berryplate', 'bearglass', 'berrystems'] },
+    { t: 'item', key: 'wickerbasket', x: -3.1, z: -2.0 }, { t: 'item', key: 'giftbag', x: -6.2, z: -2.1 },
+    { t: 'boutique', x: -8.64, z: -3.6, r: 90, w: 4.4, white: true, items: [['berryplate', 'bearglass'], ['santamug', 'gingermug', 'ornamug'], ['candymug', 'bearglass'], ['giftbag', 'plaidthrow']] },
+    { t: 'boutique', x: 8.64, z: -3.6, r: -90, w: 4.4, white: true, items: [['plaidthrow', 'wickerbasket'], ['ornamug', 'candymug', 'gingermug'], ['berryplate', 'santamug'], ['berrystems']] },
+    { t: 'table', x: 4.4, z: -2.6, w: 1.8, d: 0.9, h: 0.8, items: ['santamug', 'gingermug', 'ornamug', 'candymug'] },
+    { t: 'item', key: 'xmastree', x: 4.6, z: -5.3, collide: true },
+    { t: 'boutique', x: -6.2, z: -6.68, r: 0, w: 4.6, white: true, items: [['giftbag', 'wickerbasket'], ['bearglass', 'berryplate', 'santamug'], ['gingermug', 'candymug', 'ornamug'], ['berrystems']] },
+    { t: 'item', key: 'slimtree', x: 7.7, z: -6.1, collide: true },
+    { t: 'item', key: 'blueurn', x: -7.9, z: -0.8 }, { t: 'item', key: 'blueurn', x: 7.9, z: -0.8 },
+    { t: 'item', key: 'flockedtree', x: -6, z: -9.4, collide: true }, { t: 'item', key: 'flockedtree', x: 6, z: -9.4, collide: true },
+    { t: 'item', key: 'xmastree', x: 0, z: -11.4, collide: true },
+    { t: 'item', key: 'slimtree', x: -3.4, z: -12.1, collide: true }, { t: 'item', key: 'slimtree', x: 3.4, z: -12.1, collide: true },
+    { t: 'item', key: 'slimtree', x: -7.8, z: -12.1, collide: true }, { t: 'item', key: 'flockedtree', x: 7.6, z: -12.0, collide: true },
+    { t: 'item', key: 'wreath', x: -5.6, z: -12.8, y: 1.3 }, { t: 'item', key: 'wreath', x: 5.6, z: -12.8, y: 1.3 },
+    { t: 'item', key: 'wickerbasket', x: -1.7, z: -10.0 }, { t: 'item', key: 'giftbag', x: 1.7, z: -10.0 },
+    { t: 'item', key: 'plaidthrow', x: -1.7, z: -11.2 }, { t: 'item', key: 'berrystems', x: 1.7, z: -11.2 },
+  ],
+}];
+export const houses = XMAS ? xmasStore : mainHouses;

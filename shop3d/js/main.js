@@ -4,6 +4,7 @@ import { buildItem, money, amazonUrl, catalog, builders, modelOf, fetchModel, la
 import { onProgress } from './progress.js';
 import { modelViews } from './modelviews.js';
 import { tourSteps, houseTours } from './tour.js';
+import { XMAS } from './site.js';
 import { addModels } from './assets.js';
 import { addFlora } from './flora.js';
 import { setWarm } from './warm.js';
@@ -21,7 +22,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x8d7f9a, 55, 170);
-const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 400); camera.rotation.order = 'YXZ';
+const camera = new THREE.PerspectiveCamera(68, 1, 0.1, XMAS ? 2600 : 400); camera.rotation.order = 'YXZ';
 
 const hemi = new THREE.HemisphereLight(0xfff6e8, 0x6b5a48, 1.5); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dd, 2.4); sun.castShadow = true; sun.shadow.mapSize.setScalar(PHONE ? 2048 : 4096);
@@ -558,7 +559,7 @@ function update(dt) {
   { const lbl = facingHouse ? 'Tour house' : 'Full tour'; if ($('bTour').textContent !== lbl) $('bTour').textContent = lbl; }
   const named = mode === 'walk' ? place.house || (pickedHouse && Math.hypot(player.x - pickedHouse.door.x, player.z - pickedHouse.door.z) < 14 ? pickedHouse : null) : null;
   const hn = named ? named.data.name : ''; if ($('hname').textContent !== hn) { $('hname').textContent = hn; $('hname').style.display = hn ? 'block' : 'none'; }
-  $('room').textContent = place.house ? `${place.house.data.name}${place.room ? ' · ' + place.room.name : ''}` : 'Maple Street';
+  $('room').textContent = place.house ? `${place.house.data.name}${place.room ? ' · ' + place.room.name : ''}` : XMAS ? 'Holly & Pine · Christmas Shop' : 'Maple Street';
   const prompt = !place.house && nd < 10 && mode === 'walk' ? `${nh.data.name} · ${nh.data.blurb} — walk through the front door to shop` : '';
   $('prompt').textContent = prompt; $('prompt').style.display = prompt ? 'block' : 'none';
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.display = 'none'; }

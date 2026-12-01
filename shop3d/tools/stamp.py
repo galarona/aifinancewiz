@@ -6,13 +6,14 @@ Safari can otherwise reload a page with a mix of old cached modules after a cras
 import json, pathlib, re, sys
 
 root, ver = pathlib.Path(sys.argv[1]), sys.argv[2]
-html = root / 'index.html'
-s = html.read_text()
-m = re.search(r'<script type="importmap">(.*?)</script>', s, re.S)
-imap = json.loads(m.group(1))
-for f in sorted((root / 'js').glob('*.js')):
-    imap['imports'][f'./js/{f.name}'] = f'./js/{f.name}?v={ver}'
-s = s[:m.start(1)] + json.dumps(imap) + s[m.end(1):]
-s = re.sub(r'src="\./js/main\.js(\?v=[^"]*)?"', f'src="./js/main.js?v={ver}"', s)
-html.write_text(s)
-print('stamped', ver, len(imap['imports']), 'entries')
+for html in [root / 'index.html', root / 'xmas.html']:
+  if not html.exists(): continue
+  s = html.read_text()
+  m = re.search(r'<script type="importmap">(.*?)</script>', s, re.S)
+  imap = json.loads(m.group(1))
+  for f in sorted((root / 'js').glob('*.js')):
+      imap['imports'][f'./js/{f.name}'] = f'./js/{f.name}?v={ver}'
+  s = s[:m.start(1)] + json.dumps(imap) + s[m.end(1):]
+  s = re.sub(r'src="\./js/main\.js(\?v=[^"]*)?"', f'src="./js/main.js?v={ver}"', s)
+  html.write_text(s)
+  print('stamped', html.name, ver, len(imap['imports']), 'entries')
