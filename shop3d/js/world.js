@@ -466,7 +466,7 @@ export function buildWorld(scene) {
   }
   const F = {
     rug: (g, f) => { const m = plane(g, f.w, f.d, M(f.color, { roughness: 1 }), 0, 0.008, 0); return { noCollide: true, m }; },
-    plant: (g, f) => { (PLANTS[f.kind] || PLANTS.palm)(g); if (f.kind === 'palm' || f.kind === 'bird') flora.push({ model: f.kind === 'palm' ? 'potted_plant_01' : 'potted_plant_02', x: 0, z: 0, h: f.kind === 'palm' ? 1.9 : 1.4, rot: f.x * 7 % 6.283, parent: g, objs: [...g.children] }); const wx = f.house.cx + f.x, wz = FRONT_Z + f.z, r = f.kind === 'maple' || f.kind === 'blossom' ? 0.5 : 0.35; colliders.push({ minX: wx - r, maxX: wx + r, minZ: wz - r, maxZ: wz + r }); return { noCollide: true }; },
+    plant: (g, f) => { (PLANTS[f.kind] || PLANTS.palm)(g); const tall = ['palm', 'maple', 'blossom'].includes(f.kind); flora.push({ model: tall ? 'potted_plant_01' : 'potted_plant_02', x: 0, z: 0, h: { palm: 1.9, maple: 1.7, blossom: 1.5, bird: 1.4, weeping: 1.2, bonsai: 0.8 }[f.kind] || 1.4, rot: f.x * 7 % 6.283, parent: g, objs: [...g.children] }); const wx = f.house.cx + f.x, wz = FRONT_Z + f.z, r = f.kind === 'maple' || f.kind === 'blossom' ? 0.5 : 0.35; colliders.push({ minX: wx - r, maxX: wx + r, minZ: wz - r, maxZ: wz + r }); return { noCollide: true }; },
     tvstand: (g, f) => {
       const w = f.w || 2; box(g, w, 0.55, 0.45, ebonyM, 0, 0, 0); box(g, w + 0.04, 0.03, 0.47, ebonyM, 0, 0.55, 0);
       for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, w - 0.08, 8), ebonyM); r.rotation.z = Math.PI / 2; r.position.set(0, 0.06 + i * 0.046, 0.225); g.add(r); }
