@@ -533,6 +533,7 @@ export function buildWorld(scene) {
     // sculpted wavy bookcase made of rounded loops
     wavy: (g, f) => {
       const w = f.w || 1.4, lw = w * 0.72, lh = 0.52, n = 3;
+      box(g, w, 0.06 + n * (lh - 0.02), 0.02, tealWoodM, 0, 0, -0.2, { shadow: false });
       for (let i = 0; i < n; i++) {
         const ox = (i % 2 ? 1 : -1) * (w - lw) / 2, y = 0.04 + i * (lh - 0.02);
         const m = new THREE.Mesh(new THREE.ExtrudeGeometry(roundRing(lw, lh, 0.22, 0.05), { depth: 0.38, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 2 }), tealWoodM);
