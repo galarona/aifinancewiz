@@ -600,7 +600,7 @@ export function buildWorld(scene) {
       return { surface: () => place(g, f.items, 1.2, 0.63, 0.25, f.house) }; },
     dresser: (g, f) => { box(g, 1.4, 0.9, 0.5, woodM(), 0, 0, 0); for (const y of [0.15, 0.45]) box(g, 1.3, 0.25, 0.01, woodM(), 0, y, 0.255, { shadow: false }); box(g, 0.9, 0.7, 0.03, M(0xdfe9f2, { metalness: 0.9, roughness: 0.05 }), 0, 1.15, -0.22);
       return { surface: () => place(g, f.items, 1.2, 0.9, 0.05, f.house) }; },
-    desk: (g, f) => { const w = f.w || 1.6; box(g, w, 0.04, 0.7, 0xdcc7a1, 0, 0.73, 0); for (const a of [-1, 1]) box(g, 0.05, 0.73, 0.65, 0x333333, a * (w / 2 - 0.05), 0, 0); box(g, 0.6, 0.36, 0.03, M(0x111111, { emissive: 0x335577, emissiveIntensity: 0.8 }), 0, 0.98, -0.25); box(g, 0.05, 0.22, 0.05, 0x333333, 0, 0.77, -0.25);
+    desk: (g, f) => { const w = f.w || 1.6; box(g, w, 0.04, 0.7, woodM(), 0, 0.73, 0); for (const a of [-1, 1]) box(g, 0.05, 0.73, 0.65, 0x333333, a * (w / 2 - 0.05), 0, 0); box(g, 0.6, 0.36, 0.03, M(0x111111, { emissive: 0x335577, emissiveIntensity: 0.8 }), 0, 0.98, -0.25); box(g, 0.05, 0.22, 0.05, 0x333333, 0, 0.77, -0.25);
       return { surface: () => place(g, f.items, w * 0.9, 0.77, 0.12, f.house) }; },
     rack: (g, f) => { box(g, 1.4, 0.04, 0.04, 0x999999, 0, 1.6, 0); for (const a of [-0.68, 0.68]) box(g, 0.04, 1.6, 0.04, 0x999999, a, 0, 0); box(g, 1.4, 0.04, 0.5, 0x999999, 0, 0, 0);
       return { surface: () => { place(g, f.items, 0.9, 0.92, 0, f.house); if (f.floor) place(g, f.floor, 0.9, 0.04, 0.05, f.house); } }; },
