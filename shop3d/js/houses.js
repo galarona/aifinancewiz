@@ -12,12 +12,12 @@ export const houses = [
     facade: [{ t: 'canopy', x0: -4.5, x1: -0.3, z1: 1.6, y: 2.5 }],
     yard: { walk: 'gravel', walkW: 1.4, lights: 'lanterns', plants: ['shrub', 'red', 'box', 'yellow', 'pink', 'grass'], flowerBeds: true, planters: true, tree: [4.2, 4.6], accent: 'pink' },
     rooms: [
-      { name: 'Living Room', x0: -7, x1: 1, z0: -6, z1: 0, floor: 'plank', theme: 0x3d4a5c },
-      { name: 'Kitchen & Dining', x0: 1, x1: 7, z0: -6, z1: 0, floor: 'marble', theme: 0x3d4a5c },
-      { name: 'Bedroom', x0: -7, x1: 0, z0: -11, z1: -6, floor: 'plush', theme: 0x3d4a5c },
-      { name: 'Home Office', x0: 0, x1: 7, z0: -11, z1: -6, floor: 'herringbone', theme: 0x3d4a5c },
+      { name: 'Living Room', x0: -7, x1: 1, z0: -6, z1: 0, floor: 'wood', theme: 0x3d4a5c },
+      { name: 'Kitchen & Dining', x0: 1, x1: 7, z0: -6, z1: 0, floor: 'granite', theme: 0x3d4a5c },
+      { name: 'Bedroom', x0: -7, x1: 0, z0: -11, z1: -6, floor: 'concrete', theme: 0x3d4a5c },
+      { name: 'Home Office', x0: 0, x1: 7, z0: -11, z1: -6, floor: 'wood', theme: 0x3d4a5c },
     ],
-    accents: [{ s: 'navy', z: -6, x0: -6.9, x1: -4.7, f: 1 }, { s: 'moulding', z: -6, x0: -3.3, x1: 0.9, f: 1 }, { s: 'slat', z: -6, x0: 1.1, x1: 3.3, f: 1 }, { s: 'navy', x: 0, z0: -10.9, z1: -6.1, f: -1 }, { s: 'moulding', x: 0, z0: -10.9, z1: -6.1, f: 1 }],
+    accents: [{ s: 'navy', z: -6, x0: -6.9, x1: -4.7, f: 1 }, { s: 'moulding', z: -6, x0: -3.3, x1: 0.9, f: 1 }, { s: 'slat', z: -6, x0: 1.1, x1: 3.3, f: 1 }, { s: 'stone1', x: 0, z0: -10.9, z1: -6.1, f: -1 }, { s: 'moulding', x: 0, z0: -10.9, z1: -6.1, f: 1 }],
     walls: [[1, 0, 1, -6, [[-3.7, -2.5]]], [-7, -6, 7, -6, [[-4.6, -3.4], [3.4, 4.6]]], [0, -6, 0, -11, []]],
     windows: [['front', -3.3, 1.6, 'tall'], ['front', 4, 1.4], ['front', 2.2, 0.8], ['back', -3.5, 1.4], ['back', 3.5, 1.4], ['left', -3, 1.4], ['left', -8.5, 1.4], ['right', -8.5, 1.4]],
     furniture: [
@@ -64,11 +64,11 @@ export const houses = [
     ],
     yard: { walk: 'wide', walkW: 2.0, lights: 'path', plants: ['grass', 'white', 'shrub', 'grass', 'white', 'red'], cypress: [-3.6, 1.6, -7.4, 7.4] },
     rooms: [
-      { name: 'Great Room', x0: -8, x1: 8, z0: -7, z1: 0, floor: 'plank', theme: 0x3a3a3d },
-      { name: 'Bedroom', x0: -8, x1: 0, z0: -12, z1: -7, floor: 'herringbone', theme: 0xa88462 },
-      { name: 'Home Gym', x0: 0, x1: 8, z0: -12, z1: -7, floor: 'travertine', theme: 0x3a3a3d },
+      { name: 'Great Room', x0: -8, x1: 8, z0: -7, z1: 0, floor: 'wood', theme: 0x3a3a3d },
+      { name: 'Bedroom', x0: -8, x1: 0, z0: -12, z1: -7, floor: 'wood', theme: 0xa88462 },
+      { name: 'Home Gym', x0: 0, x1: 8, z0: -12, z1: -7, floor: 'concrete', theme: 0x3a3a3d },
     ],
-    accents: [{ s: 'slat', z: -7, x0: -5.9, x1: -1.1, f: 1 }, { s: 'moulding', z: -7, x0: 4.7, x1: 7.9, f: 1 }, { s: 'navy', x: -8, z0: -11.9, z1: -7.1, f: 1 }, { s: 'moulding', x: 0, z0: -11.9, z1: -7.1, f: -1 }, { s: 'slat', x: 0, z0: -11.9, z1: -7.1, f: 1 }],
+    accents: [{ s: 'stone2', z: -7, x0: -5.9, x1: -1.1, f: 1 }, { s: 'moulding', z: -7, x0: 4.7, x1: 7.9, f: 1 }, { s: 'stone5', x: -8, z0: -11.9, z1: -7.1, f: 1 }, { s: 'moulding', x: 0, z0: -11.9, z1: -7.1, f: -1 }, { s: 'slat', x: 0, z0: -11.9, z1: -7.1, f: 1 }],
     walls: [[-8, -7, 8, -7, [[-7.2, -6], [3.4, 4.6]]], [0, -7, 0, -12, []]],
     windows: [['front', -5.3, 2.6, 'tall'], ['front', 4.5, 3.2, 'tall'], ['back', -4, 2], ['back', 4, 2], ['left', -1.3, 1.4], ['right', -3.5, 2], ['right', -9.5, 1.6]],
     furniture: [
@@ -117,11 +117,11 @@ export const houses = [
     ],
     yard: { walk: 'curved', lights: 'lanterns', plants: ['white', 'shrub', 'white', 'grass', 'box'], stoneWall: true, tree: [5.5, 4.4] },
     rooms: [
-      { name: 'Family Room', x0: -9, x1: 0, z0: -10, z1: 0, floor: 'herringbone', theme: 0x2f3e57 },
-      { name: 'Kitchen', x0: 0, x1: 9, z0: -5, z1: 0, floor: 'marble', theme: 0x2f3e57 },
-      { name: 'Playroom & Pets', x0: 0, x1: 9, z0: -10, z1: -5, floor: 'plank', theme: 0x8a6a4a },
+      { name: 'Family Room', x0: -9, x1: 0, z0: -10, z1: 0, floor: 'wood', theme: 0x2f3e57 },
+      { name: 'Kitchen', x0: 0, x1: 9, z0: -5, z1: 0, floor: 'concrete', theme: 0x2f3e57 },
+      { name: 'Playroom & Pets', x0: 0, x1: 9, z0: -10, z1: -5, floor: 'wood', theme: 0x8a6a4a },
     ],
-    accents: [{ s: 'stone', x: 0, z0: -6.4, z1: -3.1, f: -1, w: 2.4 }, { s: 'navy', z: -10, x0: -8.9, x1: -5.6, f: 1 }, { s: 'navy', z: -10, x0: -3.4, x1: -0.1, f: 1 }, { s: 'moulding', z: -5, x0: 0.1, x1: 3.9, f: 1 }, { s: 'navy', x: 0, z0: -9.9, z1: -7.8, f: 1 }, { s: 'navy', x: 0, z0: -6.4, z1: -5.1, f: 1 }],
+    accents: [{ s: 'stone', x: 0, z0: -6.4, z1: -3.1, f: -1, w: 2.4 }, { s: 'stone3', z: -10, x0: -8.9, x1: -5.6, f: 1 }, { s: 'navy', z: -10, x0: -3.4, x1: -0.1, f: 1 }, { s: 'stone4', z: -5, x0: 0.1, x1: 3.9, f: 1 }, { s: 'navy', x: 0, z0: -9.9, z1: -7.8, f: 1 }, { s: 'navy', x: 0, z0: -6.4, z1: -5.1, f: 1 }],
     walls: [[0, 0, 0, -10, [[-3, -1.8], [-7.7, -6.5]]], [0, -5, 9, -5, [[4, 5.2]]]],
     windows: [['front', -7.3, 2.0, 'tall'], ['front', -1.4, 2.4, 'tall'], ['front', 5.4, 3.0, 'wide'], ['back', -4.5, 2], ['back', 4.5, 1.6], ['left', -5, 1.6, 'tall'], ['right', -2.5, 1.4], ['right', -7.5, 1.4]],
     furniture: [
@@ -164,10 +164,10 @@ export const houses = [
     facade: [{ t: 'canopy', x0: -3.2, x1: 3.2, z1: 1.6, y: 2.5 }, { t: 'panel', a0: -11.6, a1: -10.4, mat: 'cedar' }, { t: 'panel', a0: 10.4, a1: 11.6, mat: 'cedar' }],
     yard: { walk: 'wide', walkW: 3.0, lights: 'path', plants: ['box', 'grass', 'white', 'box', 'grass', 'red'] },
     rooms: [
-      { name: 'Coffee Shop', x0: -12, x1: 12, z0: -4.5, z1: 0, floor: 'herringbone', theme: 0x3a3a3d },
-      { name: 'Market', x0: -12, x1: 12, z0: -12.5, z1: -4.5, floor: 'travertine', theme: 0x3a3a3d },
+      { name: 'Coffee Shop', x0: -12, x1: 12, z0: -4.5, z1: 0, floor: 'wood', theme: 0x3a3a3d },
+      { name: 'Market', x0: -12, x1: 12, z0: -12.5, z1: -4.5, floor: 'concrete', theme: 0x3a3a3d },
     ],
-    accents: [{ s: 'slat', z: -4.5, x0: -11.9, x1: -6.1, f: 1 }, { s: 'slat', z: -4.5, x0: 6.1, x1: 11.9, f: 1 }],
+    accents: [], interiorTex: 'textures/concrete.jpg',
     walls: [[-12, -4.5, 12, -4.5, [[-6, -2], [2, 6]]]],
     windows: [['front', -6.8, 6, 'tall'], ['front', 6.8, 6, 'tall'], ['left', -2.2, 2.4, 'tall'], ['right', -2.2, 2.4, 'tall']],
     furniture: [
