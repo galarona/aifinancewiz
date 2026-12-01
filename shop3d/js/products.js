@@ -82,6 +82,18 @@ export const catalog = {
   candymug: P(208, 'Snowflake Mugs with Candy Cane Handle, Set of 2', 'Holly & Pine', 2600, 'Holiday', 4.7, 1104, ['Candy-cane handle', 'Ice-blue glaze', '12 oz']),
   berryplate: P(209, 'Winter Berry Rim Dinner Plates, Set of 4', 'Holly & Pine', 4900, 'Holiday', 4.8, 2077, ['Holly + berry rim', 'Porcelain', 'Dishwasher safe']),
   plaidthrow: P(210, 'Red Buffalo Plaid Sherpa Throw', 'Holly & Pine', 3900, 'Holiday', 4.7, 3360, ['50 x 60 in', 'Sherpa back', 'Machine washable']),
+  santafig: P(211, 'Old World Santa Figurine, Hand-Painted Resin', 'Holly & Pine', 3400, 'Holiday', 4.8, 1422, ['14 in tall', 'Velvet-look robe', 'Collectible']),
+  glasstree: P(212, 'Mercury Glass Cone Trees, Set of 3', 'Holly & Pine', 4200, 'Holiday', 4.7, 1980, ['Silver, green and red', 'Mirrored finish', 'Mantel or table']),
+  nutcracker: P(213, 'Classic Soldier Nutcracker, 18 in', 'Holly & Pine', 3900, 'Holiday', 4.8, 2650, ['Hand-painted wood', 'Working jaw', 'Gold epaulettes']),
+  poinsettia: P(214, 'Red Poinsettia in Gold Pot', 'Holly & Pine', 2900, 'Holiday', 4.5, 1810, ['Real-touch bracts', 'Gold metal pot', 'Never wilts']),
+  hangball: P(215, 'Oversized Striped Ball Ornament with Ribbon, 12 in', 'Holly & Pine', 5900, 'Holiday', 4.6, 402, ['Shatterproof', 'Red velvet ribbon', 'Ceiling or tree']),
+  finial: P(216, 'Glass Finial Drop Ornament, Gold & Red', 'Holly & Pine', 2400, 'Holiday', 4.7, 733, ['Hand-blown glass', 'Glitter accents', '10 in drop']),
+  starlantern: P(217, 'Paper Star Lantern, Warm LED', 'Holly & Pine', 3500, 'Holiday', 4.6, 1188, ['24 in star', 'Battery LED + timer', 'Hangs from ceiling']),
+  reindeer: P(218, 'Carved White Reindeer with Gold Antlers, 5 ft', 'Holly & Pine', 89900, 'Holiday', 4.9, 214, ['Hand-carved look', 'Gold-leaf antlers', 'Statement display']),
+  litgarland: P(219, 'Pre-Lit Cedar & Pine Garland with Ornaments, 9 ft', 'Holly & Pine', 7900, 'Holiday', 4.6, 3021, ['200 warm LEDs', 'Red + gold ornaments', 'Mantel, wall or stairs']),
+  drape: P(220, 'Red & White Ceiling Drape Canopy Kit', 'Holly & Pine', 14900, 'Holiday', 4.4, 166, ['10 chiffon swags', 'Center bow hub', 'Party or store display']),
+  giftbox: P(221, 'Wrapped Gift Box Display Stack, Set of 3', 'Holly & Pine', 3900, 'Holiday', 4.6, 1544, ['Red, green and white', 'Satin ribbons', 'Under-tree decor']),
+  ornbin: P(222, 'Wicker Bin of Glitter Ornaments', 'Holly & Pine', 4900, 'Holiday', 4.7, 688, ['30 assorted ornaments', 'Square wicker bin', 'Red + gold mix']),
   proespresso: P(194, 'Commercial 2-Group Espresso Machine, Polished Steel & Brass', 'La Marzocco', 1890000, 'Home & Kitchen', 4.8, 412, ['Dual boilers', 'Two group heads + steam wands', 'PID temperature control']),
   smegespresso: P(134, 'Smeg Retro Espresso Machine, Pastel Blue', 'Smeg', 49995, 'Home & Kitchen', 4.4, 3980, ['15-bar pump', 'Steam wand', 'Removable water tank']),
   crown: { ...P(135, 'Art3d High Impact Crown Molding Trim for Ceiling, 10-Pack, 2.25" W, White', 'Art3d', 3999, 'Home & Kitchen', 4.2, 273, ['Covers 47 ft', 'Lightweight polystyrene', 'Interior walls & corners']), amazon: true },
@@ -501,6 +513,69 @@ export const builders = {
     for (let i = 0; i < 4; i++) { cyl(g, 0.14, 0.11, 0.014, side, 0, i * 0.016, 0, 40); const t = new THREE.Mesh(new THREE.CircleGeometry(0.139, 40), top); t.rotation.x = -Math.PI / 2; t.position.y = 0.0145 + i * 0.016; g.add(t); }
   },
   plaidthrow: (g) => { const pm = M(0xffffff, { roughness: 1, map: plaidTex() }); rb(g, 0.36, 0.1, 0.26, pm, 0, 0, 0, 0.04); rb(g, 0.34, 0.012, 0.25, M(0xf3eee2, { roughness: 1 }), 0, 0.098, 0, 0.005); },
+  santafig: (g) => {
+    const red = M(0xa3141c, { roughness: 0.6 }), wh = M(0xf6f2ea, { roughness: 1 });
+    cyl(g, 0.045, 0.11, 0.26, red); const t = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.016, 6, 20), wh); t.rotation.x = Math.PI / 2; t.position.y = 0.012; g.add(t);
+    sphere(g, 0.045, 0xf0c7a4, 0, 0.3, 0); const bd = sphere(g, 0.045, wh, 0, 0.268, 0.02); bd.scale.set(1, 1.3, 0.8);
+    const h = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.12, 14), red); h.position.y = 0.39; h.rotation.z = 0.25; g.add(h); cyl(g, 0.05, 0.05, 0.02, wh, 0, 0.33, 0, 14); sphere(g, 0.016, wh, -0.03, 0.45, 0);
+    sphere(g, 0.055, 0x7a5a3a, 0.09, 0.14, -0.04);
+  },
+  glasstree: (g) => {
+    [[0.45, 0.08, -0.11, 0xd9dbe0], [0.34, 0.065, 0.04, 0x2f6b4a], [0.25, 0.055, 0.15, 0xa3141c]].forEach(([h, r, x, c]) => { cyl(g, 0.03, 0.03, 0.03, metal(0xc9a24a), x, 0, 0, 12); const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 24), M(c, { metalness: 0.9, roughness: 0.12 })); m.position.set(x, 0.03 + h / 2, 0); m.castShadow = true; g.add(m); });
+  },
+  nutcracker: (g) => {
+    const red = M(0xb3121c, { roughness: 0.4 }), blk = M(0x15161a, { roughness: 0.35 }), gold = metal(0xd0a84a);
+    cyl(g, 0.07, 0.075, 0.03, blk); for (const x of [-0.025, 0.025]) cyl(g, 0.018, 0.018, 0.13, M(0xf4efe4), x, 0.03, 0, 10);
+    cyl(g, 0.05, 0.055, 0.12, red, 0, 0.16, 0); cyl(g, 0.056, 0.056, 0.015, gold, 0, 0.17, 0); for (const x of [-0.06, 0.06]) { cyl(g, 0.014, 0.014, 0.1, red, x, 0.18, 0, 8); box(g, 0.035, 0.012, 0.04, gold, x, 0.28, 0); }
+    cyl(g, 0.04, 0.04, 0.07, 0xf0c7a4, 0, 0.28, 0); box(g, 0.06, 0.035, 0.02, M(0xf6f2ea, { roughness: 1 }), 0, 0.28, 0.035); cyl(g, 0.042, 0.04, 0.1, blk, 0, 0.35, 0); cyl(g, 0.043, 0.043, 0.012, gold, 0, 0.36, 0); sphere(g, 0.012, gold, 0, 0.455, 0);
+  },
+  poinsettia: (g) => {
+    cyl(g, 0.1, 0.075, 0.14, metal(0xc9a24a)); const o = new THREE.Object3D(), mk = (n, c, rr, len, y, tilt) => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 4), M(c, { roughness: 0.7 }), n); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + y * 9; o.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr); o.rotation.set(0, -a, tilt); o.scale.set(len, 0.008, len * 0.4); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } g.add(m); };
+    mk(9, 0x2f5a32, 0.09, 0.08, 0.15, 0.15); mk(10, 0xb3121c, 0.07, 0.075, 0.2, 0.3); mk(7, 0xc8141e, 0.04, 0.06, 0.24, 0.45); dots(g, Array.from({ length: 6 }, (_, i) => [Math.cos(i) * 0.015, 0.26, Math.sin(i) * 0.015]), 0.008, M(0xe8c23a));
+  },
+  hangball: (g) => {
+    const st = M(0xffffff, { roughness: 0.35, map: xCanvas('stripe', 128, 64, (x, w, h) => { x.fillStyle = '#f5f1e8'; x.fillRect(0, 0, w, h); x.fillStyle = '#b3121c'; for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 12, h); }) });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 16), st); b.position.y = 0.16; g.add(b); cyl(g, 0.03, 0.03, 0.04, metal(0xc9a24a), 0, 0.31, 0, 12);
+    const rbn = M(0xa3141c, { roughness: 0.8 }); box(g, 0.04, 0.55, 0.004, rbn, 0, 0.35, 0); for (const s of [-1, 1]) { const l = rb(g, 0.11, 0.06, 0.02, rbn, s * 0.05, 0.34, 0, 0.015); l.rotation.z = s * 0.4; }
+  },
+  finial: (g) => {
+    lathe(g, [[0.001, 0], [0.012, 0.06], [0.03, 0.16], [0.07, 0.26], [0.085, 0.3], [0.06, 0.36], [0.03, 0.42], [0.035, 0.45], [0.02, 0.47]], M(0xc9a24a, { metalness: 0.9, roughness: 0.2 }));
+    const r = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 12), M(0xb3121c, { metalness: 0.5, roughness: 0.2 })); r.position.y = 0.29; r.scale.y = 0.6; g.add(r);
+    box(g, 0.03, 0.43, 0.004, M(0xa3141c, { roughness: 0.8 }), 0, 0.47, 0);
+  },
+  starlantern: (g) => {
+    const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.11 : 0.26; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.02, bevelSegments: 1 }); geo.translate(0, 0, -0.025);
+    const m = new THREE.Mesh(geo, M(0xfff6e2, { emissive: 0xffd99a, emissiveIntensity: 0.9, roughness: 0.9 })); m.position.y = 0.3; g.add(m); cyl(g, 0.003, 0.003, 0.25, 0x222222, 0, 0.55, 0, 4);
+  },
+  reindeer: (g) => {
+    const wm = M(0xf1ece1, { roughness: 0.55 }), gm = metal(0xd0a84a), cap = (r, l, x, y, z, rz) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 6, 14), wm); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
+    cap(0.17, 0.5, 0, 0.82, 0, Math.PI / 2); cap(0.07, 0.32, 0.36, 1.08, 0, -0.6); cap(0.065, 0.14, 0.5, 1.26, 0, -1.25);
+    for (const [x, z] of [[-0.26, -0.09], [-0.26, 0.09], [0.24, -0.09], [0.24, 0.09]]) { cyl(g, 0.032, 0.04, 0.66, wm, x, 0.04, z, 10); cyl(g, 0.042, 0.045, 0.05, gm, x, 0, z, 10); }
+    box(g, 0.5, 0.05, 0.36, gm, 0, 0.9, 0).scale.set(1, 1, 1.02);
+    for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(0.44, 1.33, s * 0.05); a.rotation.set(s * -0.35, 0, 0.35); g.add(a); cyl(a, 0.012, 0.018, 0.34, gm, 0, 0, 0, 6); for (const [y, l] of [[0.12, 0.13], [0.22, 0.11], [0.3, 0.09]]) { const t = cyl(a, 0.008, 0.012, l, gm, 0, y, 0, 6); t.rotation.z = -0.9; t.position.x = l / 2 * 0.8; } }
+    for (const s of [-1, 1]) sphere(g, 0.012, 0x222222, 0.55, 1.28, s * 0.045); const tl = cap(0.03, 0.06, -0.42, 0.95, 0, 0.6); tl.scale.set(1, 1, 1);
+  },
+  litgarland: (g) => {
+    xs = 13; const tones = [0x2b4a2c, 0x3d6a3b, 0x56784d], tu = [[], [], []], li = [], rd = [], gd = [];
+    for (let i = 0; i < 64; i++) { const x = -1.5 + (i / 63) * 3; for (let k = 0; k < 3; k++) tu[(i + k) % 3].push([x + (xr() - 0.5) * 0.12, (xr() - 0.5) * 0.18, 0.08 + xr() * 0.12, 0.9 + xr() * 0.6]); li.push([x + (xr() - 0.5) * 0.1, (xr() - 0.5) * 0.2, 0.2 + xr() * 0.04]); if (i % 4 === 0) (i % 8 ? gd : rd).push([x, -0.05 + (xr() - 0.5) * 0.12, 0.22]); }
+    tu.forEach((p, i) => dots(g, p, 0.07, M(tones[i], { roughness: 1, flatShading: true }), 5, 0.65));
+    dots(g, li, 0.012, ledM(), 6); dots(g, rd, 0.04, M(0xb3121c, { metalness: 0.4, roughness: 0.2 }), 10); dots(g, gd, 0.035, metal(0xd0a84a), 10);
+  },
+  drape: (g) => {
+    const red = M(0xb3121c, { roughness: 0.85, side: THREE.DoubleSide }), wh = M(0xf6f2ea, { roughness: 0.9, side: THREE.DoubleSide });
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * 6.283, R = 3; const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * R * 0.5, -0.75, Math.sin(a) * R * 0.5), new THREE.Vector3(Math.cos(a) * R, -0.02, Math.sin(a) * R)); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 24, 0.12, 8), k % 2 ? wh : red); m.scale.y = 0.6; g.add(m); }
+    sphere(g, 0.14, red, 0, -0.06, 0); for (const s of [-1, 1]) { const l = rb(g, 0.3, 0.14, 0.06, red, s * 0.16, -0.2, 0, 0.04); l.rotation.z = s * 0.5; }
+  },
+  giftbox: (g) => {
+    const rib = metal(0xd8b04a), wr = (w, h, d, c, x, y, z, ry) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); box(b, w, h, d, M(c, { roughness: 0.55 })); box(b, 0.04, h + 0.004, d + 0.004, rib); box(b, w + 0.004, h + 0.004, 0.04, rib); for (const s of [-1, 1]) { const l = rb(b, 0.09, 0.05, 0.025, rib, s * 0.05, h, 0, 0.012); l.rotation.z = s * 0.5; } };
+    wr(0.42, 0.3, 0.42, 0xb3121c, 0, 0, 0, 0); wr(0.3, 0.24, 0.3, 0x24522f, 0, 0.3, 0, 0.5); wr(0.2, 0.16, 0.2, 0xf4f0e6, 0.36, 0, 0.1, -0.3);
+  },
+  ornbin: (g) => {
+    const wm = M(0xffffff, { roughness: 1, map: xCanvas('weave', 128, 64, (x, w, h) => { x.fillStyle = '#9c7a4e'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) { x.fillStyle = (r + c) % 2 ? '#c7a574' : '#b08c5c'; x.fillRect(c * 8 + 1, r * 8 + 1, 6, 6); } }) });
+    box(g, 0.38, 0.3, 0.38, wm); xs = 29; const o = [[], [], []]; for (let i = 0; i < 30; i++) o[i % 3].push([(xr() - 0.5) * 0.3, 0.29 + xr() * 0.06, (xr() - 0.5) * 0.3]);
+    dots(g, o[0], 0.05, M(0xb3101b, { roughness: 0.15, metalness: 0.4 }), 10); dots(g, o[1], 0.045, metal(0xd0a84a), 10); dots(g, o[2], 0.045, M(0x2f6b4a, { metalness: 0.6, roughness: 0.2 }), 10);
+  },
   proespresso: (g) => {
     const c = chrome(), blk = M(0x0d0d0f, { roughness: 0.25, metalness: 0.3 }), brass = M(0xc8a24a, { roughness: 0.3, metalness: 1 }), cup = M(0xf4f1ea, { roughness: 0.3 });
     for (const x of [-0.32, 0.32]) for (const z of [-0.2, 0.2]) cyl(g, 0.025, 0.03, 0.04, blk, x, 0, z, 12);

@@ -524,7 +524,7 @@ export function buildWorld(scene) {
     },
     // store wall bay: walnut plinth, marble back, brass frame, LED-lit walnut shelves
     boutique: (g, f) => {
-      const bm = f.white ? shelfWhiteM : walnutM, bm2 = f.white ? shelfWhiteM : walnutDarkM, bb = f.white ? shelfWhiteM : brassM;
+      const pm = f.paint && M(f.paint, { roughness: 0.5 }), bm = f.white ? shelfWhiteM : pm || walnutM, bm2 = f.white ? shelfWhiteM : pm || walnutDarkM, bb = f.white ? shelfWhiteM : pm ? brassM : brassM;
       const w = f.w || 4, levels = [0.16, 0.66, 1.16, 1.66], top = 2.3, bays = Math.max(1, Math.round(w / 1.25));
       box(g, w, 0.12, 0.44, bm2, 0, 0, 0); box(g, w, top, 0.03, bm, 0, 0, -0.21, { shadow: false }); for (const s of [-1, 1]) box(g, 0.04, top, 0.44, bm, s * (w / 2 + 0.02), 0, 0);
       for (let i = 0; i <= bays; i++) box(g, 0.035, top, 0.035, bb, -w / 2 + i * w / bays, 0, 0.2);
