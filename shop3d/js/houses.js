@@ -68,7 +68,7 @@ export const houses = [
       { name: 'Bedroom', x0: -8, x1: 0, z0: -12, z1: -7, floor: 'wood', theme: 0xa88462 },
       { name: 'Home Gym', x0: 0, x1: 8, z0: -12, z1: -7, floor: 'concrete', theme: 0x3a3a3d },
     ],
-    accents: [{ s: 'stone2', z: -7, x0: -5.9, x1: -1.1, f: 1 }, { s: 'moulding', z: -7, x0: 4.7, x1: 7.9, f: 1 }, { s: 'stone5', x: -8, z0: -11.9, z1: -7.1, f: 1 }, { s: 'moulding', x: 0, z0: -11.9, z1: -7.1, f: -1 }, { s: 'slat', x: 0, z0: -11.9, z1: -7.1, f: 1 }],
+    interiorPanel: 'moulding', accents: [{ s: 'stone2', z: -7, x0: -5.9, x1: -1.1, f: 1 }, { s: 'moulding', z: -7, x0: 4.7, x1: 7.9, f: 1 }, { s: 'stone5', x: -8, z0: -11.9, z1: -7.1, f: 1 }, { s: 'moulding', x: 0, z0: -11.9, z1: -7.1, f: -1 }, { s: 'slat', x: 0, z0: -11.9, z1: -7.1, f: 1 }],
     walls: [[-8, -7, 8, -7, [[-7.2, -6], [3.4, 4.6]]], [0, -7, 0, -12, []]],
     windows: [['front', -5.3, 2.6, 'tall'], ['front', 4.5, 3.2, 'tall'], ['back', -4, 2], ['back', 4, 2], ['left', -1.3, 1.4], ['right', -3.5, 2], ['right', -9.5, 1.6]],
     furniture: [
@@ -121,7 +121,7 @@ export const houses = [
       { name: 'Kitchen', x0: 0, x1: 9, z0: -5, z1: 0, floor: 'concrete', theme: 0x2f3e57 },
       { name: 'Playroom & Pets', x0: 0, x1: 9, z0: -10, z1: -5, floor: 'wood', theme: 0x8a6a4a },
     ],
-    accents: [{ s: 'stone', x: 0, z0: -6.4, z1: -3.1, f: -1, w: 2.4 }, { s: 'stone3', z: -10, x0: -8.9, x1: -5.6, f: 1 }, { s: 'navy', z: -10, x0: -3.4, x1: -0.1, f: 1 }, { s: 'stone4', z: -5, x0: 0.1, x1: 3.9, f: 1 }, { s: 'navy', x: 0, z0: -9.9, z1: -7.8, f: 1 }, { s: 'navy', x: 0, z0: -6.4, z1: -5.1, f: 1 }],
+    interiorPanel: 'moulding', accents: [{ s: 'stone', x: 0, z0: -6.4, z1: -3.1, f: -1, w: 2.4 }, { s: 'stone3', z: -10, x0: -8.9, x1: -5.6, f: 1 }, { s: 'navy', z: -10, x0: -3.4, x1: -0.1, f: 1 }, { s: 'stone4', z: -5, x0: 0.1, x1: 3.9, f: 1 }, { s: 'navy', x: 0, z0: -9.9, z1: -7.8, f: 1 }, { s: 'navy', x: 0, z0: -6.4, z1: -5.1, f: 1 }],
     walls: [[0, 0, 0, -10, [[-3, -1.8], [-7.7, -6.5]]], [0, -5, 9, -5, [[4, 5.2]]]],
     windows: [['front', -7.3, 2.0, 'tall'], ['front', -1.4, 2.4, 'tall'], ['front', 5.4, 3.0, 'wide'], ['back', -4.5, 2], ['back', 4.5, 1.6], ['left', -5, 1.6, 'tall'], ['right', -2.5, 1.4], ['right', -7.5, 1.4]],
     furniture: [
