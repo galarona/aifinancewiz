@@ -274,7 +274,7 @@ export function buildWorld(scene) {
     glow(x, 4.2, z + dir * 0.8, 1.6); pool(x, z + dir * 0.9, 3.2); colliders.push({ minX: x - 0.1, maxX: x + 0.1, minZ: z - 0.1, maxZ: z + 0.1 });
   };
   for (let x = -250; x <= 250; x += 20) { lamp(x, 1.9, 1); lamp(x + 10, 16.1, -1); }
-  for (const x of [-60, -17, 17, 60]) { tree(x, -4, 1.1); tree(x + (x > 0 ? 2 : -2), -20, 1.3); }
+  for (const x of [-60, -17, 17]) { tree(x, -4, 1.1); tree(x + (x > 0 ? 2 : -2), -20, 1.3); }
   for (let x = -247; x <= 250; x += 26) tree(x, 19.5, 0.9);
   // black horizontal-slat back fence
   for (let i = 0; i < 6; i++) box(scene, SL, 0.12, 0.04, BLACK, 0, 0.15 + i * 0.25, -36, { collide: i === 0, block: false });
