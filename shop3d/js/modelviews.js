@@ -41,11 +41,13 @@ export function modelViews(canvas, { root = null, renderer: shared = null } = {}
     const pivot = new THREE.Group(); pivot.add(obj); scene.add(pivot);
     obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     const cam = new THREE.PerspectiveCamera(30, 1);
+    let lastRad = 0;
     const refit = () => {
-      obj.position.set(0, 0, 0); pivot.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(obj, true); if (box.isEmpty()) return;
-      obj.position.copy(box.getCenter(new THREE.Vector3())).negate();
-      const rad = box.getSize(new THREE.Vector3()).length() / 2;
+      const ry = pivot.rotation.y, op = obj.position.clone(); pivot.rotation.y = 0; obj.position.set(0, 0, 0); pivot.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(obj, true); pivot.rotation.y = ry;
+      const rad = box.isEmpty() ? 0 : box.getSize(new THREE.Vector3()).length() / 2;
+      if (!rad || Math.abs(rad - lastRad) < lastRad * 0.03) { obj.position.copy(op); return; }
+      lastRad = rad; obj.position.copy(box.getCenter(new THREE.Vector3())).negate();
       cam.position.set(0, rad * 0.45, rad / Math.sin(THREE.MathUtils.degToRad(15)) * 0.95); cam.near = rad / 50; cam.far = rad * 20;
       cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
     };
