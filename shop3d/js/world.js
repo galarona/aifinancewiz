@@ -132,6 +132,7 @@ export function buildWorld(scene) {
   const wash = (x, y, z, rotY, w = 1, h = 2.4) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), poolMat); m.position.set(x, y, z); m.rotation.y = rotY; glows.add(m); };
   const lampGlass = M(0xffe2b0, { emissive: 0xffc070, emissiveIntensity: 1.8 });
   const BLACK = 0x1c1c1e, blackM = M(BLACK, { roughness: 0.45, metalness: 0.25 });
+  const panel = (kind, l, hh, y0, a0) => { const k = `p:${kind}:${l.toFixed(2)}:${hh.toFixed(2)}:${y0.toFixed(2)}:${a0.toFixed(2)}`; if (!matCache.has(k)) { const t = textures[kind](); t.repeat.set(Math.max(l, 0.05) / 1.2, hh / H); t.offset.set(a0 / 1.2, y0 / H); matCache.set(k, new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 })); } return matCache.get(k); };
   const surf = (kind, sx, sy) => { const k = `${kind}:${sx.toFixed(1)}:${sy.toFixed(1)}`; if (!matCache.has(k)) { const t = textures[kind](); t.repeat.set(Math.max(sx, 0.2), Math.max(sy, 0.2)); matCache.set(k, new THREE.MeshStandardMaterial({ map: t, roughness: kind === 'stucco' ? 0.95 : 0.8 })); } return matCache.get(k); };
   const scale = { hedge: 0.8, fieldstone: 1, board: 1, cedar: 1, stucco: 2, lap: 1, stone: 1, pavers: 1.2, gravel: 1, mulch: 1.5 };
   const S = (kind, w, h) => surf(kind, w / scale[kind], h / scale[kind]);
@@ -654,7 +655,7 @@ export function buildWorld(scene) {
     const W = (x, z) => [h.cx + x, FRONT_Z + z];
     const ext = h.exterior || {}, pal = { face: (ww, hh) => S(ext.wall || 'fieldstone', ww, hh), cap: M(ext.cap ?? 0xb8b3a9, { roughness: 0.6 }) };
     if (h.interiorWall) interior.color.setHex(h.interiorWall);
-    const [iu, isx, isy] = Array.isArray(h.interiorTex) ? h.interiorTex : [h.interiorTex, 2.4, 1.53], IW = (l, hh) => h.interiorPanel ? (hh > 1.5 ? surf(h.interiorPanel, Math.max(l, 0.2) / 1.2, 1) : interior) : iu ? imgMat(iu, Math.max(l, 0.2) / isx, hh / isy, 0.9) : interior;
+    const [iu, isx, isy] = Array.isArray(h.interiorTex) ? h.interiorTex : [h.interiorTex, 2.4, 1.53], IW = (l, hh, y0 = 0, a0 = 0) => h.interiorPanel ? panel(h.interiorPanel, l, hh, y0, a0) : iu ? imgMat(iu, Math.max(l, 0.2) / isx, hh / isy, 0.9) : interior;
     for (const r of h.rooms) plane(g, r.x1 - r.x0, r.z1 - r.z0, floorMaterial(r.floor, r.x1 - r.x0, r.z1 - r.z0), (r.x0 + r.x1) / 2, 0.01, (r.z0 + r.z1) / 2);
     // interior feature walls: navy wainscoting, picture-frame moulding, dark wood slats, stone fireplace
     for (const a of h.accents || []) {
@@ -682,8 +683,8 @@ export function buildWorld(scene) {
         if (b - a < 0.001 || y1 - y0 < 0.001) return;
         let ea = a, eb = b; if (horiz) { if (a <= A0 + 1e-6) ea -= T / 2; if (b >= A1 - 1e-6) eb += T / 2; }
         const len = eb - ea, mid = (ea + eb) / 2, hh = y1 - y0, lmid = (a + b) / 2, li = -out * (T / 2 + 0.011);
-        if (horiz) { box(g, len, hh, T, S(kind, len, hh), mid, y0, c, { collide }); box(g, b - a, hh, 0.02, IW(b - a, hh), lmid, y0, c + li, { shadow: false }); }
-        else { box(g, T, hh, len, S(kind, len, hh), c, y0, mid, { collide }); box(g, 0.02, hh, b - a, IW(b - a, hh), c + li, y0, lmid, { shadow: false }); }
+        if (horiz) { box(g, len, hh, T, S(kind, len, hh), mid, y0, c, { collide }); box(g, b - a, hh, 0.02, IW(b - a, hh, y0, a), lmid, y0, c + li, { shadow: false }); }
+        else { box(g, T, hh, len, S(kind, len, hh), c, y0, mid, { collide }); box(g, 0.02, hh, b - a, IW(b - a, hh, y0, a), c + li, y0, lmid, { shadow: false }); }
       };
       let cur = A0;
       for (const o of ops[side].sort((p, q) => p.a0 - q.a0)) {
@@ -698,7 +699,7 @@ export function buildWorld(scene) {
     }
     for (const [x1, z1, x2, z2, gaps] of h.walls) {
       const horiz = z1 === z2; let cur = horiz ? Math.min(x1, x2) : Math.min(z1, z2); const end = horiz ? Math.max(x1, x2) : Math.max(z1, z2);
-      const piece = (a, b, y0, collide) => { const len = b - a, mid = (a + b) / 2; if (len <= 0) return; if (horiz) box(g, len, H - y0, 0.14, IW(len, H - y0), mid, y0, z1, { collide }); else box(g, 0.14, H - y0, len, IW(len, H - y0), x1, y0, mid, { collide }); };
+      const piece = (a, b, y0, collide) => { const len = b - a, mid = (a + b) / 2; if (len <= 0) return; if (horiz) box(g, len, H - y0, 0.14, IW(len, H - y0, y0, a), mid, y0, z1, { collide }); else box(g, 0.14, H - y0, len, IW(len, H - y0, y0, a), x1, y0, mid, { collide }); };
       const trim = (l, hh, th, along, y0, off) => { const o = { shadow: false, block: false }; if (horiz) box(g, l, hh, th, trimM, along, y0, z1 + off, o); else box(g, th, hh, l, trimM, x1 + off, y0, along, o); };
       const casing = (a, b) => { const mid = (a + b) / 2, w = b - a; for (const s of [-1, 1]) { const f = s * 0.085; trim(0.09, 2.15, 0.03, a - 0.045, 0, f); trim(0.09, 2.15, 0.03, b + 0.045, 0, f); trim(w + 0.18, 0.12, 0.03, mid, 2.15, f); trim(w + 0.26, 0.04, 0.05, mid, 2.27, s * 0.095); trim(w + 0.32, 0.03, 0.07, mid, 2.31, s * 0.105); } };
       for (const [a, b] of gaps.slice().sort((p, q) => p[0] - q[0])) { piece(cur, a, 0, true); piece(a, b, 2.15, false); casing(a, b); cur = b; }
