@@ -171,7 +171,7 @@ export const houses = [
     walls: [[-12, -4.5, 12, -4.5, [[-6, -2], [2, 6]]]],
     windows: [['front', -6.8, 6, 'tall'], ['front', 6.8, 6, 'tall'], ['left', -2.2, 2.4, 'tall'], ['right', -2.2, 2.4, 'tall']],
     furniture: [
-      { t: 'counter', x: 0, z: -4.15, w: 3.6, items: ['smegespresso', 'coffee', 'mokapot', 'mugs'] },
+      { t: 'counter', x: 0, z: -4.05, w: 3.6, items: ['smegespresso', 'coffee', 'mokapot', 'mugs'] },
       { t: 'wallunit', x: -11.72, z: -2.3, r: 90, w: 2.4, items: [['mugs', 'coffee'], ['jar', 'glasses'], ['plantpot']] },
       { t: 'staggered', x: 11.6, z: -2.3, r: -90, w: 1.8, items: [['mokapot', 'candle'], ['nuts', 'coffee'], ['mugs'], []] },
       { t: 'table', x: -9, z: -2.6, w: 0.8, d: 0.8, h: 0.75, items: ['mugs'] },

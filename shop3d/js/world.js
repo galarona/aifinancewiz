@@ -567,8 +567,8 @@ export function buildWorld(scene) {
       return { noCollide: true };
     },
     counter: (g, f) => {
-      const w = f.w; box(g, w, 0.88, 0.6, walnutDarkM, 0, 0, 0); box(g, w + 0.04, 0.04, 0.64, marbleM, 0, 0.88, 0); box(g, w, 0.7, 0.35, walnutDarkM, 0, 1.55, -0.12); box(g, w, 0.5, 0.02, darkMarbleM, 0, 0.92, -0.29, { shadow: false });
-      if (f.stove !== undefined) { box(g, 0.7, 0.02, 0.5, 0x111111, f.stove, 0.92, 0); for (const a of [-0.17, 0.17]) for (const b of [-0.12, 0.12]) cyl(g, 0.08, 0.08, 0.01, 0x555555, f.stove + a, 0.94, b); }
+      const w = f.w; box(g, w, 0.88, 0.6, walnutDarkM, 0, 0, 0); box(g, w + 0.04, 0.04, 0.64, marbleM, 0, 0.88, 0); box(g, w, 0.7, 0.35, walnutDarkM, 0, 1.55, -0.12); box(g, w - 0.02, 0.5, 0.02, darkMarbleM, 0, 0.921, -0.265, { shadow: false });
+      if (f.stove !== undefined) { box(g, 0.7, 0.02, 0.5, 0x111111, f.stove, 0.922, 0); for (const a of [-0.17, 0.17]) for (const b of [-0.12, 0.12]) cyl(g, 0.08, 0.08, 0.01, 0x555555, f.stove + a, 0.94, b); }
       const n = f.items.length, slots = Array.from({ length: n + 1 }, (_, i) => -w / 2 + (i + 0.5) * w / (n + 1));
       if (f.stove !== undefined) { let bi = 0; slots.forEach((s, i) => { if (Math.abs(s - f.stove) < Math.abs(slots[bi] - f.stove)) bi = i; }); slots.splice(bi, 1); } else slots.pop();
       return { surface: () => f.items.forEach((k, i) => { const it = buildItem(k); it.position.set(slots[i], 0.92, 0.05); g.add(it); register(it, f.house); }) };
