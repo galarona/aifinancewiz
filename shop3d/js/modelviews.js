@@ -82,6 +82,8 @@ export function modelViews(canvas, { root = null } = {}) {
     },
     start() { clock.getDelta(); renderer.setAnimationLoop(frame); },
     stop() { renderer.setAnimationLoop(null); },
+    // free the GPU copies of every preview (a second WebGL context duplicates the world's textures)
+    dispose() { renderer.setAnimationLoop(null); io.disconnect(); for (const v of views) v.scene?.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) m.dispose(); } }); views.length = 0; renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 

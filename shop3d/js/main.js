@@ -276,8 +276,8 @@ async function openShop() {
     const where = {}; for (const s of shoppables) where[s.userData.key] ||= s.userData.house;
     const tris = await fetch('models/tris.json').then((r) => r.json()).catch(() => ({}));
     const procTris = (k) => { const g = new THREE.Group(); let t = 0; try { builders[k](g); } catch (e) { return 0; } g.traverse((o) => { if (o.isMesh) { t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; o.geometry.dispose(); } }); return t; };
-    const keys = Object.keys(catalog).filter((k) => builders[k]).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'], t: modelOf[k] ? tris[modelOf[k]] || 0 : procTris(k) }))
-      .sort((a, b) => b.t - a.t);
+    const keys = Object.keys(catalog).filter((k) => builders[k] && !(loading && catalog[k].cat === 'Cars')).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'], t: modelOf[k] ? tris[modelOf[k]] || 0 : procTris(k) }))
+      .sort((a, b) => (loading ? a.t - b.t : b.t - a.t));
     $('shopN').textContent = `${keys.length} items`;
     for (const { k, n } of keys) {
       const p = catalog[k], el = document.createElement('div'); el.className = 'tile'; el.dataset.cat = p.cat;
@@ -298,7 +298,7 @@ async function openShop() {
   shopViews.start();
 }
 const touches = (a, b) => { const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0); return (ox > 0.5 && oz > -0.05) || (oz > 0.5 && ox > -0.05); };
-function closeShop() { $('shop').style.display = 'none'; shopOpen = false; shopViews?.stop(); closeCard(); }
+function closeShop() { $('shop').style.display = 'none'; shopOpen = false; shopViews?.dispose(); shopViews = null; $('shopGrid').innerHTML = ''; $('shopCats').innerHTML = ''; closeCard(); }
 $('bShop').onclick = openShop; $('shopClose').onclick = closeShop;
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && shopOpen && !openItem) closeShop(); });
 
