@@ -13,8 +13,9 @@ const M = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughnes
 const matCache = new Map();
 const mat = (c) => { if (typeof c !== 'number') return c; if (!matCache.has(c)) matCache.set(c, M(c)); return matCache.get(c); };
 
+const TEX_K = matchMedia('(pointer: coarse)').matches ? 1 : 2;
 function canvasTex(size, draw, rep) {
-  const k = 2, c = document.createElement('canvas'); c.width = c.height = size * k; const g = c.getContext('2d'); g.scale(k, k); draw(g, size); // drawn at 2x for crisp textures
+  const k = TEX_K, c = document.createElement('canvas'); c.width = c.height = size * k; const g = c.getContext('2d'); g.scale(k, k); draw(g, size); // drawn at 2x for crisp textures
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16;
   if (rep) t.repeat.set(rep[0], rep[1]); return t;
 }
@@ -50,6 +51,7 @@ const textures = {
   flagstone: () => canvasTex(512, (g, s) => { g.fillStyle = '#8d8f91'; g.fillRect(0, 0, s, s); let y = 0, k = 0; while (y < s) { const hh = [96, 128, 112][k % 3]; let x = -((k * 77) % 140); while (x < s) { const ww = [150, 190, 120, 170][(x + k * 3 + 400) % 4 | 0] || 160; const v = 150 + ((x * 7 + k * 13) % 36), b = v + ((k + x) % 3) * 4; g.fillStyle = `rgb(${v - 6},${v},${b + 6})`; g.fillRect(x + 3, y + 3, ww - 6, hh - 6); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${Math.random() > .5 ? '255,255,255' : '0,0,0'},.05)`; g.fillRect(x + 3 + Math.random() * (ww - 8), y + 3 + Math.random() * (hh - 8), 4, 3); } x += ww; } y += hh; k++; } }),
   water: () => canvasTex(256, (g, s) => { g.fillStyle = '#9fdcf2'; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 70; i++) { g.lineWidth = 1 + Math.random() * 2; g.beginPath(); const x = Math.random() * s, y = Math.random() * s; g.moveTo(x, y); g.bezierCurveTo(x + 30 * Math.random() - 15, y + 30, x + 40, y + 30 * Math.random() - 15, x + 50 * Math.random(), y + 50 * Math.random()); g.stroke(); } }),
 };
+for (const k in textures) { const make = textures[k]; let base = null; textures[k] = () => { base = base || make(); return base.clone(); }; }
 const floorMat = {};
 function textTex(text, { w = 512, h = 128, font = '700 90px Georgia, serif', color = '#d4af37', bg = null, glow = null, vertical = false } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');

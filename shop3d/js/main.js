@@ -7,6 +7,7 @@ import { tourSteps, houseTours } from './tour.js';
 import { addModels } from './assets.js';
 import { addFlora } from './flora.js';
 import { setWarm } from './warm.js';
+import { logger } from './logger.js';
 
 const params = new URLSearchParams(location.search);
 const CAPTURE = params.has('capture');
@@ -279,26 +280,40 @@ async function openShop() {
       .sort((a, b) => (loading ? a.t - b.t : b.t - a.t));
     $('shopN').textContent = `${keys.length} items`;
     for (const { k, n } of keys) {
-      const p = catalog[k], el = document.createElement('div'); el.className = 'tile'; el.dataset.cat = p.cat;
+      const p = catalog[k], el = document.createElement('div'); el.className = 'tile'; el.dataset.cat = p.cat; el.dataset.q = [p.title, p.brand, p.cat, ...(p.bullets || [])].join(' ').toLowerCase();
       el.innerHTML = `<div class="view"></div><div class="lbl">${n ? `<b>#${n}</b> ` : ''}${p.title}<div class="price">${money(p.cents)} <span class="muted">★ ${p.stars}</span></div></div>`;
       $('shopGrid').append(el);
       shopViews.add(el.querySelector('.view'), async () => ({ obj: buildItem(k) }));
-      el.onclick = () => { const it = buildItem(k); it.userData.house = where[k]; openCard(it); };
+      el.onclick = () => { if (shopQ.q) logger.event('search_click', { query: shopQ.q, where: shopQ.from, item: k }); const it = buildItem(k); it.userData.house = where[k]; openCard(it); };
     }
       const cats = [...new Set(keys.map(({ k }) => catalog[k].cat))].sort((a, b) => (a === 'Cars' ? -1 : b === 'Cars' ? 1 : a.localeCompare(b)));
-      const pick = (c) => {
-        let n = 0; for (const t of $('shopGrid').children) { const on = c === 'All' || t.dataset.cat === c; t.style.display = on ? '' : 'none'; n += on; }
-        for (const b of $('shopCats').children) b.classList.toggle('on', b.textContent === c);
+      let cat = 'All';
+      const apply = () => {
+        const words = shopQ.q.toLowerCase().split(/\s+/).filter(Boolean);
+        let n = 0; for (const t of $('shopGrid').children) { const on = (cat === 'All' || t.dataset.cat === cat) && words.every((w) => t.dataset.q.includes(w)); t.style.display = on ? '' : 'none'; n += on; }
+        for (const b of $('shopCats').children) b.classList.toggle('on', b.textContent === cat);
         $('shopN').textContent = `${n} items`; $('shop').scrollTop = 0;
+        $('shopNone').textContent = n ? '' : `No products match "${shopQ.q}"${cat === 'All' ? '' : ' in ' + cat} yet. We've noted your search.`;
+        return n;
       };
+      const pick = (c) => { cat = c; apply(); };
+      $('shopQ').oninput = () => { shopQ.q = $('shopQ').value.trim(); const n = apply(); clearTimeout(shopQ.t); if (shopQ.q) shopQ.t = setTimeout(() => logSearch(n, cat), 1500); };
+      $('shopQ').onkeydown = (e) => { if (e.key === 'Enter') { clearTimeout(shopQ.t); logSearch(apply(), cat); $('shopQ').blur(); } };
       for (const c of ['All', ...cats]) { const b = document.createElement('button'); b.textContent = c; b.onclick = () => pick(c); $('shopCats').append(b); }
       pick('All');
   }
   shopViews.start();
 }
 const touches = (a, b) => { const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0); return (ox > 0.5 && oz > -0.05) || (oz > 0.5 && ox > -0.05); };
-function closeShop() { $('shop').style.display = 'none'; shopOpen = false; shopViews?.dispose(); shopViews = null; $('shopGrid').innerHTML = ''; $('shopCats').innerHTML = ''; closeCard(); }
-$('bShop').onclick = openShop; $('shopClose').onclick = closeShop;
+const shopQ = { q: '', from: 'products', t: 0, last: '' };
+function logSearch(results, category) {
+  if (!shopQ.q || shopQ.q === shopQ.last) return;
+  shopQ.last = shopQ.q;
+  logger.event(results ? 'search' : 'search_not_found', { query: shopQ.q, results, where: shopQ.from, category });
+}
+function closeShop() { clearTimeout(shopQ.t); Object.assign(shopQ, { q: '', from: 'products', last: '' }); $('shopQ').value = ''; $('shopNone').textContent = ''; $('shop').style.display = 'none'; shopOpen = false; shopViews?.dispose(); shopViews = null; $('shopGrid').innerHTML = ''; $('shopCats').innerHTML = ''; closeCard(); }
+$('bShop').onclick = openShop;
+$('bSearch').onclick = () => { openShop(); shopQ.from = 'scene'; $('shopQ').focus(); }; $('shopClose').onclick = closeShop;
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && shopOpen && !openItem) closeShop(); });
 
 // ---------- minimap ----------
