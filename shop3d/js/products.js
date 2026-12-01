@@ -66,6 +66,7 @@ export const catalog = {
   smegkettle: P(131, 'Smeg 50s Retro Electric Kettle, Pastel Blue', 'Smeg', 19995, 'Home & Kitchen', 4.6, 9120, ['1.7 L', 'Auto shut-off', '360° swivel base']),
   smegtoaster: P(132, 'Smeg 2-Slice Retro Toaster, Pastel Blue', 'Smeg', 19995, 'Home & Kitchen', 4.5, 7310, ['Extra-wide slots', '6 browning levels', 'Reheat & defrost']),
   smegmixer: P(133, 'Smeg Retro Stand Mixer, Pastel Blue', 'Smeg', 54995, 'Home & Kitchen', 4.7, 2650, ['10 speeds', 'Stainless steel bowl', 'Planetary mixing']),
+  proespresso: P(194, 'Commercial 2-Group Espresso Machine, Polished Steel & Brass', 'La Marzocco', 1890000, 'Home & Kitchen', 4.8, 412, ['Dual boilers', 'Two group heads + steam wands', 'PID temperature control']),
   smegespresso: P(134, 'Smeg Retro Espresso Machine, Pastel Blue', 'Smeg', 49995, 'Home & Kitchen', 4.4, 3980, ['15-bar pump', 'Steam wand', 'Removable water tank']),
   crown: { ...P(135, 'Art3d High Impact Crown Molding Trim for Ceiling, 10-Pack, 2.25" W, White', 'Art3d', 3999, 'Home & Kitchen', 4.2, 273, ['Covers 47 ft', 'Lightweight polystyrene', 'Interior walls & corners']), amazon: true },
   baseboard: { ...P(136, 'Art3d High-Impact Baseboard Wall Molding Trims, Skirting Board, White', 'Art3d', 4599, 'Home & Kitchen', 4.4, 209, ['56 x 3.2 in, 8-pack', 'Scratch-resistant PVC', 'Glue-on installation']), amazon: true },
@@ -359,6 +360,26 @@ export const builders = {
     rb(g, 0.36, 0.13, 0.15, b, 0.02, 0.3, 0, 0.065); box(g, 0.03, 0.03, 0.155, c, -0.09, 0.355, 0); smegBadge(g, 0.05, 0.36, 0.077, 0.07);
     const bowl = lathe(g, [[0, 0], [0.045, 0], [0.09, 0.05], [0.105, 0.14], [0.11, 0.15]], chrome(), -0.07, 0.06); bowl.material.side = THREE.DoubleSide;
     cyl(g, 0.006, 0.006, 0.12, c, -0.07, 0.17, 0); cyl(g, 0.018, 0.018, 0.03, c, 0.21, 0.31, 0).rotation.x = Math.PI / 2;
+  },
+  proespresso: (g) => {
+    const c = chrome(), blk = M(0x0d0d0f, { roughness: 0.25, metalness: 0.3 }), brass = M(0xc8a24a, { roughness: 0.3, metalness: 1 }), cup = M(0xf4f1ea, { roughness: 0.3 });
+    for (const x of [-0.32, 0.32]) for (const z of [-0.2, 0.2]) cyl(g, 0.025, 0.03, 0.04, blk, x, 0, z, 12);
+    rb(g, 0.72, 0.32, 0.48, c, 0, 0.04, 0, 0.03);
+    for (const x of [-0.365, 0.365]) rb(g, 0.02, 0.32, 0.48, blk, x, 0.04, 0, 0.008);
+    box(g, 0.68, 0.025, 0.008, brass, 0, 0.31, 0.241); box(g, 0.68, 0.012, 0.008, brass, 0, 0.06, 0.241);
+    box(g, 0.66, 0.012, 0.42, c, 0, 0.36, 0); for (const x of [-0.33, 0.33]) box(g, 0.012, 0.05, 0.42, c, x, 0.36, 0);
+    for (let i = 0; i < 5; i++) { cyl(g, 0.03, 0.024, 0.05, cup, -0.24 + i * 0.12, 0.372, -0.05, 14); }
+    box(g, 0.64, 0.025, 0.16, c, 0, 0.04, 0.32); box(g, 0.6, 0.004, 0.13, blk, 0, 0.065, 0.32);
+    for (const x of [-0.17, 0.17]) {
+      cyl(g, 0.05, 0.055, 0.06, c, x, 0.2, 0.27); cyl(g, 0.042, 0.038, 0.03, c, x, 0.165, 0.28);
+      box(g, 0.026, 0.026, 0.17, blk, x, 0.168, 0.4);
+      cyl(g, 0.032, 0.026, 0.06, cup, x, 0.069, 0.29, 14);
+      const gauge = cyl(g, 0.032, 0.032, 0.012, brass, x * 0.45, 0.235, 0.24, 20); gauge.rotation.x = Math.PI / 2;
+      const face = cyl(g, 0.026, 0.026, 0.004, 0xfaf7ee, x * 0.45, 0.235, 0.248, 20); face.rotation.x = Math.PI / 2;
+      box(g, 0.05, 0.03, 0.012, blk, x, 0.27, 0.246);
+      const wand = cyl(g, 0.006, 0.006, 0.2, c, x * 1.85, 0.1, 0.27, 8); wand.rotation.z = x > 0 ? -0.12 : 0.12;
+      const knob = cyl(g, 0.018, 0.018, 0.03, brass, x * 1.85, 0.27, 0.255, 12); knob.rotation.x = Math.PI / 2;
+    }
   },
   smegespresso: (g) => {
     const b = smegBlue(), c = chrome(); rb(g, 0.19, 0.3, 0.27, b, 0, 0, 0, 0.05); box(g, 0.17, 0.012, 0.22, c, 0, 0.3, 0);
