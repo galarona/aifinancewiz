@@ -492,6 +492,15 @@ export function buildWorld(scene) {
       ys.forEach((y, i) => { box(g, w, 0.05, 0.36, oakM, 0, y, 0); if (i < ys.length - 1) for (const x of i % 2 ? [-w * 0.32, w * 0.32] : [-w * 0.12, w * 0.4]) box(g, 0.14, 0.5, 0.34, oakM, x, y + 0.05, 0); });
       return { surface: () => f.items.forEach((keys, i) => keys.length && place(g, keys, w * 0.5, ys[i] + 0.05, 0.02, f.house)) };
     },
+    // store wall bay: walnut plinth, marble back, brass frame, LED-lit walnut shelves
+    boutique: (g, f) => {
+      const w = f.w || 4, levels = [0.16, 0.66, 1.16, 1.66], top = 2.3, bays = Math.max(1, Math.round(w / 1.25));
+      box(g, w, 0.12, 0.44, walnutDarkM, 0, 0, 0); box(g, w, top, 0.03, darkMarbleM, 0, 0, -0.21, { shadow: false });
+      for (let i = 0; i <= bays; i++) box(g, 0.035, top, 0.035, brassM, -w / 2 + i * w / bays, 0, 0.2);
+      for (const y of levels) { box(g, w, 0.035, 0.42, walnutM, 0, y - 0.035, -0.01); box(g, w, 0.012, 0.02, brassM, 0, y - 0.035, 0.205, { shadow: false }); if (y > 0.5) box(g, w - 0.1, 0.01, 0.02, lampGlass, 0, y - 0.047, 0.15, { shadow: false, block: false }); }
+      box(g, w + 0.06, 0.08, 0.46, brassM, 0, top, 0); box(g, w - 0.1, 0.012, 0.02, lampGlass, 0, top - 0.012, 0.15, { shadow: false, block: false });
+      return { surface: () => f.items.forEach((keys, i) => keys.length && place(g, keys, w - 0.3, levels[i], 0.0, f.house)) };
+    },
     // sculpted wavy bookcase made of rounded loops
     wavy: (g, f) => {
       const w = f.w || 1.4, lw = w * 0.72, lh = 0.52, n = 3;
@@ -844,7 +853,7 @@ export function buildWorld(scene) {
   }
   // ---------- decorative houses across the street (closed, facing the street) ----------
   const decorAll = [];
-  for (let k = -2; k <= 2; k++) for (const dh of decorHouses) { decorAll.push([dh, dh.cx + k * 104, false]); if (k) decorAll.push([dh, dh.cx + k * 104, true]); }
+  for (let k = -2; k <= 2; k++) for (const dh of decorHouses) { const hx = dh.cx + k * 104; decorAll.push([dh, hx, false]); if (k && houses.every((h) => Math.abs(hx - h.cx) > h.w / 2 + dh.w / 2 + 5)) decorAll.push([dh, hx, true]); }
   for (const [dh, hx, near] of decorAll) {
     const sg = near ? 1 : -1, zf = near ? FRONT_Z : 26;
     const g = new THREE.Group(); g.position.set(hx, 0, zf); g.rotation.y = near ? 0 : Math.PI; scene.add(g);
