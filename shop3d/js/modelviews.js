@@ -2,13 +2,14 @@
 // list doesn't need a WebGL context per item. Used by gallery.html and the in-app "Products" view.
 import * as THREE from 'three';
 
-export function modelViews(canvas, { root = null } = {}) {
+export function modelViews(canvas, { root = null, renderer: shared = null } = {}) {
   // Each tile gets its own 2D canvas that scrolls natively with the page; one hidden WebGL canvas renders a tile at a
   // time and is copied in. A single overlay canvas drifts out of place while iOS scrolls on the compositor thread.
   canvas.style.display = 'none';
-  const renderer = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setClearColor(0, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // shared: draw with the page's own renderer (in a corner of its canvas, under the opaque list) so every texture is
+  // uploaded to the GPU once; a second context duplicated them and crashed iPhone Safari
+  const renderer = shared || new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true });
+  if (!shared) { renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setClearColor(0, 0); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; }
   // soft studio reflections so metal and car paint don't render black
   const env = (() => {
     const s = new THREE.Scene();
@@ -56,6 +57,8 @@ export function modelViews(canvas, { root = null } = {}) {
   const clock = new THREE.Clock(), glc = renderer.domElement;
   function frame() {
     const dt = Math.min(0.05, clock.getDelta()), pr = renderer.getPixelRatio(), vh = innerHeight;
+    const full = shared && renderer.getViewport(new THREE.Vector4()), cc = shared && renderer.getClearColor(new THREE.Color()), ca = shared && renderer.getClearAlpha();
+    if (shared) { renderer.setClearColor(0xffffff, 1); renderer.setScissorTest(true); }
     for (const v of views) {
       const r = v.el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > vh || r.width === 0) continue;
@@ -63,14 +66,15 @@ export function modelViews(canvas, { root = null } = {}) {
       if (v.atlas) { if (v.spin) v.el.style.backgroundPosition = `${(Math.floor(v.ang * 1.3) % v.atlas) / (v.atlas - 1) * 100}% 100%, 0 0`; continue; }
       if (!v.scene) continue;
       const w = Math.round(r.width * pr), h = Math.round(r.height * pr);
-      if (glc.width !== w || glc.height !== h) renderer.setSize(r.width, r.height, false);
+      if (shared) { renderer.setViewport(0, 0, r.width, r.height); renderer.setScissor(0, 0, r.width, r.height); } else if (glc.width !== w || glc.height !== h) renderer.setSize(r.width, r.height, false);
       if (v.c.width !== w || v.c.height !== h) { v.c.width = w; v.c.height = h; }
       if (Math.abs(v.cam.aspect - r.width / r.height) > 1e-3) { v.cam.aspect = r.width / r.height; v.cam.updateProjectionMatrix(); }
       if (v.rn < 12 && (v.rt += dt) > 1) { v.rt = 0; v.rn++; v.refit(); }
       v.pivot.rotation.y = v.ang; v.mixer?.update(v.spin ? dt : 0);
       renderer.render(v.scene, v.cam);
-      v.ctx.clearRect(0, 0, w, h); v.ctx.drawImage(glc, 0, 0);
+      v.ctx.clearRect(0, 0, w, h); if (shared) v.ctx.drawImage(glc, 0, glc.height - h, w, h, 0, 0, w, h); else v.ctx.drawImage(glc, 0, 0);
     }
+    if (shared) { renderer.setScissorTest(false); renderer.setViewport(full); renderer.setClearColor(cc, ca); }
   }
   return {
     // el: the tile's square area; make(): async → { obj, mixer? } or { image, views } for a billboard atlas
@@ -80,10 +84,11 @@ export function modelViews(canvas, { root = null } = {}) {
       el.appendChild(c);
       const v = { el, make, onload, spin: true, ang: 0.6, c, ctx: c.getContext('2d') }; views.push(v); io.observe(el); return v;
     },
-    start() { clock.getDelta(); renderer.setAnimationLoop(frame); },
-    stop() { renderer.setAnimationLoop(null); },
+    start() { clock.getDelta(); if (!shared) renderer.setAnimationLoop(frame); },
+    stop() { if (!shared) renderer.setAnimationLoop(null); },
+    frame: () => frame(),
     // free the GPU copies of every preview (a second WebGL context duplicates the world's textures)
-    dispose() { renderer.setAnimationLoop(null); io.disconnect(); for (const v of views) v.scene?.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) m.dispose(); } }); views.length = 0; renderer.dispose(); renderer.forceContextLoss(); },
+    dispose() { io.disconnect(); if (shared) { views.length = 0; env.dispose(); return; } renderer.setAnimationLoop(null); for (const v of views) v.scene?.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) m.dispose(); } }); views.length = 0; renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 

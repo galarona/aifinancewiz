@@ -125,16 +125,15 @@ let toastT = 0; function toast(t) { $('toast').textContent = t; $('toast').style
 // product card with a live 3D preview of the item
 // Recordings run on a software GPU that breaks the main view once a second WebGL context starts drawing (scene goes
 // black or blank after the first card opens), so capture mode draws the preview with the main renderer and copies it.
-const previewRenderer = CAPTURE ? null : new THREE.WebGLRenderer({ canvas: $('preview'), antialias: true, alpha: true });
-if (previewRenderer) { previewRenderer.setPixelRatio(Math.min(devicePixelRatio, 2)); previewRenderer.setSize(272, 150, false); previewRenderer.toneMapping = THREE.ACESFilmicToneMapping; }
-const pRT = CAPTURE ? new THREE.WebGLRenderTarget(272, 150, { samples: 4 }) : null, pPx = CAPTURE ? new Uint8Array(272 * 150 * 4) : null;
-const p2d = CAPTURE ? $('preview').getContext('2d') : null, pImg = CAPTURE ? p2d.createImageData(272, 150) : null;
-if (pRT) pRT.texture.colorSpace = THREE.SRGBColorSpace;
+// It always draws with the main renderer into a render target: a second WebGL context re-uploads every texture it shows.
+const PW = Math.round(272 * Math.min(devicePixelRatio, 1.5)), PH = Math.round(150 * Math.min(devicePixelRatio, 1.5)), PR = PW * 4; $('preview').width = PW; $('preview').height = PH;
+const pRT = new THREE.WebGLRenderTarget(PW, PH, { samples: 4 }), pPx = new Uint8Array(PW * PH * 4);
+const p2d = $('preview').getContext('2d'), pImg = p2d.createImageData(PW, PH);
+pRT.texture.colorSpace = THREE.SRGBColorSpace;
 function renderPreview() {
-  if (previewRenderer) { previewRenderer.render(pScene, pCam); return; }
   const a = renderer.getClearAlpha(); renderer.setClearAlpha(0); renderer.setRenderTarget(pRT); renderer.render(pScene, pCam);
-  renderer.readRenderTargetPixels(pRT, 0, 0, 272, 150, pPx); renderer.setRenderTarget(null); renderer.setClearAlpha(a);
-  for (let y = 0; y < 150; y++) pImg.data.set(pPx.subarray((149 - y) * 1088, (150 - y) * 1088), y * 1088); // GL rows are bottom-up
+  renderer.readRenderTargetPixels(pRT, 0, 0, PW, PH, pPx); renderer.setRenderTarget(null); renderer.setClearAlpha(a);
+  for (let y = 0; y < PH; y++) pImg.data.set(pPx.subarray((PH - 1 - y) * PR, (PH - y) * PR), y * PR);
   p2d.putImageData(pImg, 0, 0);
 }
 const pScene = new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.2)); const pl = new THREE.DirectionalLight(0xffffff, 2); pl.position.set(1, 2, 2); pScene.add(pl);
@@ -245,7 +244,7 @@ function setMode(m) {
 }
 $('bWalk').onclick = () => { stopTour(); setMode('walk'); }; $('bAerial').onclick = () => { stopTour(); setMode('aerial'); };
 let facingHouse = null;
-const tourFor = (h) => houseTours[h.data.id] || [{ x: h.door.x, z: 2.5, yaw: 0 }, { caption: `${h.data.name}: ${h.data.blurb}`, go: [h.door.x, h.door.z + 1], speed: 1.6 }, { go: [h.door.x, h.door.z - 2.5], speed: 1.4 }, { turn: 1.1, rate: 0.9 }, { turn: -1.1, rate: 0.9 }, { turn: 0, rate: 1.2 }];
+const tourFor = (h) => houseTours[h.data.id] || [{ x: h.door.x, z: -0.3, yaw: 0 }, { caption: `${h.data.name}: ${h.data.blurb}`, go: [h.door.x, h.door.z + 1], speed: 1.6 }, { go: [h.door.x, h.door.z - 2.5], speed: 1.4 }, { turn: 1.1, rate: 0.9 }, { turn: -1.1, rate: 0.9 }, { turn: 0, rate: 1.2 }];
 $('bTour').onclick = () => startTour(facingHouse ? tourFor(facingHouse) : tourSteps);
 $('bStart').onclick = () => startTour();
 for (const b of document.querySelectorAll('#dpad [data-k]')) { const k = b.dataset.k, on = (v) => (e) => { e.preventDefault(); if (v) { stopTour(); nav = null; if (mode !== 'walk') setMode('walk'); } keys[k] = v; }; b.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, on(false)); }
@@ -271,7 +270,7 @@ let shopViews = null, shopOpen = false;
 async function openShop() {
   stopTour(); $('houses').classList.remove('open'); $('shop').style.display = 'block'; shopOpen = true;
   if (!shopViews) {
-    shopViews = modelViews($('shopCanvas'), { root: $('shop') });
+    shopViews = modelViews($('shopCanvas'), { root: $('shop'), renderer });
     const num = Object.fromEntries((await fetch('gallery.json').then((r) => r.json()).catch(() => [])).map((i) => [i.id, i.n]));
     const where = {}; for (const s of shoppables) where[s.userData.key] ||= s.userData.house;
     const tris = await fetch('models/tris.json').then((r) => r.json()).catch(() => ({}));
@@ -367,7 +366,7 @@ function addNavPoint(x, z) {
   ring.renderOrder = dot.renderOrder = 3; m.add(ring, dot, hit); const p = { x, z, m, ring }; hit.userData.nav = p; navHits.push(hit); navPts.push(p);
 }
 for (const h of houses) {
-  addNavPoint(h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), 1);   // the house, from the sidewalk
+  addNavPoint(h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), -0.3);   // the house, from the sidewalk
   addNavPoint(h.door.x, FRONT_Z + 1.2);                                    // front door
   for (const r of h.rooms) addNavPoint((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
   if (h.data.backDoor != null) addNavPoint(h.data.cx + h.data.backDoor, h.bounds.z0 - 1.2);
@@ -421,7 +420,8 @@ function aerialTap(nx, ny) {
 }
 function navStep(dt) {
   const [tx, tz] = nav.path[nav.i], dx = tx - player.x, dz = tz - player.z, dist = Math.hypot(dx, dz), sp = 3.2 * SPEEDS[speedIdx] * dt;
-  if (dist > 0.05) player.yaw = turnToward(player.yaw, Math.atan2(-dx, -dz), 3.5 * dt);
+  const hd = Math.atan2(-dx, -dz); if (dist > 0.05) player.yaw = turnToward(player.yaw, hd, 4 * dt);
+  if (dist > 0.3 && Math.abs(wrap(hd - player.yaw)) > 0.35) return;
   if (dist <= sp) { player.x = tx; player.z = tz; if (++nav.i >= nav.path.length) { const it = nav.item; nav = null; if (it) { const c = new THREE.Box3().setFromObject(it).getCenter(new THREE.Vector3()); player.yaw = Math.atan2(-(c.x - player.x), -(c.z - player.z)); openCard(it); } } } else { player.x += dx / dist * sp; player.z += dz / dist * sp; }
   bob += dt * 9;
 }
@@ -458,9 +458,10 @@ function tourStep(dt) {
   tour.t += dt;
   const next = () => { tour.i++; tour.t = 0; };
   if (s.go) {
-    const [tx, tz] = s.go, dx = tx - player.x, dz = tz - player.z, dist = Math.hypot(dx, dz), sp = (s.speed || 1.7) * dt;
-    const heading = Math.atan2(-dx, -dz);
-    if (dist > 0.05) player.yaw = turnToward(player.yaw, s.look !== undefined ? s.look : heading, 2.4 * dt);
+    const [tx, tz] = s.go, dx = tx - player.x, dz = tz - player.z, dist = Math.hypot(dx, dz);
+    let sp = (s.speed || 1.7) * dt; const heading = Math.atan2(-dx, -dz);
+    if (dist > 0.05) player.yaw = turnToward(player.yaw, heading, 4 * dt);
+    if (dist > 0.3 && Math.abs(wrap(heading - player.yaw)) > 0.35) sp = 0;
     if (dist <= sp) { player.x = tx; player.z = tz; next(); } else { player.x += dx / dist * sp; player.z += dz / dist * sp; }
     player.pitch += ((s.pitch ?? -0.05) - player.pitch) * Math.min(1, dt * 3);
   } else if (s.turn !== undefined) {
@@ -582,8 +583,8 @@ if (CAPTURE) {
 } else {
   if (loading) openShop();
   let last = performance.now();
-  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading) { if (openItem) renderPreview(); } else if (shopOpen) { if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
+  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading || shopOpen) { shopViews?.frame(); if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }
-window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z };
+window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z, world };

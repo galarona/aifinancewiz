@@ -2,12 +2,11 @@
 // yaw: 0 faces -z (into the houses), PI faces +z (the street), -PI/2 faces +x, PI/2 faces -x.
 const PI = Math.PI;
 export const tourSteps = [
-  { x: -41, z: 1, yaw: -PI / 2 },
-  { caption: 'Maple Street: walk into any house to shop. Even the garden is for sale', go: [-35.5, 1.6], speed: 2.2 },
+  { x: -41, z: -0.3, yaw: -PI / 2 },
+  { caption: 'Maple Street: walk into any house to shop. Even the garden is for sale', go: [-35.5, -0.3], speed: 2.2 },
   { caption: 'Price check the wrought iron gate', buy: 'irongate', house: 'maple' },
   { caption: 'and the solar path lanterns along the walk', buy: 'lantern', house: 'maple' },
-  { go: [-35.5, 1], speed: 1.4 },
-  { caption: 'Maple Hollow: walk up the path and the front door opens', turn: 0, rate: 1.6 },
+    { caption: 'Maple Hollow: walk up the path and the front door opens', turn: 0, rate: 1.6 },
   { go: [-35.5, -6.6], speed: 1.8 },
   { go: [-35.5, -9.6], speed: 1.4 },
   { caption: 'Tap an item to see the price, reviews and budget impact', buy: 'waveart', house: 'maple' },
@@ -22,13 +21,12 @@ export const tourSteps = [
   { go: [-34, -11.1], speed: 2.2 },
   { go: [-35.5, -10], speed: 2.2 },
   { go: [-35.5, -5], speed: 2.2 },
-  { go: [-35.5, 1], speed: 2.2 },
-  { caption: 'Past the Porsche and Lamborghini to Oak Haven', go: [-14, 1], speed: 4.2 },
-  { go: [8, 1], speed: 4.2, look: -0.7 },
-  { go: [31.9, 1], speed: 4.2 },
+  { go: [-35.5, -0.3], speed: 2.2 },
+  { caption: 'Past the Porsche and Lamborghini to Oak Haven', go: [-14, -0.3], speed: 4.2 },
+  { go: [8, -0.3], speed: 4.2 },
+  { go: [31.9, -0.3], speed: 4.2 },
   { caption: 'Oak Haven: curved paver path, lanterns and hydrangeas', turn: 0, rate: 1.6 },
-  { go: [31.9, 0], speed: 1.6 },
-  { go: [31.3, -3.9], speed: 1.6 },
+    { go: [31.3, -3.9], speed: 1.6 },
   { go: [29.5, -6.7], speed: 1.6 },
   { go: [29.5, -9.6], speed: 1.4 },
   { caption: 'Family room: lit walnut wall unit, wavy bookcase, bonsai', turn: 0.9, rate: 0.9 },
@@ -47,9 +45,9 @@ export const tourSteps = [
   { go: [40.3, -19.4], speed: 1.4 },
   { go: [40.3, -21.6], speed: 1.4 },
   { caption: 'Oak Haven: lagoon pool, rock waterfall and spa', turn: 0.9, rate: 1.4 },
-  { caption: 'Through the hedge garden walk into the next yard', go: [17, -21.6], speed: 2.4, look: 0.9 },
-  { caption: 'The Glass House: travertine deck and lap pool', go: [-17, -21.6], speed: 2.4, look: 0.9 },
-  { caption: 'Maple Hollow: kidney pool, loungers and fire bowl', go: [-37, -21.6], speed: 2.4, look: 0.9 },
+  { caption: 'Through the hedge garden walk into the next yard', go: [17, -21.6], speed: 2.4 },
+  { caption: 'The Glass House: travertine deck and lap pool', go: [-17, -21.6], speed: 2.4 },
+  { caption: 'Maple Hollow: kidney pool, loungers and fire bowl', go: [-37, -21.6], speed: 2.4 },
   { turn: 0, rate: 1.2 },
   { caption: '6 items in the cart. All the backyards from above', aerial: 8 },
 ];
@@ -58,5 +56,5 @@ export const tourSteps = [
 const at = (c) => tourSteps.findIndex((s) => s.caption === c);
 export const houseTours = {
   maple: tourSteps.slice(0, at('Past the Porsche and Lamborghini to Oak Haven')),
-  oak: [{ x: 31.9, z: 2.5, yaw: 0 }, ...tourSteps.slice(at('Oak Haven: curved paver path, lanterns and hydrangeas'), at('Through the hedge garden walk into the next yard'))],
+  oak: [{ x: 31.9, z: -0.3, yaw: 0 }, ...tourSteps.slice(at('Oak Haven: curved paver path, lanterns and hydrangeas'), at('Through the hedge garden walk into the next yard'))],
 };
