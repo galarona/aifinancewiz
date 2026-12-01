@@ -492,6 +492,23 @@ export function buildWorld(scene) {
       ys.forEach((y, i) => { box(g, w, 0.05, 0.36, oakM, 0, y, 0); if (i < ys.length - 1) for (const x of i % 2 ? [-w * 0.32, w * 0.32] : [-w * 0.12, w * 0.4]) box(g, 0.14, 0.5, 0.34, oakM, x, y + 0.05, 0); });
       return { surface: () => f.items.forEach((keys, i) => keys.length && place(g, keys, w * 0.5, ys[i] + 0.05, 0.02, f.house)) };
     },
+    // café bistro set: round black top with gold rim and pedestal, two black chairs with gold frames
+    bistro: (g, f) => {
+      cyl(g, 0.36, 0.36, 0.03, blackM, 0, 0.72, 0); cyl(g, 0.375, 0.375, 0.02, brassM, 0, 0.715, 0, 32); cyl(g, 0.03, 0.03, 0.7, brassM, 0, 0.02, 0); cyl(g, 0.22, 0.24, 0.02, brassM, 0, 0, 0, 24);
+      for (const s of [-1, 1]) { const c = new THREE.Group(); c.position.set(s * 0.68, 0, 0); c.rotation.y = s * Math.PI / 2; g.add(c);
+        cyl(c, 0.2, 0.2, 0.05, blackM, 0, 0.44, 0, 24); cyl(c, 0.21, 0.21, 0.015, brassM, 0, 0.43, 0, 24);
+        for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(c, 0.025, 0.44, 0.025, brassM, a * 0.13, 0, b * 0.13);
+        for (const a of [-1, 1]) box(c, 0.025, 0.42, 0.025, brassM, a * 0.15, 0.48, 0.17); box(c, 0.34, 0.14, 0.03, blackM, 0, 0.74, 0.17); box(c, 0.36, 0.02, 0.035, brassM, 0, 0.89, 0.17); }
+      return { surface: () => f.items && place(g, f.items, 0.5, 0.75, 0, f.house) };
+    },
+    // café card rack: black back and tiers, brass posts and lips
+    cardrack: (g, f) => {
+      const w = f.w || 0.9, tiers = [0.55, 0.9, 1.25, 1.6];
+      box(g, w, 0.06, 0.36, blackM, 0, 0, 0); box(g, w, 1.84, 0.02, blackM, 0, 0.06, -0.16, { shadow: false }); box(g, w, 0.05, 0.36, brassM, 0, 1.9, 0);
+      for (const s of [-1, 1]) for (const z of [-0.15, 0.15]) box(g, 0.03, 1.9, 0.03, brassM, s * (w / 2 - 0.015), 0, z);
+      for (const y of tiers) { box(g, w - 0.04, 0.02, 0.2, blackM, 0, y, 0.0); box(g, w - 0.04, 0.035, 0.012, brassM, 0, y, 0.1); }
+      return { surface: () => f.items.forEach((keys, i) => keys.length && place(g, keys, w - 0.12, tiers[i] + 0.02, 0.0, f.house)) };
+    },
     // store wall bay: walnut plinth, marble back, brass frame, LED-lit walnut shelves
     boutique: (g, f) => {
       const w = f.w || 4, levels = [0.16, 0.66, 1.16, 1.66], top = 2.3, bays = Math.max(1, Math.round(w / 1.25));

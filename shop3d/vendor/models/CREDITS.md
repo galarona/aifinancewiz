@@ -21,3 +21,6 @@
 ## Envato Elements (vendor/models/p/*.bin)
 
 Plants and decor licensed from Envato Elements for this project only (not for redistribution). The GLBs are XOR-scrambled; `fetchModel` in `js/products.js` unscrambles them at load time. Remove this folder if the project's Envato subscription ends or the site goes commercial without a matching license.
+
+- `xgolfcart.bin`: Electric golf cart, beige utility vehicle (Envato Elements), decimated to ~60k triangles, 512 px textures.
+- `xbike.bin`: New York City delivery bike with whitewall tires (Envato Elements), decimated to ~40k triangles.

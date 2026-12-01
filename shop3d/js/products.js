@@ -71,6 +71,10 @@ export const catalog = {
   baseboard: { ...P(136, 'Art3d High-Impact Baseboard Wall Molding Trims, Skirting Board, White', 'Art3d', 4599, 'Home & Kitchen', 4.4, 209, ['56 x 3.2 in, 8-pack', 'Scratch-resistant PVC', 'Glue-on installation']), amazon: true },
   irongate: { ...P(137, 'Black Wrought Iron Double Garden Gate with Scroll Rings', 'Ironcraft', 64900, 'Patio & Garden', 4.4, 318, ['Powder-coated steel', 'Spear-top pickets', 'Fits 6 ft openings']), amazon: true },
   lantern: { ...P(181, 'Solar Path Lantern, Black Metal with Frosted Glass, Set of 4', 'Brightech', 5999, 'Patio & Garden', 4.5, 3870, ['Solar powered, auto on at dusk', 'Weatherproof metal frame', '14 in tall']), amazon: true },
+  postcard: { ...P(190, 'Greetings from Maple Street Postcards, Black & Gold, Pack of 8', 'Maple Market', 999, 'Cards & Gifts', 4.7, 412, ['Heavy 16 pt card stock', 'Gold foil-style art, blank back for writing', '6 x 4 in, custom prints available']) },
+  birthdaycard: { ...P(191, 'Happy Birthday Folded Greeting Card with Envelope', 'Maple Market', 599, 'Cards & Gifts', 4.8, 1290, ['5 x 7 in, blank inside left', 'Black with gold lettering', 'Custom front and inside prints']) },
+  thankscard: { ...P(192, 'Thank You Folded Greeting Card with Envelope', 'Maple Market', 549, 'Cards & Gifts', 4.8, 987, ['5 x 7 in folded card', 'Black and gold art', 'Custom front and inside prints']) },
+  holidaycard: { ...P(193, "Season's Greetings Holiday Card with Envelope", 'Maple Market', 599, 'Cards & Gifts', 4.7, 655, ['5 x 7 in folded card', 'Gold lettering on black', 'Custom front and inside prints']) },
   flowers: { ...P(138, 'Mixed Annual Flower Bed Collection, Red, Yellow, Pink & Purple, 6 Plants', 'Proven Winners', 4999, 'Patio & Garden', 4.5, 2140, ['Full sun', 'Blooms spring to frost', 'Ready to plant']), amazon: true },
   curvesofa: { ...P(139, 'Curved Boucle Channel-Tufted Modular Sectional Sofa, Cream', 'Castlery', 289900, 'Furniture', 4.6, 1320, ['Bouclé upholstery', 'Channel-tufted modules', '3 accent pillows included']), amazon: true },
   boucleottoman: { ...P(140, 'Round Boucle Ottoman with Wood Legs, Cream', 'Christopher Knight Home', 12999, 'Furniture', 4.5, 2870, ['Bouclé upholstery', 'Solid wood legs', '18 in tall']), amazon: true },
@@ -158,8 +162,30 @@ function gallerySet(g, frames, frameM) {
   }
 }
 
+// Printable cards: each face is a flat image in cards/ (swap the JPEGs to customize). userData.anim(t) plays the open/flip loop.
+const cardTex = new Map(), cardLoader = new THREE.TextureLoader();
+function cardMat(url) { let t = cardTex.get(url); if (!t) { t = cardLoader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; cardTex.set(url, t); } return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 }); }
+function cardFace(parent, w, h, mat, x, y, z, ry) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; parent.add(m); return m; }
+const ease = (o) => o * o * (3 - 2 * o), pulse = (p, a, b, c) => (p < a ? p / a : p < b ? 1 : p < c ? 1 - (p - b) / (c - b) : 0);
+function greetingCard(g, k) {
+  const w = 0.127, h = 0.178, tilt = new THREE.Group(); tilt.rotation.x = -0.12; g.add(tilt);
+  cardFace(tilt, w, h, cardMat(`cards/${k}-inside.jpg`), 0, h / 2, 0, 0); cardFace(tilt, w, h, M(0xf6f0e4, { roughness: 0.85 }), 0, h / 2, -0.001, Math.PI);
+  const hinge = new THREE.Group(); hinge.position.set(-w / 2, 0, 0.002); hinge.rotation.y = -0.35; tilt.add(hinge);
+  cardFace(hinge, w, h, cardMat(`cards/${k}-front.jpg`), w / 2, h / 2, 0.001, 0); cardFace(hinge, w, h, M(0xf6f0e4, { roughness: 0.85 }), w / 2, h / 2, 0, Math.PI);
+  hinge.userData.anim = (t) => { hinge.rotation.y = -0.35 - ease(pulse((t % 6) / 6, 0.15, 0.6, 0.75)) * 2.3; };
+}
+function postcard(g) {
+  const w = 0.152, h = 0.102, p = new THREE.Group(); p.position.y = h / 2 + 0.004; p.rotation.x = -0.12; g.add(p);
+  cardFace(p, w, h, cardMat('cards/postcard-front.jpg'), 0, 0, 0.0005, 0); cardFace(p, w, h, cardMat('cards/postcard-back.jpg'), 0, 0, -0.0005, Math.PI);
+  p.userData.anim = (t) => { p.rotation.y = ease(pulse((t % 6) / 6, 0.15, 0.5, 0.65)) * Math.PI; };
+}
+
 // Simple stand-in models built from primitives. Each sits on y=0 and faces +z.
 export const builders = {
+  postcard: (g) => postcard(g),
+  birthdaycard: (g) => greetingCard(g, 'birthday'),
+  thankscard: (g) => greetingCard(g, 'thanks'),
+  holidaycard: (g) => greetingCard(g, 'holiday'),
   waveart: (g) => canvasArt(g, 1.8, 0.9, artTex('wave', 1024, 512, waves(['#f4efe6', '#e2d8c8', '#b9ad9b', '#7d7468', '#3f3a35', '#22201e']))),
   sagewave: (g) => canvasArt(g, 1.6, 0.8, artTex('sage', 1024, 512, waves(['#eee8dc', '#a9b6ad', '#7f948b', '#d9c6a5', '#b79a74', '#f2ece1'], -0.25, 6))),
   plasterart: (g) => canvasArt(g, 1.6, 0.8, artTex('plaster', 1024, 512, waves(['#f7f2e8', '#e3d6c3', '#f4eee4', '#d6c6ae', '#faf6ef'], 0.4, 4)), 0x6b5a48),
@@ -372,6 +398,8 @@ const envato = [
   E(185, 'weightbench', [0.95, 1.1, 1.6], 'Adjustable Weight Bench with Leg Extension & Barbell Rack', 'Marcy', 21999, 'Sports & Outdoors', 4.4, 5210, ['600 lb capacity', 'Leg developer', 'Incline/decline back'], { model: 'vendor/models/p/xbench.bin' }),
   E(186, 'tiki', [0.18, 1.7, 0.18], 'Bamboo Tiki Torch, 5 ft', 'TIKI Brand', 2499, 'Patio & Garden', 4.5, 7640, ['Natural bamboo', '12 oz fuel canister', 'Ground stake'], { model: 'vendor/models/p/xtiki.bin' }),
   E(187, 'atv', [1.2, 1.15, 1.95], 'Sport ATV Quad Bike, 450 cc, Red', 'Can-Am', 899900, 'Sports & Outdoors', 4.6, 210, ['449 cc single cylinder', 'Electric start', 'Independent suspension'], { model: 'vendor/models/p/xatv.bin' }),
+  E(194, 'golfcart', [1.25, 1.8, 2.45], 'Electric Golf Cart, 2-Seat Utility Vehicle, Beige', 'Club Car', 949900, 'Sports & Outdoors', 4.6, 188, ['48 V electric drive', 'Canopy roof and windshield', 'Rear cargo deck'], { model: 'vendor/models/p/xgolfcart.bin' }),
+  E(195, 'deliverybike', [0.6, 1.1, 1.85], 'Delivery Bike with Front Basket and Whitewall Tires', 'Worksman', 64900, 'Sports & Outdoors', 4.5, 342, ['Steel cargo frame', 'Front basket rack', 'Whitewall balloon tires'], { model: 'vendor/models/p/xbike.bin' }),
 ];
 
 // Vehicles from the street, listed under Cars on the Products page. Prices are approximate MSRP / collector values.

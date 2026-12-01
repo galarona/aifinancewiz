@@ -149,12 +149,14 @@ $('preview').addEventListener('pointermove', (e) => {
   pDrag = { x: e.clientX, y: e.clientY };
 });
 for (const ev of ['pointerup', 'pointercancel']) $('preview').addEventListener(ev, () => { pDrag = null; });
-function spinPreview(dt) { if (pItem && openItem && !pDrag) pItem.rotation.y += dt * 0.9; }
+const anims = (o) => { const a = []; o.traverse((q) => q.userData.anim && a.push(q.userData.anim)); return a; };
+let pAnims = [], sAnims = [], animT = 0;
+function spinPreview(dt) { if (pItem && openItem && !pDrag) pItem.rotation.y += dt * 0.9; if (openItem && (pAnims.length || sAnims.length)) { animT += dt; for (const f of pAnims) f(animT); for (const f of sAnims) f(animT); } }
 function openCard(item) {
   const p = item.userData.product; openItem = item;
   if (pItem) pScene.remove(pItem);
   pItem = buildItem(item.userData.key); const b = new THREE.Box3().setFromObject(pItem), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
-  pItem.position.sub(c); const holder = new THREE.Group(); holder.add(pItem); pScene.add(holder); pItem = holder;
+  pItem.position.sub(c); const holder = new THREE.Group(); holder.add(pItem); pScene.add(holder); pItem = holder; for (const f of sAnims) f(0); pAnims = anims(pItem); sAnims = anims(item); animT = 0;
   const r = Math.max(size.x, size.y, size.z); pCam.position.set(0, r * 0.45, r * 2.1); pCam.lookAt(0, 0, 0);
   const total = cart.reduce((s, q) => s + q.cents, 0), after = BUDGET.spentMonth * 100 + total + p.cents;
   const cb = BUDGET.cats[p.cat], catAfter = cb ? cb.spent * 100 + cart.filter((q) => q.cat === p.cat).reduce((s, q) => s + q.cents, 0) + p.cents : 0;
@@ -166,7 +168,7 @@ function openCard(item) {
     ${cb ? `<div class="muted">${p.cat}: ${money(catAfter)} / $${cb.limit}</div>${fmtBar(catAfter / 100, cb.limit)}` : ''}`;
   $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon ? 'block' : 'none'; $('amzLink').textContent = amazonUrl(p);
 }
-function closeCard() { $('panel').style.display = 'none'; openItem = null; }
+function closeCard() { $('panel').style.display = 'none'; openItem = null; for (const f of sAnims) f(0); sAnims = []; }
 function addToCart() { if (!openItem) return; const p = openItem.userData.product; cart.push(p); renderCart(); toast('Added to cart: ' + p.title); closeCard(); }
 $('add').onclick = addToCart; $('close').onclick = closeCard;
 $('amz').onclick = () => { if (openItem) window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
@@ -602,4 +604,4 @@ if (CAPTURE) {
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }
-window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z, world };
+window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z, world, scene, loadAll: () => Promise.all(lazy.splice(0).map((e) => e.load())) };

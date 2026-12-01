@@ -72,7 +72,7 @@ export function modelViews(canvas, { root = null, renderer: shared = null } = {}
       if (v.c.width !== w || v.c.height !== h) { v.c.width = w; v.c.height = h; }
       if (Math.abs(v.cam.aspect - r.width / r.height) > 1e-3) { v.cam.aspect = r.width / r.height; v.cam.updateProjectionMatrix(); }
       if (v.rn < 12 && (v.rt += dt) > 1) { v.rt = 0; v.rn++; v.refit(); }
-      v.pivot.rotation.y = v.ang; v.mixer?.update(v.spin ? dt : 0);
+      v.pivot.rotation.y = v.ang; v.mixer?.update(v.spin ? dt : 0); if (!v.anims) { v.anims = []; v.scene.traverse((o) => o.userData.anim && v.anims.push(o.userData.anim)); } for (const f of v.anims) f(v.ang * 1.7);
       renderer.render(v.scene, v.cam);
       v.ctx.clearRect(0, 0, w, h); if (shared) v.ctx.drawImage(glc, 0, glc.height - h, w, h, 0, 0, w, h); else v.ctx.drawImage(glc, 0, 0);
     }
