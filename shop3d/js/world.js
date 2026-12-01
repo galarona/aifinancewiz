@@ -1018,5 +1018,28 @@ export function buildWorld(scene) {
   }
   const hideLeafCards = ([a, b]) => { if (!leafIM || a >= b) return; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = a; i < b; i++) leafIM.setMatrixAt(i, z); leafIM.instanceMatrix.needsUpdate = true; };
   setDefer(null);
+  // robot vacuum roaming Maple Market's café and store: drives straight, turns away from walls and furniture
+  {
+    const mh = houses.find((h) => h.id === 'market');
+    if (mh) {
+      const rb = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 32), M(0x2a2b2e, { roughness: 0.35, metalness: 0.2 })); body.position.y = 0.05; body.castShadow = true; rb.add(body);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.012, 32), M(0x111214, { roughness: 0.15, metalness: 0.4 })); lid.position.y = 0.096; rb.add(lid);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.006, 6, 24), M(0x9fd8ff, { emissive: 0x4aa8ff, emissiveIntensity: 1.2 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.103; rb.add(ring);
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), M(0x6cff8a, { emissive: 0x3cff6a, emissiveIntensity: 1.5 })); led.position.set(0, 0.1, 0.12); rb.add(led);
+      const bumper = new THREE.Mesh(new THREE.CylinderGeometry(0.173, 0.173, 0.035, 32, 1, true, -Math.PI / 2.6, Math.PI / 1.3), M(0x4a4b4f, { roughness: 0.5, side: THREE.DoubleSide })); bumper.position.y = 0.04; rb.add(bumper);
+      const X0 = mh.cx - 11.6, X1 = mh.cx + 11.6, Z0 = FRONT_Z - 12.1, Z1 = FRONT_Z - 0.35, R = 0.2;
+      let x = mh.cx + 1.5, z = FRONT_Z - 2.8, a = Math.random() * 6.283, near = [], since = 99, turn = 0;
+      const hit = (px, pz) => px < X0 || px > X1 || pz < Z0 || pz > Z1 || near.some((c) => px > c.minX - R && px < c.maxX + R && pz > c.minZ - R && pz < c.maxZ + R);
+      rb.position.set(x, 0.012, z); rb.rotation.y = a; scene.add(rb);
+      tickers.push((dt) => {
+        if ((since += dt) > 3) { since = 0; near = colliders.filter((c) => c.maxX > X0 - 1 && c.minX < X1 + 1 && c.maxZ > Z0 - 1 && c.minZ < Z1 + 1); }
+        if (turn > 0) { const s = Math.min(turn, dt * 2.2); a += s; turn -= s; rb.rotation.y = a; return; }
+        const nx = x + Math.sin(a) * 0.32 * dt, nz = z + Math.cos(a) * 0.32 * dt;
+        if (hit(nx, nz) && !hit(x, z)) { turn = 1 + Math.random() * 2.6; return; }
+        x = nx; z = nz; rb.position.x = x; rb.position.z = z;
+      });
+    }
+  }
   return { flora, hideLeafCards, colliders, shoppables, blockers, houses: runtime, glows, litGlass, lampGlass, carSpots, carMats, cars: CARS, tick: (dt) => { for (const t of tickers) t(dt); } };
 }
