@@ -13,7 +13,7 @@ export const houses = [
     yard: { walk: 'gravel', walkW: 1.4, lights: 'lanterns', plants: ['shrub', 'red', 'box', 'yellow', 'pink', 'grass'], flowerBeds: true, planters: true, tree: [4.2, 4.6], accent: 'pink' },
     rooms: [
       { name: 'Living Room', x0: -7, x1: 1, z0: -6, z1: 0, floor: 'wood', theme: 0x3d4a5c },
-      { name: 'Kitchen & Dining', x0: 1, x1: 7, z0: -6, z1: 0, floor: 'granite', theme: 0x3d4a5c },
+      { name: 'Kitchen & Dining', x0: 1, x1: 7, z0: -6, z1: 0, floor: 'granitewhite', theme: 0x3d4a5c },
       { name: 'Bedroom', x0: -7, x1: 0, z0: -11, z1: -6, floor: 'concrete', theme: 0x3d4a5c },
       { name: 'Home Office', x0: 0, x1: 7, z0: -11, z1: -6, floor: 'wood', theme: 0x3d4a5c },
     ],

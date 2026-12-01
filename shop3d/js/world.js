@@ -82,7 +82,7 @@ function imgTex(url, rx, ry) {
 }
 function imgMat(url, rx, ry, roughness) { const k = `${url}:${rx.toFixed(1)}:${ry.toFixed(1)}`; if (!imgMats.has(k)) imgMats.set(k, new THREE.MeshStandardMaterial({ map: imgTex(url, rx, ry), roughness })); return imgMats.get(k); }
 const woodMats = new Map(); function woodM(tint = 0xffffff, roughness = 0.6) { const k = tint + ':' + roughness; if (!woodMats.has(k)) woodMats.set(k, new THREE.MeshStandardMaterial({ map: imgTex('textures/stoolwood.jpg', 1, 1), color: tint, roughness })); return woodMats.get(k); }
-const IMG_FLOOR = { wood: ['textures/wood.jpg', 1.6, 1, 0.55], concrete: ['textures/concrete.jpg', 2.4, 653 / 1024, 0.7], granite: ['textures/granite.jpg', 1.6, 1, 0.35] };
+const IMG_FLOOR = { wood: ['textures/wood.jpg', 1.6, 1, 0.55], concrete: ['textures/concrete.jpg', 2.4, 653 / 1024, 0.7], granite: ['textures/granite.jpg', 1.6, 1, 0.35], granitewhite: ['textures/granite_white.jpg', 1.6, 1, 0.3] };
 const FLOOR = { wood: [2, 0.85], tile: [1, 0.35], carpet: [0.5, 1], rubber: [0.5, 0.9], plank: [2.4, 0.55], herringbone: [1.6, 0.5], marble: [1.2, 0.18], plush: [0.6, 1], travertine: [1.8, 0.3] };
 function floorMaterial(kind, w, d) {
   const im = IMG_FLOOR[kind]; if (im) return imgMat(im[0], w / im[1], d / (im[1] * im[2]), im[3]);
@@ -717,6 +717,7 @@ export function buildWorld(scene) {
     };
     for (const r of h.rooms) for (const [e, line, horiz, n, a0, a1] of [['z0', r.z0, true, 1, r.x0, r.x1], ['z1', r.z1, true, -1, r.x0, r.x1], ['x0', r.x0, false, 1, r.z0, r.z1], ['x1', r.x1, false, -1, r.z0, r.z1]]) {
       const side = extSide(r, e), inset = side ? T / 2 + 0.012 : 0.072;
+      if (!side && !h.walls.some(([x1, z1, x2, z2]) => horiz ? z1 === z2 && z1 === line && Math.min(x1, x2) <= a0 + 1e-6 && Math.max(x1, x2) >= a1 - 1e-6 : x1 === x2 && x1 === line && Math.min(z1, z2) <= a0 + 1e-6 && Math.max(z1, z2) >= a1 - 1e-6)) continue;
       const gaps = side ? ops[side].filter((o) => o.y0 < 0.15).map((o) => [o.a0, o.a1]) : h.walls.filter(([x1, z1, x2, z2]) => horiz ? z1 === z2 && z1 === line : x1 === x2 && x1 === line).flatMap((wl) => wl[4]);
       const runs = []; let cur = a0;
       for (const [g0, g1] of gaps.slice().sort((p, q) => p[0] - q[0])) { if (g1 <= a0 || g0 >= a1) continue; runs.push([cur, Math.max(cur, g0)]); cur = Math.max(cur, g1); }
