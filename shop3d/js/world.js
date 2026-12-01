@@ -492,7 +492,7 @@ export function buildWorld(scene) {
     wallunit: (g, f) => {
       const w = f.w || 2.4, levels = [0.78, 1.3, 1.82], top = 2.34;
       box(g, w, 0.74, 0.45, walnutM, 0, 0, 0); for (let x = -w / 2 + w / 4; x < w / 2 - 0.01; x += w / 4) box(g, 0.006, 0.66, 0.005, 0x241912, x, 0.04, 0.226, { shadow: false });
-      box(g, w, top - 0.74, 0.03, darkMarbleM, 0, 0.74, -0.2, { shadow: false });
+      box(g, w, top - 0.74, 0.03, walnutM, 0, 0.74, -0.2, { shadow: false });
       for (const s of [-1, 1]) box(g, 0.06, top, 0.42, walnutM, s * (w / 2 - 0.03), 0, -0.01);
       box(g, 0.05, top - 0.74, 0.4, walnutM, 0, 0.74, -0.01);
       for (const y of [...levels, top]) { box(g, w, 0.04, 0.42, walnutM, 0, y - 0.04, -0.01); if (y > 0.8) box(g, w - 0.14, 0.012, 0.02, lampGlass, 0, y - 0.052, 0.16, { shadow: false, block: false }); }
@@ -500,7 +500,7 @@ export function buildWorld(scene) {
     },
     // open staggered shelving: long slabs with alternating uprights
     staggered: (g, f) => {
-      const w = f.w || 1.6, ys = [0.05, 0.6, 1.15, 1.7];
+      const w = f.w || 1.6, ys = [0.05, 0.6, 1.15, 1.7]; box(g, w, 1.75, 0.03, oakM, 0, 0, -0.195, { shadow: false });
       ys.forEach((y, i) => { box(g, w, 0.05, 0.36, oakM, 0, y, 0); if (i < ys.length - 1) for (const x of i % 2 ? [-w * 0.32, w * 0.32] : [-w * 0.12, w * 0.4]) box(g, 0.14, 0.5, 0.34, oakM, x, y + 0.05, 0); });
       return { surface: () => f.items.forEach((keys, i) => keys.length && place(g, keys, w * 0.5, ys[i] + 0.05, 0.02, f.house)) };
     },
@@ -524,7 +524,7 @@ export function buildWorld(scene) {
     // store wall bay: walnut plinth, marble back, brass frame, LED-lit walnut shelves
     boutique: (g, f) => {
       const w = f.w || 4, levels = [0.16, 0.66, 1.16, 1.66], top = 2.3, bays = Math.max(1, Math.round(w / 1.25));
-      box(g, w, 0.12, 0.44, walnutDarkM, 0, 0, 0); box(g, w, top, 0.03, darkMarbleM, 0, 0, -0.21, { shadow: false });
+      box(g, w, 0.12, 0.44, walnutDarkM, 0, 0, 0); box(g, w, top, 0.03, walnutM, 0, 0, -0.21, { shadow: false }); for (const s of [-1, 1]) box(g, 0.04, top, 0.44, walnutM, s * (w / 2 + 0.02), 0, 0);
       for (let i = 0; i <= bays; i++) box(g, 0.035, top, 0.035, brassM, -w / 2 + i * w / bays, 0, 0.2);
       for (const y of levels) { box(g, w, 0.035, 0.42, walnutM, 0, y - 0.035, -0.01); box(g, w, 0.012, 0.02, brassM, 0, y - 0.035, 0.205, { shadow: false }); if (y > 0.5) box(g, w - 0.1, 0.01, 0.02, lampGlass, 0, y - 0.047, 0.15, { shadow: false, block: false }); }
       box(g, w + 0.06, 0.08, 0.46, brassM, 0, top, 0); box(g, w - 0.1, 0.012, 0.02, lampGlass, 0, top - 0.012, 0.15, { shadow: false, block: false });
