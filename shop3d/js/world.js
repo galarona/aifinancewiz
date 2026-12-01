@@ -653,7 +653,7 @@ export function buildWorld(scene) {
     const W = (x, z) => [h.cx + x, FRONT_Z + z];
     const ext = h.exterior || {}, pal = { face: (ww, hh) => S(ext.wall || 'fieldstone', ww, hh), cap: M(ext.cap ?? 0xb8b3a9, { roughness: 0.6 }) };
     if (h.interiorWall) interior.color.setHex(h.interiorWall);
-    const IW = (l, hh) => h.interiorTex ? imgMat(h.interiorTex, Math.max(l, 0.2) / 2.4, hh / 1.53, 0.9) : interior;
+    const [iu, isx, isy] = Array.isArray(h.interiorTex) ? h.interiorTex : [h.interiorTex, 2.4, 1.53], IW = (l, hh) => iu ? imgMat(iu, Math.max(l, 0.2) / isx, hh / isy, 0.9) : interior;
     for (const r of h.rooms) plane(g, r.x1 - r.x0, r.z1 - r.z0, floorMaterial(r.floor, r.x1 - r.x0, r.z1 - r.z0), (r.x0 + r.x1) / 2, 0.01, (r.z0 + r.z1) / 2);
     // interior feature walls: navy wainscoting, picture-frame moulding, dark wood slats, stone fireplace
     for (const a of h.accents || []) {

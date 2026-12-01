@@ -17,7 +17,7 @@ export const houses = [
       { name: 'Bedroom', x0: -7, x1: 0, z0: -11, z1: -6, floor: 'concrete', theme: 0x3d4a5c },
       { name: 'Home Office', x0: 0, x1: 7, z0: -11, z1: -6, floor: 'wood', theme: 0x3d4a5c },
     ],
-    accents: [{ s: 'navy', z: -6, x0: -6.9, x1: -4.7, f: 1 }, { s: 'moulding', z: -6, x0: -3.3, x1: 0.9, f: 1 }, { s: 'slat', z: -6, x0: 1.1, x1: 3.3, f: 1 }, { s: 'stone1', x: 0, z0: -10.9, z1: -6.1, f: -1 }, { s: 'moulding', x: 0, z0: -10.9, z1: -6.1, f: 1 }],
+    interiorTex: ['textures/plaster.jpg', 4, 2.8], accents: [{ s: 'navy', z: -6, x0: -6.9, x1: -4.7, f: 1 }, { s: 'moulding', z: -6, x0: -3.3, x1: 0.9, f: 1 }, { s: 'slat', z: -6, x0: 1.1, x1: 3.3, f: 1 }, { s: 'stone1', x: 0, z0: -10.9, z1: -6.1, f: -1 }, { s: 'moulding', x: 0, z0: -10.9, z1: -6.1, f: 1 }],
     walls: [[1, 0, 1, -6, [[-3.7, -2.5]]], [-7, -6, 7, -6, [[-4.6, -3.4], [3.4, 4.6]]], [0, -6, 0, -11, []]],
     windows: [['front', -3.3, 1.6, 'tall'], ['front', 4, 1.4], ['front', 2.2, 0.8], ['back', -3.5, 1.4], ['back', 3.5, 1.4], ['left', -3, 1.4], ['left', -8.5, 1.4], ['right', -8.5, 1.4]],
     furniture: [
