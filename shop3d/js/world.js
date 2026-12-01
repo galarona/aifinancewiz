@@ -8,7 +8,7 @@ import { mergeVertices } from '../vendor/addons/utils/BufferGeometryUtils.js';
 
 export const BACK_PATH_Z = -21.6; // garden walk joining the backyards, through gaps in the side hedges
 export const FRONT_Z = -8;      // z of every enterable house's front wall
-const H = 2.8, T = 0.2;         // wall height and thickness
+const H = XMAS ? 5.6 : 2.8, T = 0.2;         // wall height and thickness
 
 const M = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...opts });
 const matCache = new Map();
