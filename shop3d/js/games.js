@@ -105,7 +105,44 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
     ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
     const hit = ray.intersectObjects(live.map((t) => t.mesh), false)[0]; if (hit && hit.distance < 5) claim(live.find((t) => t.mesh === hit.object));
   });
+  // ---------- ghosts: other live shoppers, shared through the Apps Script cache ----------
+  const vid = sessionStorage.getItem('vid') || (() => { const v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('vid', v); return v; })();
+  const room = houses.map((h) => h.id).join('-').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60);
+  const ghosts = new Map(); let gBusy = false, gNext = 0;
+  const gMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9fb4d8, emissiveIntensity: 0.5, transparent: true, opacity: 0.42, depthWrite: false });
+  const eMat = new THREE.MeshBasicMaterial({ color: 0x1d2633, transparent: true, opacity: 0.85 });
+  const gBody = new THREE.CylinderGeometry(0.17, 0.3, 0.75, 18, 1, true), gHead = new THREE.SphereGeometry(0.19, 18, 12), gEye = new THREE.SphereGeometry(0.028, 8, 6);
+  const noHit = () => {};
+  function makeGhost() {
+    const g = new THREE.Group(), b = new THREE.Mesh(gBody, gMat), h = new THREE.Mesh(gHead, gMat); b.position.y = 0.92; h.position.y = 1.36; g.add(b, h);
+    for (const sx of [-1, 1]) { const e = new THREE.Mesh(gEye, eMat); e.position.set(sx * 0.07, 1.39, -0.17); g.add(e); }
+    g.traverse((o) => { o.raycast = noHit; o.renderOrder = 5; }); g.userData.ph = Math.random() * 6; scene.add(g); return g;
+  }
+  async function pollGhosts() {
+    gBusy = true;
+    try {
+      const r = await (await fetch(`${HUNT.api}?action=here&id=${vid}&room=${room}&x=${player.x.toFixed(2)}&z=${player.z.toFixed(2)}&r=${player.yaw.toFixed(2)}`)).json(), seen = new Set();
+      if (!r.ghosts) gNext = Infinity;
+      for (const [id, x, z, yaw] of r.ghosts || []) {
+        seen.add(id); let g = ghosts.get(id);
+        if (!g) { g = makeGhost(); g.position.set(x, 0, z); g.rotation.y = yaw; ghosts.set(id, g); }
+        g.userData.to = [x, z, yaw];
+      }
+      for (const [id, g] of ghosts) if (!seen.has(id)) { scene.remove(g); ghosts.delete(id); }
+    } catch { /* offline or quota: keep the last ghosts */ }
+    gBusy = false;
+  }
+  function updateGhosts(dt, now) {
+    if (HUNT.api && !gBusy && now > gNext && !document.hidden && !/capture/.test(location.search)) { gNext = now + 4000; pollGhosts(); }
+    const k = 1 - Math.exp(-1.5 * dt);
+    for (const g of ghosts.values()) {
+      const [x, z, yaw] = g.userData.to; g.position.x += (x - g.position.x) * k; g.position.z += (z - g.position.z) * k;
+      g.position.y = 0.06 + Math.sin(now / 650 + g.userData.ph) * 0.06;
+      g.rotation.y += Math.atan2(Math.sin(yaw - g.rotation.y), Math.cos(yaw - g.rotation.y)) * k;
+    }
+  }
   function update(dt, now) {
+    updateGhosts(dt, now);
     for (const t of tickets) if (t.mesh) {
       const m = t.mesh, d = m.userData.ticket; m.visible = ready && shown(d.item); if (!m.visible) continue;
       if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < 0.4) claim(t);
