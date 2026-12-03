@@ -48,7 +48,7 @@ setWarm((obj) => (warmChain = warmChain.then(async () => {
 addFlora(scene, world);
 {
   let idle = null; const bar = document.querySelector('#ldBar i');
-  const finish = () => { if (!loading) return; loading = false; bar.style.width = '100%'; document.body.classList.remove('loading'); if (shopOpen) closeShop(); const el = document.getElementById('loader'); el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
+  const finish = () => { if (!loading) return; loading = false; for (const t of $('shopGrid').children) t.style.display = ''; bar.style.width = '100%'; document.body.classList.remove('loading'); if (shopOpen) closeShop(); const el = document.getElementById('loader'); el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
   onProgress((d, t) => { bar.style.width = `${Math.round(100 * (t ? d / t : 0) * 0.95)}%`; clearTimeout(idle); if (t && d === t) idle = setTimeout(() => warmChain.then(finish), 800); });
   setTimeout(finish, 25000);
   if (!loading) { document.body.classList.remove('loading'); document.getElementById('loader').remove(); }
@@ -321,6 +321,7 @@ async function openShop() {
       $('shopQ').onkeydown = (e) => { if (e.key === 'Enter') { clearTimeout(shopQ.t); logSearch(apply(), cat); $('shopQ').blur(); } };
       for (const c of ['All', ...cats]) { const b = document.createElement('button'); b.textContent = c; b.onclick = () => pick(c); $('shopCats').append(b); }
       pick('All');
+      if (loading) for (const t of $('shopGrid').children) if (t.dataset.cat !== 'Cards & Gifts') t.style.display = 'none'; // loading screen shows only the greeting cards
   }
   shopViews.start();
 }
