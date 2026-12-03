@@ -478,6 +478,7 @@ function startTour(steps = tourSteps) {
 // The tour shops with its own cart; the shopper's cart comes back when it ends.
 function stopTour() {
   if (!tour) return;
+  if (tour.tk) games?.demoClear(tour.tk);
   closeCard(); cart.splice(0, cart.length, ...tour.savedCart); renderCart(); setHovered(null);
   tour = null; $('caption').style.display = 'none'; $('dpad').style.visibility = '';
 }
@@ -512,6 +513,14 @@ function tourStep(dt) {
     if (tour.t > 1.8 && !openItem) openCard(item);
     if (tour.t > 4.0 && !tour.pressed) { $('add').classList.add('pressed'); tour.pressed = true; }
     if (tour.t > 4.4) { addToCart(); setHovered(null); tour.hoverShown = tour.pressed = false; next(); }
+  } else if (s.ticket) {
+    if (!tour.tk) tour.tk = games?.demoTicket(findItem(s.house, s.ticket));
+    const m = tour.tk; if (!m) { next(); return; }
+    const dx = m.position.x - player.x, dz = m.position.z - player.z;
+    player.yaw = turnToward(player.yaw, Math.atan2(-dx, -dz), 2 * dt);
+    player.pitch += (Math.atan2(m.position.y - 1.62, Math.hypot(dx, dz)) - player.pitch) * Math.min(1, dt * 2.5);
+    if (tour.t > 2.6 && !tour.tapped) { games.demoClaim(m); tour.tapped = true; }
+    if (tour.t > 6) { tour.tk = null; tour.tapped = false; next(); }
   } else if (s.aerial) {
     if (mode !== 'aerial') { setMode('aerial'); aerial.t = 0; aerial.from = camera.position.clone(); aerial.fromQ = camera.quaternion.clone(); }
     if (tour.t >= s.aerial) next();

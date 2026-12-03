@@ -69,6 +69,7 @@ const xmasSteps = [
   { go: [0, -9.4], speed: 1.4 },
   { caption: 'Plaid-bow wreath on the white lattice wall', buy: 'wreath', house: 'xmas' },
   { caption: 'Hand-painted holiday mugs', buy: 'santamug', house: 'xmas' },
+  { caption: 'See a gold edge behind the mugs? Golden tickets hide in the shop. Tap one to win shopping credit (demo)', ticket: 'santamug', house: 'xmas' },
   { caption: 'Pre-lit tree with copper, silver and ivory ornaments', buy: 'xmastree', house: 'xmas' },
   { caption: 'Into the tree room', go: [0, -14.6], speed: 1.5 },
   { go: [0, -16.6], speed: 1.4 },

@@ -60,17 +60,20 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   const slot = Math.floor(start / (HUNT.slotMinutes * 60000)), claimed = () => get('tickets', []);
   const tickets = [];
   const tGeo = new THREE.BoxGeometry(0.17, 0.09, 0.006), tMat = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.85, roughness: 0.22, emissive: 0xb8860b, emissiveIntensity: 0.25 });
+  // tucked upright behind the product, only its top edge and one corner peeking out
+  const tuck = (m, it, b, dir, lift = 0) => {
+    const fw = it.getWorldDirection(new THREE.Vector3()).setY(0); if (fw.lengthSq() < 1e-4) fw.set(0, 0, 1); fw.normalize();
+    const c = b.getCenter(new THREE.Vector3()), back = Math.abs(fw.x) * (b.max.x - b.min.x) / 2 + Math.abs(fw.z) * (b.max.z - b.min.z) / 2 + 0.012, side = dir * Math.min(0.05, (b.max.x - b.min.x + b.max.z - b.min.z) / 8);
+    m.position.set(c.x - fw.x * back + fw.z * side, Math.max(b.min.y + 0.045, b.max.y - 0.025) + lift, c.z - fw.z * back - fw.x * side);
+    m.rotation.set(0, Math.atan2(fw.x, fw.z), side > 0 ? -0.18 : 0.18);
+  };
   for (const h of houses) {
     const id = h.data.id, r = rng(hash(`${slot}:${id}`)), win = r() < HUNT.chance, k = `${slot}:${id}`;
     if (!win || claimed().includes(k)) { tickets.push({ id, name: h.data.name, has: win, found: win }); continue; }
     const pool = shoppables.filter((it) => it.userData.house === id).map((it) => ({ it, b: new THREE.Box3().setFromObject(it) })).filter(({ b }) => b.max.y < 2.1 && b.max.y > 0.3 && b.max.z < -8.3);
     if (!pool.length) continue;
     const { it, b } = pool[Math.floor(r() * pool.length)], m = new THREE.Mesh(tGeo, tMat);
-    // tucked upright behind the product, only its top edge and one corner peeking out
-    const fw = it.getWorldDirection(new THREE.Vector3()).setY(0); if (fw.lengthSq() < 1e-4) fw.set(0, 0, 1); fw.normalize();
-    const c = b.getCenter(new THREE.Vector3()), back = Math.abs(fw.x) * (b.max.x - b.min.x) / 2 + Math.abs(fw.z) * (b.max.z - b.min.z) / 2 + 0.012, side = (r() < 0.5 ? -1 : 1) * Math.min(0.05, (b.max.x - b.min.x + b.max.z - b.min.z) / 8);
-    m.position.set(c.x - fw.x * back + fw.z * side, Math.max(b.min.y + 0.045, b.max.y - 0.025), c.z - fw.z * back - fw.x * side);
-    m.rotation.set(0, Math.atan2(fw.x, fw.z), side > 0 ? -0.18 : 0.18); m.userData.ticket = { k, id, item: it, cents: Math.round((HUNT.minCents + r() * (HUNT.maxCents - HUNT.minCents)) / 100) * 100, y: m.position.y };
+    tuck(m, it, b, r() < 0.5 ? -1 : 1); m.userData.ticket = { k, id, item: it, cents: Math.round((HUNT.minCents + r() * (HUNT.maxCents - HUNT.minCents)) / 100) * 100, y: m.position.y };
     scene.add(m); tickets.push({ id, name: h.data.name, has: true, found: false, mesh: m });
   }
   let ready = !HUNT.api;
@@ -171,5 +174,9 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   const paint = (k) => { const on = wishlist().includes(k); heart.textContent = on ? '♥ On wishlist' : '♡ Wishlist'; heart.style.color = on ? '#c8102e' : ''; };
   heart.onclick = () => { const it = openItemRef(); if (!it) return; const k = it.userData.key, w = wishlist(); set('wish', w.includes(k) ? w.filter((x) => x !== k) : [...w, k]); paint(k); toast(w.includes(k) ? 'Removed from wishlist' : 'Added to wishlist'); };
   if (WISH) toast(`${WISH.who ? WISH.who + "'s" : 'A'} wishlist: tap any item to buy it as a gift`);
-  return { update, onCard: (it) => paint(it.userData.key) };
+  // Tour preview: a ticket that only shows the win pop-up, labelled as a demo (no credit, no claim).
+  const demoTicket = (it) => { if (!it) return null; const m = new THREE.Mesh(tGeo, tMat); tuck(m, it, new THREE.Box3().setFromObject(it), 1, 0.03); scene.add(m); return m; };
+  const demoClear = (m) => m && scene.remove(m);
+  const demoClaim = (m) => { demoClear(m); pop('GOLDEN TICKET!<br>+$10 shopping credit<div style="font-size:14px;font-weight:700;margin-top:8px">Just a demo: this tour ticket adds no credit.</div><div style="font-size:12px;font-weight:600;margin-top:4px">Real tickets hide behind products in each store.</div>'); };
+  return { update, onCard: (it) => paint(it.userData.key), demoTicket, demoClaim, demoClear };
 }
