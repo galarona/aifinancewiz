@@ -270,7 +270,21 @@ addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) ret
 let pickedHouse = null;
 $('housesList').innerHTML = houses.map((h, i) => `<button data-i="${i}"><b>${h.data.name}</b><span>${h.data.blurb} · ${new Set(shoppables.filter((s) => s.userData.house === h.data.id).map((s) => s.userData.key)).size} items</span></button>`).join('') + (XMAS || houses.length < 2 ? '' : '<a href="xmas.html" style="display:block;padding:8px 6px;color:#b3121c;font-weight:600;text-decoration:none">Holly &amp; Pine Christmas shop →</a>');
 $('housesList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const h = houses[+b.dataset.i]; pickedHouse = h; nav = null; stopTour(); setMode('walk'); Object.assign(player, { x: h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), z: 3, yaw: 0, pitch: -0.05 }); $('houses').classList.remove('open'); };
-$('bHouses').onclick = () => $('houses').classList.toggle('open');
+let thumbsDone = false;
+$('bHouses').onclick = () => { $('houses').classList.toggle('open'); if (!thumbsDone) { thumbsDone = true; requestAnimationFrame(houseThumbs); } };
+// Snapshot each house front into its Houses-list button (rendered once, the first time the list opens).
+function houseThumbs() {
+  const tw = 168, th = 96, c = document.createElement('canvas'), g = c.getContext('2d'), cam = new THREE.PerspectiveCamera(42, canvas.width / canvas.height, 0.1, XMAS ? 2600 : 400);
+  c.width = tw; c.height = th;
+  const sw = Math.min(canvas.width, canvas.height * tw / th), sh = sw * th / tw;
+  houses.forEach((h, i) => {
+    const b = h.bounds, cx = (b.x0 + b.x1) / 2, w = b.x1 - b.x0, top = XMAS ? 5.6 : 2.8;
+    cam.position.set(cx, top * 0.75, FRONT_Z + w * 0.9 + 2); cam.lookAt(cx, top * 0.55, FRONT_Z);
+    renderer.render(scene, cam); g.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, tw, th);
+    $('housesList').querySelector(`button[data-i="${i}"]`)?.insertAdjacentHTML('afterbegin', `<img src="${c.toDataURL('image/jpeg', 0.8)}" alt="">`);
+  });
+  render();
+}
 
 // "Products": every purchasable item as a scrolling grid of spinning previews; tap one for its product card.
 let shopViews = null, shopOpen = false;
