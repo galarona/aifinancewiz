@@ -122,7 +122,12 @@ export const catalog = {
   diamondrug: { ...P(141, 'Beige Diamond Trellis Tassel Area Rug, 8 x 10 ft', 'nuLOOM', 21999, 'Home & Kitchen', 4.5, 6410, ['Hand-loomed look', 'Tassel fringe', 'Low pile, easy clean']), amazon: true },
 };
 
-export const amazonUrl = (p) => p.url || 'https://www.amazon.com/s?k=' + encodeURIComponent(p.title);
+export const AMAZON_TAG = 'littlewavestu-20';
+export const amazonUrl = (p) => {
+  const u = new URL(p.url || 'https://www.amazon.com/s?k=' + encodeURIComponent(p.title));
+  if (/(^|\.)amazon\.[a-z.]+$/.test(u.hostname)) u.searchParams.set('tag', AMAZON_TAG);
+  return u.toString();
+};
 
 // Trim profiles (x = out from the wall, y = up), extruded along +z. Crown hangs from y = 0 down.
 export function moldingGeometry(kind, len) {
