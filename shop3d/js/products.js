@@ -281,22 +281,18 @@ function etsyMug(g, id, crop, inner) {
   const f = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.004, r * 0.924, h * 0.86, 32, 1, true, -1.45, 2.9), etsyMat(id, crop, { roughness: 0.3 }));
   f.position.y = h / 2; f.castShadow = true; g.add(f);
 }
-function etsyMagnet(g, id, crop) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.078, 0.005), [...Array(4).fill(M(0xf4f1ea)), etsyMat(id, crop), M(0x222222)]);
-  m.position.set(0, 0.04, 0); m.rotation.x = -0.18; m.castShadow = true; g.add(m);
+// a slab with the photo on one face (single-material meshes: hover highlight clones each mesh's material)
+function etsySlab(g, id, crop, w, h, d, body, y, tilt, top = false) {
+  const p = new THREE.Group(); p.position.y = y; p.rotation.x = tilt; g.add(p);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(body, { roughness: 1 })); m.castShadow = true; p.add(m);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, top ? d * 0.98 : h * 0.98), etsyMat(id, crop, { roughness: 0.9 }));
+  if (top) { f.rotation.x = -Math.PI / 2; f.position.y = h / 2 + 0.001; } else f.position.z = d / 2 + 0.001;
+  p.add(f);
 }
-function etsyPatch(g, id, crop) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.087, 0.006), [...Array(4).fill(M(0x2a2a2a, { roughness: 1 })), etsyMat(id, crop, { roughness: 0.95 }), M(0xe8e4da, { roughness: 1 })]);
-  m.position.set(0, 0.045, 0); m.rotation.x = -0.18; m.castShadow = true; g.add(m);
-}
-function etsyPillow(g, id, crop) {
-  const side = M(0xd9d3c7, { roughness: 1 }), m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.12), [side, side, side, side, etsyMat(id, crop, { roughness: 0.95 }), side]);
-  m.position.set(0, 0.21, 0); m.rotation.x = -0.1; m.castShadow = true; g.add(m);
-}
-function etsyPetbed(g, id, crop) {
-  const side = M(0x223a5e, { roughness: 1 }), m = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.14, 0.64), [side, side, etsyMat(id, crop, { roughness: 0.95 }), side, side, side]);
-  m.position.y = 0.07; m.castShadow = true; g.add(m);
-}
+const etsyMagnet = (g, id, crop) => etsySlab(g, id, crop, 0.12, 0.078, 0.005, 0xf4f1ea, 0.04, -0.18);
+const etsyPatch = (g, id, crop) => etsySlab(g, id, crop, 0.13, 0.087, 0.006, 0x2a2a2a, 0.045, -0.18);
+const etsyPillow = (g, id, crop) => etsySlab(g, id, crop, 0.42, 0.42, 0.12, 0xd9d3c7, 0.21, -0.1);
+const etsyPetbed = (g, id, crop) => etsySlab(g, id, crop, 0.76, 0.14, 0.64, 0x223a5e, 0.07, 0, true);
 const mugTex = (k, bg, draw) => M(0xffffff, { roughness: 0.3, map: xCanvas(k, 256, 96, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) draw(x, 32 + i * 64, h / 2); }) });
 
 export const builders = {
