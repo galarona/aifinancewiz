@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { houses, decorHouses } from './houses.js';
 import { XMAS } from './site.js';
-import { buildItem, catalog, moldingGeometry, trimMaterial, fetchModel, setDefer } from './products.js';
+import { buildItem, catalog, moldingGeometry, trimMaterial, fetchModel, setDefer, twinkle } from './products.js';
 import { warm } from './warm.js';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from '../vendor/addons/utils/BufferGeometryUtils.js';
@@ -276,10 +276,11 @@ export function buildWorld(scene) {
   box(scene, SL, 0.06, 4, flag(SL, 4), 0, 0, 20.6, { shadow: false, block: false });
   // Each procedural tree is swapped for a photoreal Poly Haven billboard (js/flora.js) once its atlas loads.
   const realTree = (model, x, z, h, build) => { const c0 = leafCards.length, objs = build(); flora.push({ model, x, z, h, rot: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 6.283, objs, cards: [c0, leafCards.length] }); };
+  const treeSpots = [];
   const tree = (x, z, s = 1) => {
     realTree('jacaranda_tree', x, z, 4.6 * s, () => [cyl(scene, 0.12 * s, 0.18 * s, 2 * s, 0x5b4330, x, 0, z),
       addMesh(ico, leafMats[1], x, 2.6 * s, z, 1.4 * s, 1.2 * s, 1.4 * s), addMesh(ico, leafMats[2], x + 0.5 * s, 3.4 * s, z - 0.3 * s, 1.0 * s, 0.9 * s, 1.0 * s)]);
-    colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: z - 0.25, maxZ: z + 0.25 });
+    colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: z - 0.25, maxZ: z + 0.25 }); treeSpots.push([x, z, s]);
   };
   const lamp = (x, z, dir) => {
     cyl(scene, 0.05, 0.07, 4.4, blackM, x, 0, z); box(scene, 0.06, 0.06, 0.9, blackM, x, 4.34, z + dir * 0.42, { block: false });
@@ -819,7 +820,7 @@ export function buildWorld(scene) {
     const mbx = dwx + (y.walk === 'curved' ? 4.0 : 1.6);
     mailbox(h.mailbox || 'classic', mbx, -3.0, h.num || '');
     const bnx = h.cx + w / 2 + 4.2; trashBin(bnx, -2.75); trashBin(bnx + 0.68, -2.75, 0.15);
-    const sign = label(h.name, h.blurb); sign.position.set(dwx, 3.9, 0.4); scene.add(sign);
+    const sign = label(h.name, h.blurb); sign.position.set(dwx, H + 1.1, 0.4); scene.add(sign);
     const sgx = dwx - 2.7, sgz = -3.0;
     for (const sx of [-0.78, 0.78]) box(scene, 0.15, 1.3, 0.15, S('cedar', 0.15, 1.3), sgx + sx, 0, sgz, { collide: true });
     box(scene, 1.95, 0.64, 0.08, S('cedar', 1.95, 0.64), sgx, 0.64, sgz);
@@ -1062,6 +1063,21 @@ export function buildWorld(scene) {
         x = nx; z = nz; rb.position.x = x; rb.position.z = z;
       });
     }
+  }
+  // Christmas page: strings of multicolour lights wound around every tree near the shop
+  if (XMAS) {
+    const near = treeSpots.filter(([x, z]) => Math.abs(x) < 45 && z > -30 && z < 25), per = 420, cols = [0xffd27a, 0xff3b30, 0x34c759, 0x0a84ff, 0xffcc00, 0xff9ff3];
+    const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 4), twinkle(new THREE.MeshBasicMaterial({ toneMapped: false })), near.length * per + near.length * 60);
+    const m4 = new THREE.Matrix4(), c = new THREE.Color(); let n = 0;
+    for (const [x, z, s] of near) {
+      for (let i = 0; i < per; i++) { // spiral over the canopy dome (both billboard and fallback canopy span ~1.8–4.6 m)
+        const u = i / per, y = (1.7 + u * 2.7) * s, a = u * 6.283 * 9 + (i % 3) * 2.1, r = (1.75 - Math.pow(u - 0.35, 2) * 2.4) * s * (0.85 + (i % 5) * 0.05);
+        m4.makeTranslation(x + Math.cos(a) * Math.max(0.3, r), y, z + Math.sin(a) * Math.max(0.3, r)); bulbs.setMatrixAt(n, m4); bulbs.setColorAt(n++, c.setHex(cols[i % cols.length]).multiplyScalar(1.6));
+      }
+      for (let i = 0; i < 60; i++) { const a = i * 0.9, y = 0.2 + i * 0.028 * s; m4.makeTranslation(x + Math.cos(a) * 0.2 * s, y, z + Math.sin(a) * 0.2 * s); bulbs.setMatrixAt(n, m4); bulbs.setColorAt(n++, c.setHex(0xffd27a).multiplyScalar(1.6)); }
+    }
+    bulbs.count = n; bulbs.frustumCulled = false; scene.add(bulbs);
+    for (const [x, z, s] of near) glow(x, 3 * s, z, 2.4 * s);
   }
   // Christmas page: huge snow-capped ranges on the horizon, like the Wasatch above Salt Lake City (no fog so they stay crisp)
   if (XMAS) {

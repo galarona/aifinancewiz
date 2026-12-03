@@ -59,14 +59,18 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   let start = +sessionStorage.getItem('shop3d.start'); if (!start) { start = Date.now(); sessionStorage.setItem('shop3d.start', start); }
   const slot = Math.floor(start / (HUNT.slotMinutes * 60000)), claimed = () => get('tickets', []);
   const tickets = [];
-  const tGeo = new THREE.BoxGeometry(0.17, 0.006, 0.09), tMat = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.85, roughness: 0.22, emissive: 0xb8860b, emissiveIntensity: 0.55 });
+  const tGeo = new THREE.BoxGeometry(0.17, 0.09, 0.006), tMat = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.85, roughness: 0.22, emissive: 0xb8860b, emissiveIntensity: 0.25 });
   for (const h of houses) {
     const id = h.data.id, r = rng(hash(`${slot}:${id}`)), win = r() < HUNT.chance, k = `${slot}:${id}`;
     if (!win || claimed().includes(k)) { tickets.push({ id, name: h.data.name, has: win, found: win }); continue; }
     const pool = shoppables.filter((it) => it.userData.house === id).map((it) => ({ it, b: new THREE.Box3().setFromObject(it) })).filter(({ b }) => b.max.y < 2.1 && b.max.y > 0.3 && b.max.z < -8.3);
     if (!pool.length) continue;
     const { it, b } = pool[Math.floor(r() * pool.length)], m = new THREE.Mesh(tGeo, tMat);
-    m.position.set((b.min.x + b.max.x) / 2, b.max.y + 0.05, (b.min.z + b.max.z) / 2); m.userData.ticket = { k, id, item: it, cents: Math.round((HUNT.minCents + r() * (HUNT.maxCents - HUNT.minCents)) / 100) * 100, y: m.position.y };
+    // tucked upright behind the product, only its top edge and one corner peeking out
+    const fw = it.getWorldDirection(new THREE.Vector3()).setY(0); if (fw.lengthSq() < 1e-4) fw.set(0, 0, 1); fw.normalize();
+    const c = b.getCenter(new THREE.Vector3()), back = Math.abs(fw.x) * (b.max.x - b.min.x) / 2 + Math.abs(fw.z) * (b.max.z - b.min.z) / 2 + 0.012, side = (r() < 0.5 ? -1 : 1) * Math.min(0.05, (b.max.x - b.min.x + b.max.z - b.min.z) / 8);
+    m.position.set(c.x - fw.x * back + fw.z * side, Math.max(b.min.y + 0.045, b.max.y - 0.025), c.z - fw.z * back - fw.x * side);
+    m.rotation.set(0, Math.atan2(fw.x, fw.z), side > 0 ? -0.18 : 0.18); m.userData.ticket = { k, id, item: it, cents: Math.round((HUNT.minCents + r() * (HUNT.maxCents - HUNT.minCents)) / 100) * 100, y: m.position.y };
     scene.add(m); tickets.push({ id, name: h.data.name, has: true, found: false, mesh: m });
   }
   let ready = !HUNT.api;
@@ -97,8 +101,7 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   function update(dt, now) {
     for (const t of tickets) if (t.mesh) {
       const m = t.mesh, d = m.userData.ticket; m.visible = ready && shown(d.item); if (!m.visible) continue;
-      m.rotation.y += dt * 1.5; m.position.y = d.y + Math.sin(now / 400) * 0.015;
-      if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < 0.7) claim(t);
+      if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < 0.4) claim(t);
     }
   }
 
@@ -111,7 +114,7 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
     const left = tickets.filter((t) => t.has && !t.found && !t.taken), mins = HUNT.slotMinutes, next = new Date((slot + 1) * mins * 60000);
     body.innerHTML = `<h3>Golden ticket hunt</h3><p class="m">You started shopping at ${new Date(start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. That time decides which stores hide a golden ticket this visit, and where.</p>
       <p><span class="gold">${left.length}</span> ticket${left.length === 1 ? '' : 's'} still hidden${left.length ? ' in: ' + left.map((t) => t.name).join(', ') : ''}. Each is worth ${money(HUNT.minCents)}–${money(HUNT.maxCents)} in shopping credit.${HUNT.api ? ' One ticket per store per day: the first shopper to find it wins, and it disappears for everyone else.' : ''}</p>
-      <p class="m">Look on top of products inside the stores for a spinning gold ticket, then tap it or walk up to it. Open a new tab after ${next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} for a new hunt.</p>`;
+      <p class="m">Look closely behind products inside the stores for the edge of a gold ticket peeking out, then tap it. Open a new tab after ${next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} for a new hunt.</p>`;
   }
   const SEG = [['$1', 100, 24], ['$5', 500, 10], ['Try again', 0, 18], ['$2', 200, 20], ['$10', 1000, 4], ['$3', 300, 16], ['Try again', 0, 18], ['$25', 2500, 1]];
   let wheelTurn = 0;

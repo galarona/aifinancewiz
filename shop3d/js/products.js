@@ -221,7 +221,28 @@ function dots(g, pts, r, mat, seg = 8, sy = 1) {
   const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, seg, Math.max(4, seg - 2)), typeof mat === 'number' ? M(mat) : mat, pts.length), o = new THREE.Object3D();
   pts.forEach(([x, y, z, s = 1], i) => { o.position.set(x, y, z); o.scale.set(s, s * sy, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); g.add(m); return m;
 }
-const ledM = () => M(0xffe2a0, { emissive: 0xffc35a, emissiveIntensity: 2.2 });
+// Christmas bulbs twinkle: each light fades in and out on its own phase (seeded from its position), like stars.
+export const twinkleTime = { value: 0 };
+export function twinkle(mat) {
+  mat.customProgramCacheKey = () => 'twinkle-' + mat.type;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = twinkleTime;
+    sh.vertexShader = 'uniform float uTime;\nvarying float vTw;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec3 ip = instanceMatrix[3].xyz;
+      #else
+        vec3 ip = vec3(0.0);
+      #endif
+      ip += modelMatrix[3].xyz;
+      float ph = fract(sin(dot(ip, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+      vTw = 0.12 + 0.88 * pow(0.5 + 0.5 * sin(uTime * (0.7 + ph * 1.8) + ph * 6.2832), 2.0);`);
+    sh.fragmentShader = 'varying float vTw;\n' + (mat.isMeshBasicMaterial
+      ? sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vTw;')
+      : sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vTw; diffuseColor.rgb *= 0.55 + 0.45 * vTw;'));
+  };
+  return mat;
+}
+const ledM = () => twinkle(M(0xffe2a0, { emissive: 0xffc35a, emissiveIntensity: 2.2 }));
 // cone-layered fir; returns surface points for ornaments
 function fir(g, H, R, color, seed, layers = 7) {
   xs = seed; const pts = [], mat = M(color, { roughness: 0.95, flatShading: true });
@@ -636,6 +657,7 @@ const envato = [
   E(186, 'tiki', [0.18, 1.7, 0.18], 'Bamboo Tiki Torch, 5 ft', 'TIKI Brand', 2499, 'Patio & Garden', 4.5, 7640, ['Natural bamboo', '12 oz fuel canister', 'Ground stake'], { model: 'vendor/models/p/xtiki.bin' }),
   E(187, 'atv', [1.2, 1.15, 1.95], 'Sport ATV Quad Bike, 450 cc, Red', 'Can-Am', 899900, 'Sports & Outdoors', 4.6, 210, ['449 cc single cylinder', 'Electric start', 'Independent suspension'], { model: 'vendor/models/p/xatv.bin' }),
   E(194, 'golfcart', [1.25, 1.8, 2.45], 'Electric Golf Cart, 2-Seat Utility Vehicle, Beige', 'Club Car', 949900, 'Sports & Outdoors', 4.6, 188, ['48 V electric drive', 'Canopy roof and windshield', 'Rear cargo deck'], { model: 'vendor/models/p/xgolfcart.bin' }),
+  E(240, 'mortar', [0.17, 0.16, 0.14], 'Carrara Marble Mortar and Pestle Set', 'Fox Run', 3499, 'Home & Kitchen', 4.7, 6420, ['Solid white Carrara marble', 'Unpolished grinding bowl', '2 cup capacity'], { model: 'vendor/models/p/xmortar.bin' }),
   E(195, 'deliverybike', [0.6, 1.1, 1.85], 'Delivery Bike with Front Basket and Whitewall Tires', 'Worksman', 64900, 'Sports & Outdoors', 4.5, 342, ['Steel cargo frame', 'Front basket rack', 'Whitewall balloon tires'], { model: 'vendor/models/p/xbike.bin' }),
 ];
 

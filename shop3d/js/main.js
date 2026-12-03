@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildWorld, FRONT_Z, BACK_PATH_Z } from './world.js';
-import { buildItem, money, amazonUrl, catalog, builders, modelOf, fetchModel, lazy } from './products.js';
+import { buildItem, money, amazonUrl, catalog, builders, modelOf, fetchModel, lazy, twinkleTime } from './products.js';
 import { onProgress } from './progress.js';
 import { modelViews } from './modelviews.js';
 import { tourSteps, houseTours } from './tour.js';
@@ -268,7 +268,7 @@ addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) ret
 
 // house picker
 let pickedHouse = null;
-$('housesList').innerHTML = houses.map((h, i) => `<button data-i="${i}"><b>${h.data.name}</b><span>${h.data.blurb} · ${new Set(shoppables.filter((s) => s.userData.house === h.data.id).map((s) => s.userData.key)).size} items</span></button>`).join('');
+$('housesList').innerHTML = houses.map((h, i) => `<button data-i="${i}"><b>${h.data.name}</b><span>${h.data.blurb} · ${new Set(shoppables.filter((s) => s.userData.house === h.data.id).map((s) => s.userData.key)).size} items</span></button>`).join('') + (XMAS || houses.length < 2 ? '' : '<a href="xmas.html" style="display:block;padding:8px 6px;color:#b3121c;font-weight:600;text-decoration:none">Holly &amp; Pine Christmas shop →</a>');
 $('housesList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const h = houses[+b.dataset.i]; pickedHouse = h; nav = null; stopTour(); setMode('walk'); Object.assign(player, { x: h.door.x + (h.data.yard.walk === 'curved' ? 2.4 : 0), z: 3, yaw: 0, pitch: -0.05 }); $('houses').classList.remove('open'); };
 $('bHouses').onclick = () => $('houses').classList.toggle('open');
 
@@ -604,7 +604,7 @@ if (CAPTURE) {
 } else {
   if (loading) openShop();
   let last = performance.now();
-  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading || shopOpen) { shopViews?.frame(); if (openItem) renderPreview(); } else { update(dt); games?.update(dt, now); render(); } requestAnimationFrame(frame); };
+  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; twinkleTime.value = now / 1000; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading || shopOpen) { shopViews?.frame(); if (openItem) renderPreview(); } else { update(dt); games?.update(dt, now); render(); } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }
