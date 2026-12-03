@@ -318,7 +318,7 @@ async function openShop() {
       const p = catalog[k], el = document.createElement('div'); el.className = 'tile'; el.dataset.cat = p.cat; el.dataset.q = [p.title, p.brand, p.cat, ...(p.bullets || [])].join(' ').toLowerCase();
       el.innerHTML = `<div class="view"></div><div class="lbl">${n ? `<b>#${n}</b> ` : ''}${p.title}<div class="price">${money(p.cents)} ${p.stars ? `<span class="muted">★ ${p.stars}</span>` : '<span class="muted">Etsy</span>'}</div></div>`;
       $('shopGrid').append(el);
-      shopViews.add(el.querySelector('.view'), async () => ({ obj: buildItem(k) }));
+      shopViews?.add(el.querySelector('.view'), async () => ({ obj: buildItem(k) }));
       el.onclick = () => { if (shopQ.q) logger.event('search_click', { query: shopQ.q, where: shopQ.from, item: k }); const it = buildItem(k); it.userData.house = where[k]; openCard(it); };
     }
       const cats = [...new Set(keys.map(({ k }) => catalog[k].cat))].sort((a, b) => (a === 'Cars' ? -1 : b === 'Cars' ? 1 : a.localeCompare(b)));
@@ -338,7 +338,7 @@ async function openShop() {
       pick('All');
       if (loading) for (const t of $('shopGrid').children) if (t.dataset.cat !== 'Cards & Gifts') t.style.display = 'none'; // loading screen shows only the greeting cards
   }
-  shopViews.start();
+  shopViews?.start();
 }
 const touches = (a, b) => { const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0); return (ox > 0.5 && oz > -0.05) || (oz > 0.5 && ox > -0.05); };
 const shopQ = { q: '', from: 'products', t: 0, last: '' };
