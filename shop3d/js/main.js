@@ -166,11 +166,11 @@ function openCard(item) {
   const cb = BUDGET.cats[p.cat], catAfter = cb ? cb.spent * 100 + cart.filter((q) => q.cat === p.cat).reduce((s, q) => s + q.cents, 0) + p.cents : 0;
   const house = houses.find((h) => h.data.id === item.userData.house);
   $('info').innerHTML = `<div class="muted">${house ? house.data.name + ' · ' : ''}${p.cat}</div><h3>${p.title}</h3>
-    <div class="muted">${p.brand} · ★ ${p.stars} (${p.reviews.toLocaleString()})</div><div class="price">${money(p.cents)}</div>
+    <div class="muted">${p.brand} · ${p.reviews ? `★ ${p.stars} (${p.reviews.toLocaleString()})` : 'New on Etsy'}</div><div class="price">${money(p.cents)}</div>
     <ul>${p.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>
     <div class="muted">Month after purchase: ${money(after)} / $${BUDGET.monthly}</div>${fmtBar(after / 100, BUDGET.monthly)}
     ${cb ? `<div class="muted">${p.cat}: ${money(catAfter)} / $${cb.limit}</div>${fmtBar(catAfter / 100, cb.limit)}` : ''}`;
-  $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon ? 'block' : 'none'; $('amzLink').textContent = amazonUrl(p); games?.onCard(item);
+  $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon || p.etsy ? 'block' : 'none'; $('amz').textContent = p.etsy ? 'Buy on Etsy' : 'Buy on Amazon'; $('amzView').textContent = p.etsy ? 'View on Etsy' : 'View on Amazon'; $('amzLink').textContent = amazonUrl(p); games?.onCard(item);
 }
 function closeCard() { $('panel').style.display = 'none'; openItem = null; for (const f of sAnims) f(0); sAnims = []; }
 function addToCart() { if (!openItem) return; const p = openItem.userData.product; cart.push(p); renderCart(); toast('Added to cart: ' + p.title); closeCard(); }
@@ -187,7 +187,7 @@ function drawTag(p) {
   g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.roundRect(4, 4, 504, 142, 26); g.fill(); g.fillStyle = '#ff9900'; g.beginPath(); g.roundRect(4, 116, 504, 30, [0, 0, 26, 26]); g.fill();
   g.fillStyle = '#111'; g.font = '600 32px -apple-system,system-ui,sans-serif'; let t = p.title; while (g.measureText(t).width > 470) t = t.slice(0, -2); if (t !== p.title) t += '…';
   g.fillText(t, 22, 50); g.font = '800 42px -apple-system,system-ui,sans-serif'; g.fillText(money(p.cents), 22, 100);
-  g.font = '600 24px -apple-system,system-ui,sans-serif'; g.fillStyle = '#555'; g.fillText('★ ' + p.stars + '   tap to view', 250, 100); tagTex.needsUpdate = true;
+  g.font = '600 24px -apple-system,system-ui,sans-serif'; g.fillStyle = '#555'; g.fillText((p.stars ? '★ ' + p.stars : 'On Etsy') + '   tap to view', 250, 100); tagTex.needsUpdate = true;
 }
 let hovered = null;
 function setGlow(item, on) {
@@ -301,7 +301,7 @@ async function openShop() {
     $('shopN').textContent = `${keys.length} items`;
     for (const { k, n } of keys) {
       const p = catalog[k], el = document.createElement('div'); el.className = 'tile'; el.dataset.cat = p.cat; el.dataset.q = [p.title, p.brand, p.cat, ...(p.bullets || [])].join(' ').toLowerCase();
-      el.innerHTML = `<div class="view"></div><div class="lbl">${n ? `<b>#${n}</b> ` : ''}${p.title}<div class="price">${money(p.cents)} <span class="muted">★ ${p.stars}</span></div></div>`;
+      el.innerHTML = `<div class="view"></div><div class="lbl">${n ? `<b>#${n}</b> ` : ''}${p.title}<div class="price">${money(p.cents)} ${p.stars ? `<span class="muted">★ ${p.stars}</span>` : '<span class="muted">Etsy</span>'}</div></div>`;
       $('shopGrid').append(el);
       shopViews.add(el.querySelector('.view'), async () => ({ obj: buildItem(k) }));
       el.onclick = () => { if (shopQ.q) logger.event('search_click', { query: shopQ.q, where: shopQ.from, item: k }); const it = buildItem(k); it.userData.house = where[k]; openCard(it); };

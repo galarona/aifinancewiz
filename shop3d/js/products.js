@@ -76,6 +76,18 @@ export const catalog = {
   giftbag: P(202, 'Tartan Plaid Gift Bags with Rope Handles, Set of 2', 'Holly & Pine', 2400, 'Holiday', 4.6, 2210, ['Red & green tartan', 'Tissue included', 'Reusable']),
   wickerbasket: P(203, 'Seagrass Basket of Red Glass Ornaments', 'Holly & Pine', 4500, 'Holiday', 4.6, 734, ['24 glossy red ornaments', 'Woven seagrass basket', 'Table centerpiece']),
   bearglass: P(204, 'Holiday Teddy Bear Tumblers, Set of 4', 'Holly & Pine', 3200, 'Holiday', 4.7, 1290, ['Printed bear with red scarf', '14 oz glass', 'Dishwasher safe']),
+  etsyfirecat: { ...P(300, 'Menifee California Fireplace Cat Christmas Mug', 'LittleWaveStudiosLLC', 2070, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 22, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4623595396/menifee-california-fireplace-cat' },
+  etsycatmagnet: { ...P(301, 'Christmas Cat Fireplace Scene Custom Shape Magnet', 'LittleWaveStudiosLLC', 1143, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 22, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4623581839/christmas-cat-fireplace-scene-custom' },
+  etsyjeepmug: { ...P(302, 'Christmas Red Jeep in Snowy Village Accent Mug in Menifee CA', 'LittleWaveStudiosLLC', 1628, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 22, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4623561640/christmas-red-jeep-in-snowy-village' },
+  etsybearmug: { ...P(303, 'Christmas Bear Menifee CA Accent Mug, Red & Green Sweater', 'LittleWaveStudiosLLC', 1628, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 22, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4623546241/christmas-bear-menifee-ca-accent-mug' },
+  etsybearmug2: { ...P(304, 'Christmas Bear Menifee CA Accent Mug, Knit Sweater', 'LittleWaveStudiosLLC', 1628, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 22, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4623536815/christmas-bear-menifee-ca-accent-mug' },
+  etsydogsmug: { ...P(305, 'Cozy Cabin Christmas Dogs Accent Mug', 'LittleWaveStudiosLLC', 2070, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 22, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4623568501/cozy-cabin-christmas-dogs-accent-mug' },
+  etsyhanukkahmug: { ...P(306, 'Hanukkah Winter Bear Animals Ski Lodge Scene Accent Mug Gift', 'LittleWaveStudiosLLC', 1712, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 16, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4618561217/hanukkah-winter-bear-animals-ski-lodge' },
+  etsybearpatch: { ...P(307, 'Bear Family Cabin Scene Embroidered Patch', 'LittleWaveStudiosLLC', 3032, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Charlotte, NC', 'Listed Nov 16, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4618555185/bear-family-cabin-scene-embroidered' },
+  etsypillow: { ...P(308, 'Vintage Carpenter Illustration Woven Pillow', 'LittleWaveStudiosLLC', 4983, 'Home Decor', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 16, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4618338656/vintage-carpenter-illustration-woven' },
+  etsypetbed: { ...P(309, 'Sailor Cat Pet Bed, Nautical Striped Cushion', 'LittleWaveStudiosLLC', 7500, 'Pet Supplies', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 16, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4618331753/sailor-cat-pet-bed-nautical-striped' },
+  etsyteddymug: { ...P(310, 'Christmas Teddy Bear Accent Mug, Plaid Shirt and Holiday Tree Pattern', 'LittleWaveStudiosLLC', 2712, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 15, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4618294292/christmas-teddy-bear-accent-mug-plaid' },
+  etsysiamesemug: { ...P(311, 'Siamese Cat Autumn Feast Thanksgiving Mug, Vintage Kitchen Scene', 'LittleWaveStudiosLLC', 2712, 'Holiday', 0, 0, ['Sold on Etsy by LittleWaveStudiosLLC', 'Ships from Hialeah, FL', 'Listed Nov 15, 2026']), etsy: true, url: 'https://www.etsy.com/listing/4618278179/siamese-cat-autumn-feast-mug-vintage' },
   santamug: P(205, 'Santa Face Stoneware Mugs, Set of 2', 'Holly & Pine', 2800, 'Holiday', 4.8, 1876, ['Hand-painted Santa', 'Green glaze inside', '14 oz']),
   gingermug: P(206, 'Gingerbread Man Mugs, Set of 2', 'Holly & Pine', 3000, 'Holiday', 4.7, 1302, ['Hand-painted gingerbread', 'Red glaze inside', '16 oz']),
   ornamug: P(207, 'Red Ornament Mugs with Teal Interior, Set of 2', 'Holly & Pine', 2600, 'Holiday', 4.6, 958, ['Vintage ornament print', 'Stoneware', 'Microwave safe']),
@@ -257,6 +269,33 @@ function xmug(g, x, z, side, inner, handle, r = 0.045, h = 0.1) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.92, h, 24, 1, true), side); m.position.set(x, h / 2, z); m.castShadow = true; g.add(m);
   const t = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 24), M(inner, { roughness: 0.3 })); t.rotation.x = -Math.PI / 2; t.position.set(x, h - 0.008, z); g.add(t);
   const hd = new THREE.Mesh(new THREE.TorusGeometry(h * 0.27, 0.008, 8, 16), typeof handle === 'number' ? M(handle, { roughness: 0.3 }) : handle); hd.position.set(x + r + 0.01, h * 0.52, z); g.add(hd);
+}
+// Real Etsy listings: the listing photo, cropped to the product, is the printed face of a simple 3D shape.
+const etsyMat = (id, [u0, u1, v0, v1], o = {}) => {
+  const k = `etsy/${id}.jpg#${u0},${v0}`; let t = cardTex.get(k);
+  if (!t) { t = cardLoader.load(`etsy/${id}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(u1 - u0, v1 - v0); t.offset.set(u0, v0); cardTex.set(k, t); }
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, ...o });
+};
+function etsyMug(g, id, crop, inner) {
+  const r = 0.045, h = 0.1; xmug(g, 0, 0, M(0xffffff, { roughness: 0.3 }), inner, inner, r, h);
+  const f = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.004, r * 0.924, h * 0.86, 32, 1, true, -1.45, 2.9), etsyMat(id, crop, { roughness: 0.3 }));
+  f.position.y = h / 2; f.castShadow = true; g.add(f);
+}
+function etsyMagnet(g, id, crop) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.078, 0.005), [...Array(4).fill(M(0xf4f1ea)), etsyMat(id, crop), M(0x222222)]);
+  m.position.set(0, 0.04, 0); m.rotation.x = -0.18; m.castShadow = true; g.add(m);
+}
+function etsyPatch(g, id, crop) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.087, 0.006), [...Array(4).fill(M(0x2a2a2a, { roughness: 1 })), etsyMat(id, crop, { roughness: 0.95 }), M(0xe8e4da, { roughness: 1 })]);
+  m.position.set(0, 0.045, 0); m.rotation.x = -0.18; m.castShadow = true; g.add(m);
+}
+function etsyPillow(g, id, crop) {
+  const side = M(0xd9d3c7, { roughness: 1 }), m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.12), [side, side, side, side, etsyMat(id, crop, { roughness: 0.95 }), side]);
+  m.position.set(0, 0.21, 0); m.rotation.x = -0.1; m.castShadow = true; g.add(m);
+}
+function etsyPetbed(g, id, crop) {
+  const side = M(0x223a5e, { roughness: 1 }), m = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.14, 0.64), [side, side, etsyMat(id, crop, { roughness: 0.95 }), side, side, side]);
+  m.position.y = 0.07; m.castShadow = true; g.add(m);
 }
 const mugTex = (k, bg, draw) => M(0xffffff, { roughness: 0.3, map: xCanvas(k, 256, 96, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) draw(x, 32 + i * 64, h / 2); }) });
 
@@ -512,6 +551,18 @@ export const builders = {
     const gm = glass(0xe9f3f6, 0.35), dm = M(0xffffff, { transparent: true, roughness: 0.3, map: xCanvas('bear', 256, 96, (x, w, h) => { for (let i = 0; i < 4; i++) { const cx = 32 + i * 64, cy = 52; x.fillStyle = '#8a5a34'; for (const [dx, dy, r] of [[-11, -16, 7], [11, -16, 7], [0, -2, 15], [0, 22, 14]]) { x.beginPath(); x.arc(cx + dx, cy + dy, r, 0, 6.283); x.fill(); } x.fillStyle = '#d8b48a'; x.beginPath(); x.arc(cx, cy + 2, 6, 0, 6.283); x.fill(); x.fillStyle = '#c0141e'; x.fillRect(cx - 14, cy + 10, 28, 6); x.fillRect(cx + 6, cy + 12, 6, 14); x.fillStyle = '#111'; x.fillRect(cx - 6, cy - 6, 3, 3); x.fillRect(cx + 3, cy - 6, 3, 3); } }) });
     [[-0.07, -0.07], [0.07, -0.07], [-0.07, 0.07], [0.07, 0.07]].forEach(([x, z]) => { cyl(g, 0.042, 0.036, 0.13, gm, x, 0, z, 20); const d = new THREE.Mesh(new THREE.CylinderGeometry(0.0425, 0.0365, 0.09, 20, 1, true), dm); d.position.set(x, 0.065, z); g.add(d); });
   },
+  etsyfirecat: (g) => etsyMug(g, '4623595396', [0.263, 0.737, 0.158, 0.763], 0xd08a92),
+  etsycatmagnet: (g) => etsyMagnet(g, '4623581839', [0.253, 0.756, 0.339, 0.661]),
+  etsyjeepmug: (g) => etsyMug(g, '4623561640', [0.263, 0.737, 0.158, 0.763], 0xd08a92),
+  etsybearmug: (g) => etsyMug(g, '4623546241', [0.263, 0.737, 0.158, 0.763], 0xd08a92),
+  etsybearmug2: (g) => etsyMug(g, '4623536815', [0.263, 0.737, 0.158, 0.763], 0xd08a92),
+  etsydogsmug: (g) => etsyMug(g, '4623568501', [0.263, 0.737, 0.158, 0.763], 0x141414),
+  etsyhanukkahmug: (g) => etsyMug(g, '4618561217', [0.290, 0.750, 0.210, 0.710], 0xd08a92),
+  etsybearpatch: (g) => etsyPatch(g, '4618555185', [0.112, 0.886, 0.239, 0.758]),
+  etsypillow: (g) => etsyPillow(g, '4618338656', [0.158, 0.825, 0.158, 0.849]),
+  etsypetbed: (g) => etsyPetbed(g, '4618331753', [0.065, 0.939, 0.104, 0.839]),
+  etsyteddymug: (g) => etsyMug(g, '4618294292', [0.263, 0.737, 0.158, 0.763], 0xd08a92),
+  etsysiamesemug: (g) => etsyMug(g, '4618278179', [0.263, 0.737, 0.158, 0.763], 0xd08a92),
   santamug: (g) => {
     const m = mugTex('santa', '#f6f3ec', (x, cx, cy) => { x.fillStyle = '#f2c9a8'; x.beginPath(); x.arc(cx, cy, 15, 0, 6.283); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy + 14, 15, 0, 3.14); x.fill(); x.fillStyle = '#c0141e'; x.beginPath(); x.moveTo(cx - 17, cy - 6); x.lineTo(cx + 17, cy - 6); x.lineTo(cx + 10, cy - 34); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.fillRect(cx - 18, cy - 9, 36, 6); x.beginPath(); x.arc(cx + 10, cy - 36, 5, 0, 6.283); x.fill(); x.fillStyle = '#222'; x.fillRect(cx - 7, cy - 1, 3, 3); x.fillRect(cx + 4, cy - 1, 3, 3); x.fillStyle = '#e88'; x.beginPath(); x.arc(cx, cy + 4, 3, 0, 6.283); x.fill(); });
     xmug(g, -0.06, 0, m, 0x2f6b3a, 0xf6f3ec); xmug(g, 0.07, 0.03, m, 0x2f6b3a, 0xf6f3ec);
