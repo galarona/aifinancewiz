@@ -532,6 +532,13 @@ export function buildWorld(scene) {
       box(g, w + 0.06, 0.08, 0.46, bb, 0, top, 0); box(g, w - 0.1, 0.012, 0.02, lampGlass, 0, top - 0.012, 0.15, { shadow: false, block: false });
       return { surface: () => f.items.forEach((keys, i) => keys.length && place(g, keys, w - 0.3, levels[i], 0.0, f.house)) };
     },
+    // wishlist plinth: small items sit on a white pedestal, large ones on a low platform
+    wishspot: (g, f) => ({ surface: () => {
+      if (!catalog[f.key]) return;
+      const it = buildItem(f.key), b = new THREE.Box3().setFromObject(it), s = b.getSize(new THREE.Vector3()), big = s.y > 1.1 || Math.max(s.x, s.z) > 1.1;
+      const ph = big ? 0.06 : 0.72, pw = big ? Math.max(s.x, s.z, 0.8) + 0.3 : 0.75;
+      box(g, pw, ph, pw, shelfWhiteM, 0, 0, 0); it.position.set(-(b.min.x + b.max.x) / 2, ph - b.min.y, -(b.min.z + b.max.z) / 2); g.add(it); register(it, f.house);
+    } }),
     roundtable: (g, f) => {
       const r = f.rad || 0.75, h = f.h || 0.78, wm = woodM(), add = (geo, y) => { const o = new THREE.Mesh(geo, wm); o.position.y = y; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
       add(new THREE.CylinderGeometry(r, r, 0.05, 40), h - 0.025); add(new THREE.CylinderGeometry(0.09, 0.13, h - 0.1, 16), h / 2); add(new THREE.CylinderGeometry(0.42, 0.46, 0.05, 28), 0.025);

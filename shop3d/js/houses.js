@@ -1,4 +1,4 @@
-import { XMAS } from './site.js';
+import { XMAS, WISH } from './site.js';
 // Floorplans. Each house is data only; world.js turns it into 3D.
 // House-local frame: x across the front (-w/2..w/2), z from the front wall (0) to the back wall (-d).
 // Walls: [x1, z1, x2, z2, gaps], gaps are [from, to] door openings along the wall.
@@ -747,4 +747,16 @@ const xmasStore = [{
     { t: 'item', key: 'wreath', x: 6, z: 0.16, y: 1.45 },
   ],
 }];
-export const houses = XMAS ? xmasStore : mainHouses;
+// One generated house showing every item from a shared wishlist link, on white plinths with an aisle down the middle.
+const wishHouse = WISH && (() => {
+  const keys = WISH.keys, xs = [-5.9, -3.7, -1.5, 1.5, 3.7, 5.9], rows = Math.max(2, Math.ceil(keys.length / xs.length)), d = Math.max(8, rows * 2.4 + 2.5);
+  return [{
+    id: 'wish', name: WISH.who ? `${WISH.who}'s Wishlist` : 'Wishlist House', signSub: 'Gift Registry', blurb: 'tap any item to buy it as a gift', cx: 0, mailbox: 'modern', num: '1', exterior: { wall: 'board', cap: 0x1c1c1e }, interiorWall: 0xf5f3ef,
+    w: 14, d, siding: 'board', doorX: 0, door: { style: 'glass', double: true }, roof: { kind: 'flat', overhang: 0.6 }, facade: [],
+    yard: { walk: 'wide', walkW: 3.0, lights: 'path', plants: ['box', 'grass', 'red', 'box', 'grass', 'red'] },
+    rooms: [{ name: 'Wishlist', x0: -7, x1: 7, z0: -d, z1: 0, floor: 'wood', theme: 0x8a1c24 }], accents: [], walls: [],
+    windows: [['front', -4.6, 3, 'tall'], ['front', 4.6, 3, 'tall']],
+    furniture: keys.map((key, i) => ({ t: 'wishspot', key, x: xs[i % xs.length], z: -2 - Math.floor(i / xs.length) * 2.4 })),
+  }];
+})();
+export const houses = wishHouse || (XMAS ? xmasStore : mainHouses);

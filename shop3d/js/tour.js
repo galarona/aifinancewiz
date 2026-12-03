@@ -1,6 +1,6 @@
 // Scripted walk-through used by "Full tour" / "Start tour" and the video recorder.
 // yaw: 0 faces -z (into the houses), PI faces +z (the street), -PI/2 faces +x, PI/2 faces -x.
-import { XMAS } from './site.js';
+import { XMAS, WISH } from './site.js';
 const PI = Math.PI;
 const mainSteps = [
   { x: -41, z: -0.3, yaw: -PI / 2 },
@@ -76,5 +76,12 @@ const xmasSteps = [
   { turn: 0, rate: 1.2 },
   { caption: 'Holly & Pine from above', aerial: 8 },
 ];
-export const tourSteps = XMAS ? xmasSteps : mainSteps;
-export const houseTours = XMAS ? {} : mainTours;
+const wishSteps = [
+  { x: -16, z: -0.3, yaw: -PI / 2 },
+  { caption: `${WISH?.who ? WISH.who + "'s" : 'A'} wishlist house: every gift they want, ready to buy`, go: [0, -0.3], speed: 2.4 },
+  { turn: 0, rate: 1.6 }, { go: [0, -6.4], speed: 1.6 }, { go: [0, -9.6], speed: 1.4 },
+  { turn: 1.0, rate: 0.9 }, { turn: -1.0, rate: 0.9 }, { turn: 0, rate: 1.2 },
+  { caption: 'Wishlist house from above', aerial: 8 },
+];
+export const tourSteps = WISH ? wishSteps : XMAS ? xmasSteps : mainSteps;
+export const houseTours = XMAS || WISH ? {} : mainTours;

@@ -1,0 +1,161 @@
+// Golden-ticket hunt, prize spinner, puzzles, wishlist sharing and "share this spot" links.
+// Everything is client-side (localStorage); see IDEAS.md for ways to enforce single winners with a tiny backend.
+import * as THREE from 'three';
+import { catalog, money } from './products.js';
+import { WISH } from './site.js';
+
+// Hunt settings. A visit's start time picks a 15-minute slot; the slot seeds which stores hide a ticket and where.
+export const HUNT = {
+  slotMinutes: 15, chance: 0.5, minCents: 500, maxCents: 2500,
+  claimUrl: '', // optional: GET endpoint (e.g. Google Form / Apps Script / Worker) told about each claim; first claim per slot wins there
+};
+const LS = globalThis.localStorage, today = () => new Date().toISOString().slice(0, 10);
+const get = (k, d) => { try { return JSON.parse(LS.getItem('shop3d.' + k)) ?? d; } catch { return d; } };
+const set = (k, v) => LS.setItem('shop3d.' + k, JSON.stringify(v));
+export const credit = () => get('credit', 0);
+function addCredit(cents, why) { set('credit', credit() + cents); const h = get('creditLog', []); h.unshift({ cents, why, t: Date.now() }); set('creditLog', h.slice(0, 30)); }
+const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const rng = (seed) => () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 0x6d2b79f5 >>> 0) / 4294967296);
+export const wishlist = () => get('wish', []);
+const daily = (k, max) => { const d = get('daily.' + k, {}); return d.day === today() ? d : { day: today(), n: 0, max }; };
+const useDaily = (k, max) => { const d = daily(k, max); d.n++; set('daily.' + k, d); };
+
+const css = `
+.gbtn{position:fixed;z-index:6;top:calc(110px + env(safe-area-inset-top));width:44px;height:44px;border-radius:22px;border:0;display:flex;align-items:center;justify-content:center;color:#1d1d1f;cursor:pointer;padding:0}
+#gm{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;font:14px -apple-system,system-ui,sans-serif}
+#gm .box{background:#fff;border-radius:18px;width:min(420px,94vw);max-height:88vh;overflow:auto;padding:14px 16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#gm .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}#gm .tabs button,#gm .b{border:0;border-radius:10px;padding:8px 12px;background:#f0f0f3;font:600 14px inherit;cursor:pointer}
+#gm .tabs button.on,#gm .b.p{background:#1d1d1f;color:#fff}#gm h3{margin:6px 0}#gm .m{color:#666;font-size:13px}#gm .gold{color:#a77b00;font-weight:700}
+#gm ul{padding-left:18px;margin:6px 0}#gm li{margin:3px 0}#gm input{border:1px solid #ccc;border-radius:8px;padding:8px;font:inherit;width:100%;box-sizing:border-box;margin:6px 0}
+#gm .x{float:right;border:0;background:none;font-size:22px;cursor:pointer}#wheelWrap{position:relative;width:260px;height:260px;margin:8px auto}
+#wheel{width:260px;height:260px;transition:transform 4.2s cubic-bezier(.12,.7,.15,1)}#wheelWrap:after{content:'';position:absolute;left:50%;top:-6px;margin-left:-11px;border:11px solid transparent;border-top:20px solid #1d1d1f}
+#gm .opts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#ticketFx{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;pointer-events:none}
+#ticketFx div{background:linear-gradient(135deg,#ffe27a,#d4a017 60%,#fff3b0);border-radius:14px;padding:22px 30px;font:800 22px -apple-system,system-ui,sans-serif;color:#5a3d00;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center}`;
+
+export function initGames({ player, setMode, houses, shoppables, scene, camera, canvas, toast, renderCart, openItemRef }) {
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
+  const icon = (p) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const bPlay = el(`<button class="card gbtn" aria-label="Games and credit" style="right:calc(64px + env(safe-area-inset-right))">${icon('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1"/>')}</button>`);
+  const bSpot = el(`<button class="card gbtn" aria-label="Share this spot" style="right:calc(116px + env(safe-area-inset-right))">${icon('<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>')}</button>`);
+  const gm = el(`<div id="gm"><div class="box"><button class="x" aria-label="Close">×</button><div class="tabs"></div><div class="body"></div></div></div>`);
+  const fx = el(`<div id="ticketFx"><div></div></div>`);
+  document.body.append(bPlay, bSpot, gm, fx);
+  const body = gm.querySelector('.body'), tabsEl = gm.querySelector('.tabs');
+  gm.querySelector('.x').onclick = () => { gm.style.display = 'none'; }; gm.onclick = (e) => { if (e.target === gm) gm.style.display = 'none'; };
+  const refresh = () => { renderCart(); };
+
+  // ---------- share links ----------
+  async function shareUrl(url, title) {
+    try { if (navigator.share) { await navigator.share({ title, url }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { prompt('Copy this link', url); }
+  }
+  const base = () => location.origin + location.pathname;
+  bSpot.onclick = () => shareUrl(`${base()}${location.search}#at=${player.x.toFixed(2)},${player.z.toFixed(2)},${player.yaw.toFixed(3)},${player.pitch.toFixed(3)}`, 'Meet me here in the 3D shop');
+  const at = /#at=([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)/.exec(location.hash);
+  if (at) { [player.x, player.z, player.yaw, player.pitch] = at.slice(1).map(Number); setMode('walk'); }
+
+  // ---------- golden tickets ----------
+  let start = +sessionStorage.getItem('shop3d.start'); if (!start) { start = Date.now(); sessionStorage.setItem('shop3d.start', start); }
+  const slot = Math.floor(start / (HUNT.slotMinutes * 60000)), claimed = () => get('tickets', []);
+  const tickets = [];
+  const tGeo = new THREE.BoxGeometry(0.17, 0.006, 0.09), tMat = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.85, roughness: 0.22, emissive: 0xb8860b, emissiveIntensity: 0.55 });
+  for (const h of houses) {
+    const id = h.data.id, r = rng(hash(`${slot}:${id}`)), win = r() < HUNT.chance, k = `${slot}:${id}`;
+    if (!win || claimed().includes(k)) { tickets.push({ id, name: h.data.name, has: win, found: win }); continue; }
+    const pool = shoppables.filter((it) => it.userData.house === id).map((it) => ({ it, b: new THREE.Box3().setFromObject(it) })).filter(({ b }) => b.max.y < 2.1 && b.max.y > 0.3 && b.max.z < -8.3);
+    if (!pool.length) continue;
+    const { it, b } = pool[Math.floor(r() * pool.length)], m = new THREE.Mesh(tGeo, tMat);
+    m.position.set((b.min.x + b.max.x) / 2, b.max.y + 0.05, (b.min.z + b.max.z) / 2); m.userData.ticket = { k, id, item: it, cents: Math.round((HUNT.minCents + r() * (HUNT.maxCents - HUNT.minCents)) / 100) * 100, y: m.position.y };
+    scene.add(m); tickets.push({ id, name: h.data.name, has: true, found: false, mesh: m });
+  }
+  const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  function claim(t) {
+    const d = t.mesh.userData.ticket; scene.remove(t.mesh); t.found = true; t.mesh = null; set('tickets', [...claimed(), d.k]);
+    const code = `GT-${slot.toString(36).toUpperCase()}-${hash(d.k + start).toString(36).slice(0, 5).toUpperCase()}`;
+    addCredit(d.cents, `Golden ticket · ${t.name}`); refresh();
+    if (HUNT.claimUrl) fetch(`${HUNT.claimUrl}${HUNT.claimUrl.includes('?') ? '&' : '?'}slot=${slot}&store=${d.id}&code=${code}&t=${Date.now()}`, { mode: 'no-cors' }).catch(() => {});
+    fx.firstChild.innerHTML = `GOLDEN TICKET!<br>+${money(d.cents)} shopping credit<div style="font-size:13px;font-weight:600;margin-top:6px">Code ${code}</div>`; fx.style.display = 'flex'; setTimeout(() => { fx.style.display = 'none'; }, 3200);
+  }
+  const ray = new THREE.Raycaster();
+  canvas.addEventListener('pointerup', (e) => {
+    const live = tickets.filter((t) => t.mesh && t.mesh.visible); if (!live.length) return;
+    ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+    const hit = ray.intersectObjects(live.map((t) => t.mesh), false)[0]; if (hit && hit.distance < 5) claim(live.find((t) => t.mesh === hit.object));
+  });
+  function update(dt, now) {
+    for (const t of tickets) if (t.mesh) {
+      const m = t.mesh, d = m.userData.ticket; m.visible = shown(d.item); if (!m.visible) continue;
+      m.rotation.y += dt * 1.5; m.position.y = d.y + Math.sin(now / 400) * 0.015;
+      if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < 0.7) claim(t);
+    }
+  }
+
+  // ---------- panel tabs ----------
+  const tabs = { Hunt: hunt, Spin: spin, Puzzles: puzzles, Wishlist: wish, Credit: wallet };
+  let cur = 'Hunt';
+  function show(name) { cur = name; tabsEl.innerHTML = Object.keys(tabs).map((k) => `<button class="${k === name ? 'on' : ''}">${k}</button>`).join(''); [...tabsEl.children].forEach((b) => { b.onclick = () => show(b.textContent); }); body.innerHTML = ''; tabs[name](); gm.style.display = 'flex'; }
+  bPlay.onclick = () => show(cur);
+  function hunt() {
+    const left = tickets.filter((t) => t.has && !t.found), mins = HUNT.slotMinutes, next = new Date((slot + 1) * mins * 60000);
+    body.innerHTML = `<h3>Golden ticket hunt</h3><p class="m">You started shopping at ${new Date(start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. That time decides which stores hide a golden ticket this visit, and where.</p>
+      <p><span class="gold">${left.length}</span> ticket${left.length === 1 ? '' : 's'} still hidden${left.length ? ' in: ' + left.map((t) => t.name).join(', ') : ''}. Each is worth ${money(HUNT.minCents)}–${money(HUNT.maxCents)} in shopping credit.</p>
+      <p class="m">Look on top of products inside the stores for a spinning gold ticket, then tap it or walk up to it. Open a new tab after ${next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} for a new hunt.</p>`;
+  }
+  const SEG = [['$1', 100, 24], ['$5', 500, 10], ['Try again', 0, 18], ['$2', 200, 20], ['$10', 1000, 4], ['$3', 300, 16], ['Try again', 0, 18], ['$25', 2500, 1]];
+  let wheelTurn = 0;
+  function spin() {
+    const d = daily('spin', 1), left = d.max - d.n;
+    body.innerHTML = `<h3>Daily prize spinner</h3><p class="m">One free spin a day for shopping credit.</p><div id="wheelWrap"><canvas id="wheel" width="520" height="520"></canvas></div><div style="text-align:center"><button class="b p" id="spinGo" ${left > 0 ? '' : 'disabled'}>${left > 0 ? 'Spin' : 'Come back tomorrow'}</button><p id="spinRes" class="gold"></p></div>`;
+    const c = body.querySelector('#wheel'), g = c.getContext('2d'), n = SEG.length, cols = ['#c8102e', '#f4efe4', '#1f5c3a', '#f2c94c'];
+    SEG.forEach(([l], i) => { const a0 = -Math.PI / 2 + (i - 0.5) * 2 * Math.PI / n, a1 = a0 + 2 * Math.PI / n; g.beginPath(); g.moveTo(260, 260); g.arc(260, 260, 250, a0, a1); g.fillStyle = cols[i % 4]; g.fill(); g.save(); g.translate(260, 260); g.rotate((a0 + a1) / 2); g.fillStyle = i % 4 === 1 || i % 4 === 3 ? '#1d1d1f' : '#fff'; g.font = '800 34px system-ui'; g.textAlign = 'right'; g.fillText(l, 232, 12); g.restore(); });
+    g.beginPath(); g.arc(260, 260, 34, 0, 7); g.fillStyle = '#1d1d1f'; g.fill(); c.style.transform = `rotate(${wheelTurn}deg)`;
+    body.querySelector('#spinGo').onclick = (e) => {
+      e.target.disabled = true; useDaily('spin', 1); let w = Math.random() * SEG.reduce((s, x) => s + x[2], 0), i = 0; while ((w -= SEG[i][2]) > 0) i++;
+      wheelTurn += 360 * 6 + ((360 - i * 360 / n) - (wheelTurn % 360) + 360) % 360; c.style.transform = `rotate(${wheelTurn}deg)`;
+      setTimeout(() => { const [l, cents] = SEG[i]; if (cents) { addCredit(cents, 'Prize spinner'); refresh(); } body.querySelector('#spinRes').textContent = cents ? `You won ${l} in credit!` : 'No prize this time. Try again tomorrow.'; e.target.textContent = 'Come back tomorrow'; }, 4300);
+    };
+  }
+  const WORDS = ['WREATH', 'ORNAMENT', 'GARLAND', 'LANTERN', 'ESPRESSO', 'CANDLE', 'PILLOW', 'BLANKET', 'REINDEER', 'NUTCRACKER', 'POINSETTIA', 'SNOWFLAKE', 'TUMBLER', 'BASKET', 'TEAPOT'];
+  function puzzles() {
+    const pq = daily('price', 3), wq = daily('word', 3), keys = Object.keys(catalog), r = Math.random;
+    const p = catalog[keys[Math.floor(r() * keys.length)]], fake = (f) => Math.max(199, Math.round(p.cents * f / 100) * 100 - 1);
+    const opts = [p.cents, fake(0.55 + r() * 0.2), fake(1.5 + r() * 0.5)].sort(() => r() - 0.5);
+    const word = WORDS[Math.floor(r() * WORDS.length)]; let mix = word; while (mix === word) mix = [...word].sort(() => r() - 0.5).join('');
+    body.innerHTML = `<h3>Guess the price</h3><p class="m">${pq.max - pq.n} of 3 left today · $1 credit each</p><p><b>${p.title}</b><br><span class="m">${p.brand}</span></p><div class="opts" id="pOpts">${opts.map((c) => `<button class="b" data-c="${c}">${money(c)}</button>`).join('')}</div><p id="pRes"></p>
+      <h3>Unscramble the product</h3><p class="m">${wq.max - wq.n} of 3 left today · $1 credit each</p><p style="font:800 24px ui-monospace,monospace;letter-spacing:6px">${mix}</p><input id="wIn" placeholder="Your answer" autocomplete="off"><button class="b p" id="wGo">Check</button> <button class="b" id="pNext">New puzzles</button><p id="wRes"></p>`;
+    body.querySelectorAll('#pOpts button').forEach((b) => { b.onclick = () => {
+      if (daily('price', 3).n >= 3) { body.querySelector('#pRes').textContent = 'No price rounds left today.'; return; }
+      useDaily('price', 3); body.querySelectorAll('#pOpts button').forEach((x) => { x.disabled = true; if (+x.dataset.c === p.cents) x.classList.add('p'); });
+      const ok = +b.dataset.c === p.cents; if (ok) { addCredit(100, 'Price guess'); refresh(); } body.querySelector('#pRes').textContent = ok ? 'Correct! +$1.00 credit' : `It's ${money(p.cents)}.`;
+    }; });
+    body.querySelector('#wGo').onclick = () => {
+      const res = body.querySelector('#wRes'); if (daily('word', 3).n >= 3) { res.textContent = 'No word rounds left today.'; return; }
+      useDaily('word', 3); const ok = body.querySelector('#wIn').value.trim().toUpperCase() === word; if (ok) { addCredit(100, 'Word puzzle'); refresh(); }
+      res.textContent = ok ? 'Correct! +$1.00 credit' : `It was ${word}.`; body.querySelector('#wGo').disabled = true;
+    };
+    body.querySelector('#pNext').onclick = puzzles;
+  }
+  function wish() {
+    const w = wishlist().filter((k) => catalog[k]), name = get('wishName', '');
+    body.innerHTML = `<h3>My wishlist</h3><p class="m">Tap the heart on any product card to add it. Share the link and friends walk through a wishlist house filled with your picks.</p>
+      ${w.length ? `<ul>${w.map((k) => `<li>${catalog[k].title} · ${money(catalog[k].cents)} <button class="b" data-k="${k}" style="padding:2px 8px">Remove</button></li>`).join('')}</ul>` : '<p class="m">No items yet.</p>'}
+      <input id="wName" placeholder="Your name (shown on the house)" value="${name.replace(/"/g, '')}"><div class="opts"><button class="b p" id="wShare" ${w.length ? '' : 'disabled'}>Share wishlist</button><button class="b" id="wOpen" ${w.length ? '' : 'disabled'}>Open my wishlist house</button></div>`;
+    body.querySelectorAll('li button').forEach((b) => { b.onclick = () => { set('wish', wishlist().filter((k) => k !== b.dataset.k)); wish(); }; });
+    const url = () => { const n = body.querySelector('#wName').value.trim(); set('wishName', n); return `${base()}?wish=${w.join('.')}${n ? '&for=' + encodeURIComponent(n) : ''}`; };
+    body.querySelector('#wShare').onclick = () => shareUrl(url(), 'My wishlist house');
+    body.querySelector('#wOpen').onclick = () => { location.href = url(); };
+  }
+  function wallet() {
+    const log = get('creditLog', []);
+    body.innerHTML = `<h3>Shopping credit: <span class="gold">${money(credit())}</span></h3><p class="m">Credit comes off your cart total in the app. It's stored on this device.</p>${log.length ? `<ul>${log.map((l) => `<li>+${money(l.cents)} · ${l.why} <span class="m">${new Date(l.t).toLocaleDateString()}</span></li>`).join('')}</ul>` : '<p class="m">Win credit from golden tickets, the spinner and puzzles.</p>'}`;
+  }
+
+  // ---------- wishlist heart on the product card ----------
+  const row = document.querySelector('#panel .row'), heart = el('<button id="wishB" aria-label="Add to wishlist">♡ Wishlist</button>');
+  row.insertBefore(heart, row.children[1]);
+  const paint = (k) => { const on = wishlist().includes(k); heart.textContent = on ? '♥ On wishlist' : '♡ Wishlist'; heart.style.color = on ? '#c8102e' : ''; };
+  heart.onclick = () => { const it = openItemRef(); if (!it) return; const k = it.userData.key, w = wishlist(); set('wish', w.includes(k) ? w.filter((x) => x !== k) : [...w, k]); paint(k); toast(w.includes(k) ? 'Removed from wishlist' : 'Added to wishlist'); };
+  if (WISH) toast(`${WISH.who ? WISH.who + "'s" : 'A'} wishlist: tap any item to buy it as a gift`);
+  return { update, onCard: (it) => paint(it.userData.key) };
+}

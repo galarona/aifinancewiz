@@ -5,6 +5,7 @@ import { onProgress } from './progress.js';
 import { modelViews } from './modelviews.js';
 import { tourSteps, houseTours } from './tour.js';
 import { XMAS } from './site.js';
+import { initGames, credit } from './games.js';
 import { addModels } from './assets.js';
 import { addFlora } from './flora.js';
 import { setWarm } from './warm.js';
@@ -107,6 +108,7 @@ const aerial = { angle: 0.3, dist: 50, t: 0 };
 const keys = {};
 const BUDGET = { monthly: 500, spentMonth: 310, cats: { Electronics: { limit: 150, spent: 60 }, 'Pet Supplies': { limit: 80, spent: 20 } } };
 const cart = [];
+let games = null;
 
 // ---------- HUD ----------
 const $ = (id) => document.getElementById(id);
@@ -117,6 +119,7 @@ function renderCart() {
     <div class="muted">This month ${money(month)} / $${BUDGET.monthly}</div>${fmtBar(month / 100, BUDGET.monthly)}
     ${month / 100 > BUDGET.monthly ? '<div class="warn">Over monthly budget</div>' : ''}
     ${cart.length ? `<ul class="lines">${cart.slice(-4).reverse().map((p) => `<li>${p.title}<span>${money(p.cents)}</span></li>`).join('')}</ul>` : ''}`;
+  const cr = credit(); if (cr) $('cart').insertAdjacentHTML('beforeend', `<div class="muted">Shopping credit ${money(cr)} · you pay ${money(Math.max(0, total - cr))}</div>`);
   $('shopCart').textContent = cart.length ? `Cart: ${cart.length} · ${money(total)}` : '';
 }
 $('cart').onclick = () => $('cart').classList.toggle('open');
@@ -167,7 +170,7 @@ function openCard(item) {
     <ul>${p.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>
     <div class="muted">Month after purchase: ${money(after)} / $${BUDGET.monthly}</div>${fmtBar(after / 100, BUDGET.monthly)}
     ${cb ? `<div class="muted">${p.cat}: ${money(catAfter)} / $${cb.limit}</div>${fmtBar(catAfter / 100, cb.limit)}` : ''}`;
-  $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon ? 'block' : 'none'; $('amzLink').textContent = amazonUrl(p);
+  $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon ? 'block' : 'none'; $('amzLink').textContent = amazonUrl(p); games?.onCard(item);
 }
 function closeCard() { $('panel').style.display = 'none'; openItem = null; for (const f of sAnims) f(0); sAnims = []; }
 function addToCart() { if (!openItem) return; const p = openItem.userData.product; cart.push(p); renderCart(); toast('Added to cart: ' + p.title); closeCard(); }
@@ -601,8 +604,9 @@ if (CAPTURE) {
 } else {
   if (loading) openShop();
   let last = performance.now();
-  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading || shopOpen) { shopViews?.frame(); if (openItem) renderPreview(); } else { update(dt); render(); } requestAnimationFrame(frame); };
+  const frame = (now) => { const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) || 0; last = now; spinPreview(dt); if ((lazyTick = (lazyTick + 1) % 20) === 0 && lazy.length) loadNearby(); if (loading || shopOpen) { shopViews?.frame(); if (openItem) renderPreview(); } else { update(dt); games?.update(dt, now); render(); } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
   if (params.has('tour')) startTour();
 }
+games = initGames({ player, setMode, houses, shoppables, scene, camera, canvas, toast, renderCart, openItemRef: () => openItem });
 window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z, world, scene, loadAll: () => Promise.all(lazy.splice(0).map((e) => e.load())) };
