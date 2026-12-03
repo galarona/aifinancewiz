@@ -30,7 +30,11 @@ const css = `
 #gm .x{float:right;border:0;background:none;font-size:22px;cursor:pointer}#wheelWrap{position:relative;width:260px;height:260px;margin:8px auto}
 #wheel{width:260px;height:260px;transition:transform 4.2s cubic-bezier(.12,.7,.15,1)}#wheelWrap:after{content:'';position:absolute;left:50%;top:-6px;margin-left:-11px;border:11px solid transparent;border-top:20px solid #1d1d1f}
 #gm .opts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#ticketFx{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;pointer-events:none}
-#ticketFx div{background:linear-gradient(135deg,#ffe27a,#d4a017 60%,#fff3b0);border-radius:14px;padding:22px 30px;font:800 22px -apple-system,system-ui,sans-serif;color:#5a3d00;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center}`;
+#ticketFx>div{background:linear-gradient(135deg,#ffe27a,#d4a017 60%,#fff3b0);border-radius:14px;padding:22px 30px;font:800 22px -apple-system,system-ui,sans-serif;color:#5a3d00;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center}
+#ticketFx .tk3w{perspective:700px;width:170px;height:86px;margin:0 auto 14px}#ticketFx .tk3{width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:tkspin 2.6s linear infinite}
+#ticketFx .tk3 i{position:absolute;inset:0;border-radius:8px;background:linear-gradient(120deg,#fff6c2,#f1c232 35%,#b8860b 62%,#ffe27a);border:2px dashed #7a5300;outline:4px solid #f7d250;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;font:900 16px/1.15 Georgia,serif;font-style:normal;color:#5a3d00;letter-spacing:1px;box-shadow:0 8px 18px rgba(0,0,0,.35)}#ticketFx .tk3 i+i{transform:rotateY(180deg)}
+@keyframes tkspin{from{transform:rotateX(14deg) rotateY(0)}to{transform:rotateX(14deg) rotateY(360deg)}}`;
+const TK3 = '<div class="tk3w"><div class="tk3"><i>GOLDEN<br>TICKET</i><i>&#9733; ADMIT ONE &#9733;</i></div></div>';
 
 export function initGames({ player, setMode, houses, shoppables, scene, camera, canvas, toast, renderCart, openItemRef }) {
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -177,6 +181,6 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   // Tour preview: a ticket that only shows the win pop-up, labelled as a demo (no credit, no claim).
   const demoTicket = (it) => { if (!it) return null; const m = new THREE.Mesh(tGeo, tMat); tuck(m, it, new THREE.Box3().setFromObject(it), 1, 0.03); scene.add(m); return m; };
   const demoClear = (m) => m && scene.remove(m);
-  const demoClaim = (m) => { demoClear(m); pop('GOLDEN TICKET!<br>+$10 shopping credit<div style="font-size:14px;font-weight:700;margin-top:8px">Just a demo: this tour ticket adds no credit.</div><div style="font-size:12px;font-weight:600;margin-top:4px">Real tickets hide behind products in each store.</div>'); };
+  const demoClaim = (m) => { demoClear(m); pop(TK3 + 'GOLDEN TICKET!<br>+$10 shopping credit<div style="font-size:14px;font-weight:700;margin-top:8px">Just a demo: this tour ticket adds no credit.</div><div style="font-size:12px;font-weight:600;margin-top:4px">Real tickets hide behind products in each store.</div>'); };
   return { update, onCard: (it) => paint(it.userData.key), demoTicket, demoClaim, demoClear };
 }
