@@ -759,5 +759,32 @@
   "name": "Gold reindeer (from your video)",
   "bytes": null,
   "n": 92
+ },
+ {
+  "id": "glb:vendor/models/person2.glb",
+  "group": "People & animals",
+  "type": "glb",
+  "src": "vendor/models/person2.glb",
+  "name": "3D person (walker)",
+  "bytes": 358452,
+  "n": 93
+ },
+ {
+  "id": "glb:vendor/models/delivery.glb",
+  "group": "People & animals",
+  "type": "glb",
+  "src": "vendor/models/delivery.glb",
+  "name": "Delivery person",
+  "bytes": 427816,
+  "n": 94
+ },
+ {
+  "id": "glb:vendor/models/dachshund.glb",
+  "group": "People & animals",
+  "type": "glb",
+  "src": "vendor/models/dachshund.glb",
+  "name": "Dachshund",
+  "bytes": 78720,
+  "n": 95
  }
 ]

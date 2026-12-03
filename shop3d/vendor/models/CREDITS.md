@@ -15,6 +15,9 @@
 | `soldier.glb` (walk animation only) | Soldier / Walk clip | Mixamo (Adobe), as distributed in the three.js examples | Mixamo terms: royalty-free use in projects |
 | `shiba.glb` | Shiba Inu | Quaternius (poly.pizza/m/y4wdQpg767) | CC0 1.0 |
 | `husky.glb` | Husky | Quaternius (poly.pizza/m/wcWiuEqwzq) | CC0 1.0 |
+| `person2.glb` | 3D person | leandroluca404, https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294 | CC-BY 4.0. Changed: compressed (Draco, WebP textures); walks with the Mixamo soldier walk retargeted at load time |
+| `delivery.glb` | Delivery Person Carrying A Box | restore50, https://sketchfab.com/3d-models/delivery-person-carrying-a-box-656ff517e56e496ab8803165a47ae4e3 | CC-BY 4.0. Changed: compressed (Draco, WebP textures) |
+| `dachshund.glb` | Dachshund Sculpt | Angelina, https://sketchfab.com/3d-models/dachshund-sculpt-d3a7b645e89244939ba15c3141cf94d0 | CC-BY 4.0. Changed: compressed (Draco) |
 
 `vendor/addons/` contains loaders and utilities from three.js r160 (MIT, see `vendor/THREE_LICENSE`).
 
@@ -23,4 +26,5 @@
 Plants and decor licensed from Envato Elements for this project only (not for redistribution). The GLBs are XOR-scrambled; `fetchModel` in `js/products.js` unscrambles them at load time. Remove this folder if the project's Envato subscription ends or the site goes commercial without a matching license.
 
 - `xgolfcart.bin`: Electric golf cart, beige utility vehicle (Envato Elements), decimated to ~60k triangles, 512 px textures.
+- `xmortar.bin`: Carrara marble mortar and pestle set (Envato Elements), 1024 px JPEG texture.
 - `xbike.bin`: New York City delivery bike with whitewall tires (Envato Elements), decimated to ~40k triangles.

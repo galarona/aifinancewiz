@@ -54,7 +54,7 @@ addFlora(scene, world);
   if (!loading) { document.body.classList.remove('loading'); document.getElementById('loader').remove(); }
 }
 world.onCar = () => applySky(sky);
-const modelsReady = addModels(scene, world).then((t) => { tickModels = t; });
+const modelsReady = addModels(scene, world, camera).then((t) => { tickModels = t; });
 if (CAPTURE) await modelsReady;
 const pmrem = new THREE.PMREMGenerator(renderer), envCache = new Map();
 const { colliders, shoppables, blockers, houses } = world;

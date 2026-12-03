@@ -26,7 +26,7 @@ function retarget(target, source) {
   const sm = new THREE.AnimationMixer(sRoot), mm = new THREE.AnimationMixer(mRoot);
   const pose = (mixer, c, t) => { mixer.stopAllAction(); mixer.clipAction(c).reset().play(); mixer.setTime(t); };
   const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion());
-  const restPose = (root, g) => { pose(root === sRoot ? sm : mm, clip(g, 'TPose'), 0); root.updateMatrixWorld(true); };
+  const restPose = (root, g) => { const c = clip(g, 'TPose'); if (c) pose(root === sRoot ? sm : mm, c, 0); root.updateMatrixWorld(true); };
   restPose(sRoot, source); restPose(mRoot, target);
   // The rigs face opposite ways in their T-poses; replaying the soldier's world-space motion unrotated bends Michelle's knees backward.
   const facing = (root) => { const f = root.getObjectByName('mixamorigLeftFoot'), t = root.getObjectByName('mixamorigLeftToeBase'); if (!f || !t) return 0; const d = t.getWorldPosition(new THREE.Vector3()).sub(f.getWorldPosition(new THREE.Vector3())); return Math.atan2(d.x, d.z); };
@@ -81,7 +81,7 @@ export function glbCar(kind, src) {
   return { car, mats: [...mats] };
 }
 
-export async function addModels(scene, world) {
+export async function addModels(scene, world, camera) {
   const [ferrari, michelle, soldier, shiba, husky] = await Promise.all(['ferrari.glb', 'michelle.glb', 'soldier.glb', 'shiba.glb', 'husky.glb'].map(load));
   const tickers = [];
   const ao = ferrari ? await new THREE.TextureLoader().loadAsync('vendor/models/ferrari_ao.png').catch(() => null) : null;
@@ -116,6 +116,38 @@ export async function addModels(scene, world) {
         }
       });
     }
+  }
+  // A second walker (Sketchfab "3D person", bones renamed to Mixamo names so the soldier's walk retargets onto it).
+  const [person2, delivery, dachshund] = await Promise.all(['person2.glb', 'delivery.glb', 'dachshund.glb'].map(load));
+  if (person2 && soldier) {
+    try {
+      person2.scene.traverse((o) => { if (o.isBone) o.name = 'mixamorig' + o.name.replace(/_\d+$/, ''); });
+      const walk2 = retarget(person2, soldier), root = new THREE.Group(), p = fit(skClone(person2.scene), 1.75); scene.add(root);
+      p.updateMatrixWorld(true); const f = p.getObjectByName('mixamorigLeftFoot'), t = p.getObjectByName('mixamorigLeftToeBase');
+      if (f && t) { const d = t.getWorldPosition(new THREE.Vector3()).sub(f.getWorldPosition(new THREE.Vector3())); p.rotation.y = -Math.atan2(d.x, d.z); }
+      shadows(p); root.add(p);
+      const pm = new THREE.AnimationMixer(p); pm.clipAction(walk2).play();
+      let x = 12, dir = 1;
+      tickers.push((dt) => {
+        x += dir * 1.2 * dt; if (x > 52) { x = 52; dir = -1; } else if (x < -52) { x = -52; dir = 1; }
+        root.position.set(x, 0, 19.45); root.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; pm.update(dt);
+      });
+    } catch (e) { console.warn('person2 walk', e); }
+  }
+  // Static delivery person and dachshund: each jumps to a new sidewalk spot only while out of the camera's view.
+  const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere();
+  for (const [g, h, z0, z1] of [[delivery, 1.75, 0.9, 1.9], [dachshund, 0.34, 18.7, 20.3]]) {
+    if (!g || !camera) continue;
+    const o = g.scene, box = new THREE.Box3().setFromObject(o); o.scale.multiplyScalar(h / box.getSize(new THREE.Vector3()).y);
+    box.setFromObject(o); o.position.y -= box.min.y; o.position.x -= (box.min.x + box.max.x) / 2; o.position.z -= (box.min.z + box.max.z) / 2;
+    const root = new THREE.Group(); root.add(o); shadows(o); scene.add(root);
+    const spawn = () => { root.position.set(-48 + Math.random() * 96, 0, z0 + Math.random() * (z1 - z0)); root.rotation.y = Math.random() * Math.PI * 2; };
+    spawn(); let t = 0;
+    tickers.push((dt) => {
+      if ((t += dt) < 4) return; t = 0;
+      camera.updateMatrixWorld(); pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
+      if (!frustum.intersectsSphere(sph.set(root.position, h + 0.5)) && camera.position.distanceTo(root.position) > 12) spawn();
+    });
   }
   // Cars: only two in the whole scene, picked from ones not seen yet; every 7 s outdoors one leaves and another parks.
   // Moving cars stay in a travel lane (near side z=6 heading +x, far side z=13.4 heading -x) and only swing into a bay
