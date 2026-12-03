@@ -95,8 +95,8 @@ export async function startAd({ player, houses, scene, camera, setMode, params }
     await wait(0.6);
     end.classList.add('on');
   }
-  const url = location.origin + location.pathname.replace(/[^/]*$/, '') + (h.data?.id === 'xmas' ? 'xmas.html' : '');
-  const end = div('ad-full ad-end', `<h1>${shop}</h1><h2>Walk in. Tap anything. Shop in 3D.</h2><p>Spin every product &middot; Hunt golden tickets &middot; Share your wishlist</p><p>No app to install. Works on your phone.</p><div class="u">${url.replace(/^https?:\/\//, '')}</div>`);
+  const url = h.data?.id === 'xmas' ? 'is.gd/MoIYzq' : 'is.gd/warQBR';
+  const end = div('ad-full ad-end', `<h1>${shop}</h1><h2>Walk in. Tap anything. Shop in 3D.</h2><p>Spin every product &middot; Hunt golden tickets &middot; Share your wishlist</p><p>No app to install. Works on your phone.</p><div class="u">${url}</div>`);
   const ready = () => !document.body.classList.contains('loading');
   if (params.has('auto')) { const t = setInterval(() => { if (ready()) { clearInterval(t); setTimeout(run, 800); } }, 300); } else {
     const s = div('ad-full ad-start', '<b>Tap to start the ad</b><p>Start your screen recording first, then tap. The two shoppers talk for about a minute and it ends on a title card.</p>');
