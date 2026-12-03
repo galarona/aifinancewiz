@@ -131,9 +131,9 @@ let toastT = 0; function toast(t) { $('toast').textContent = t; $('toast').style
 // Recordings run on a software GPU that breaks the main view once a second WebGL context starts drawing (scene goes
 // black or blank after the first card opens), so capture mode draws the preview with the main renderer and copies it.
 // It always draws with the main renderer into a render target: a second WebGL context re-uploads every texture it shows.
-const PW = Math.round(272 * Math.min(devicePixelRatio, 1.5)), PH = Math.round(150 * Math.min(devicePixelRatio, 1.5)), PR = PW * 4; $('preview').width = PW; $('preview').height = PH;
-const pRT = new THREE.WebGLRenderTarget(PW, PH, { samples: 4 }), pPx = new Uint8Array(PW * PH * 4);
-const p2d = $('preview').getContext('2d'), pImg = p2d.createImageData(PW, PH);
+let PW = Math.round(272 * Math.min(devicePixelRatio, 1.5)), PH = Math.round(150 * Math.min(devicePixelRatio, 1.5)), PR = PW * 4; $('preview').width = PW; $('preview').height = PH;
+const pRT = new THREE.WebGLRenderTarget(PW, PH, { samples: 4 }); let pPx = new Uint8Array(PW * PH * 4);
+const p2d = $('preview').getContext('2d'); let pImg = p2d.createImageData(PW, PH);
 pRT.texture.colorSpace = THREE.SRGBColorSpace;
 function renderPreview() {
   const a = renderer.getClearAlpha(); renderer.setClearAlpha(0); renderer.setRenderTarget(pRT); renderer.render(pScene, pCam);
@@ -155,13 +155,28 @@ $('preview').addEventListener('pointermove', (e) => {
 for (const ev of ['pointerup', 'pointercancel']) $('preview').addEventListener(ev, () => { pDrag = null; });
 const anims = (o) => { const a = []; o.traverse((q) => q.userData.anim && a.push(q.userData.anim)); return a; };
 let pAnims = [], sAnims = [], animT = 0;
+// Expand: the card preview fills the screen, re-rendered at screen size with the item framed as large as it fits.
+let pR = 1, pFull = false;
+function fitPreview() { const d = pR * Math.max(pFull ? 1.5 : 2.1, 0.6 / (0.315 * pCam.aspect)); pCam.position.set(0, d * 0.21, d); pCam.lookAt(0, 0, 0); }
+function sizePreview(w, h) {
+  const k = Math.min(devicePixelRatio, 1.5, 1920 / Math.max(w, h)); PW = Math.round(w * k); PH = Math.round(h * k); PR = PW * 4;
+  $('preview').width = PW; $('preview').height = PH; pRT.setSize(PW, PH); pPx = new Uint8Array(PW * PH * 4); pImg = p2d.createImageData(PW, PH);
+  pCam.aspect = w / h; pCam.updateProjectionMatrix(); fitPreview();
+}
+function setFull(on) {
+  if (on === pFull && !on) return; pFull = on; $('preview').classList.toggle('full', on); $('panel').classList.toggle('full', on);
+  if (on) sizePreview(innerWidth, innerHeight); else sizePreview(272, 150);
+  if (openItem) renderPreview();
+}
+$('expand').onclick = () => setFull(true); $('unexpand').onclick = () => setFull(false);
+addEventListener('resize', () => { if (pFull) setFull(true); });
 function spinPreview(dt) { if (pItem && openItem && !pDrag) pItem.rotation.y += dt * 0.9; if (openItem && (pAnims.length || sAnims.length)) { animT += dt; for (const f of pAnims) f(animT); for (const f of sAnims) f(animT); } }
 function openCard(item) {
   const p = item.userData.product; openItem = item;
   if (pItem) pScene.remove(pItem);
   pItem = buildItem(item.userData.key); const b = new THREE.Box3().setFromObject(pItem), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
   pItem.position.sub(c); const holder = new THREE.Group(); holder.add(pItem); pScene.add(holder); pItem = holder; for (const f of sAnims) f(0); pAnims = anims(pItem); sAnims = anims(item); animT = 0;
-  const r = Math.max(size.x, size.y, size.z); pCam.position.set(0, r * 0.45, r * 2.1); pCam.lookAt(0, 0, 0);
+  const r = Math.max(size.x, size.y, size.z); pR = r; fitPreview();
   const total = cart.reduce((s, q) => s + q.cents, 0), after = BUDGET.spentMonth * 100 + total + p.cents;
   const cb = BUDGET.cats[p.cat], catAfter = cb ? cb.spent * 100 + cart.filter((q) => q.cat === p.cat).reduce((s, q) => s + q.cents, 0) + p.cents : 0;
   const house = houses.find((h) => h.data.id === item.userData.house);
@@ -172,7 +187,7 @@ function openCard(item) {
     ${cb ? `<div class="muted">${p.cat}: ${money(catAfter)} / $${cb.limit}</div>${fmtBar(catAfter / 100, cb.limit)}` : ''}`;
   $('panel').style.display = 'block'; $('add').classList.remove('pressed'); $('amz').style.display = p.amazon || p.etsy ? 'block' : 'none'; $('amz').textContent = p.etsy ? 'Buy on Etsy' : 'Buy on Amazon'; $('amzView').textContent = p.etsy ? 'View on Etsy' : 'View on Amazon'; $('amzLink').textContent = amazonUrl(p); games?.onCard(item);
 }
-function closeCard() { $('panel').style.display = 'none'; openItem = null; for (const f of sAnims) f(0); sAnims = []; }
+function closeCard() { setFull(false); $('panel').style.display = 'none'; openItem = null; for (const f of sAnims) f(0); sAnims = []; }
 function addToCart() { if (!openItem) return; const p = openItem.userData.product; cart.push(p); renderCart(); toast('Added to cart: ' + p.title); closeCard(); }
 $('add').onclick = addToCart; $('close').onclick = closeCard;
 $('amz').onclick = () => { if (openItem) window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
@@ -209,7 +224,7 @@ function itemAt(ndcX, ndcY) {
 }
 
 // ---------- input ----------
-addEventListener('keydown', (e) => { keys[e.code] = true; if (tour && tour.done) stopTour(); if (e.code === 'Escape') closeCard(); });
+addEventListener('keydown', (e) => { keys[e.code] = true; if (tour && tour.done) stopTour(); if (e.code === 'Escape') { if (pFull) setFull(false); else closeCard(); } });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 const ptrs = new Map(); let joyId = null, joyStart = null, joy = { x: 0, y: 0 }; const joyEl = $('joy');
 canvas.addEventListener('pointerdown', (e) => {
