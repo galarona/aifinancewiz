@@ -7,7 +7,7 @@ import { WISH } from './site.js';
 // Hunt settings. A visit's start time picks a 15-minute slot; the slot seeds which stores hide a ticket and where.
 export const HUNT = {
   slotMinutes: 15, chance: 0.5, minCents: 500, maxCents: 2500,
-  api: '', // Apps Script web-app URL (backend/golden-ticket/Code.gs). Blank = local-only hunt. One winner per store per day when set.
+  api: 'https://script.google.com/macros/s/AKfycbwvCWZpt9BaQ8VgYYisKd-cl9bQ8h0E2z84j1th_f1Lnyazleo1R8iiLM7cEiZzhw5J/exec', // Apps Script web-app URL (backend/golden-ticket/Code.gs). Blank = local-only hunt. One winner per store per day when set.
 };
 const LS = globalThis.localStorage, today = () => new Date().toISOString().slice(0, 10);
 const get = (k, d) => { try { return JSON.parse(LS.getItem('shop3d.' + k)) ?? d; } catch { return d; } };
