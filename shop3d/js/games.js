@@ -7,7 +7,7 @@ import { WISH } from './site.js';
 // Hunt settings. A visit's start time picks a 15-minute slot; the slot seeds which stores hide a ticket and where.
 export const HUNT = {
   slotMinutes: 15, chance: 0.5, minCents: 500, maxCents: 2500,
-  claimUrl: '', // optional: GET endpoint (e.g. Google Form / Apps Script / Worker) told about each claim; first claim per slot wins there
+  api: '', // Apps Script web-app URL (backend/golden-ticket/Code.gs). Blank = local-only hunt. One winner per store per day when set.
 };
 const LS = globalThis.localStorage, today = () => new Date().toISOString().slice(0, 10);
 const get = (k, d) => { try { return JSON.parse(LS.getItem('shop3d.' + k)) ?? d; } catch { return d; } };
@@ -69,13 +69,24 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
     m.position.set((b.min.x + b.max.x) / 2, b.max.y + 0.05, (b.min.z + b.max.z) / 2); m.userData.ticket = { k, id, item: it, cents: Math.round((HUNT.minCents + r() * (HUNT.maxCents - HUNT.minCents)) / 100) * 100, y: m.position.y };
     scene.add(m); tickets.push({ id, name: h.data.name, has: true, found: false, mesh: m });
   }
+  let ready = !HUNT.api;
+  if (HUNT.api) fetch(`${HUNT.api}?action=status`).then((r) => r.json()).then((s) => {
+    const taken = new Set(s.claimed || []); if (s.scope === 'site' && taken.size) tickets.forEach((t) => taken.add(t.id));
+    for (const t of tickets) if (taken.has(t.id) && t.has && !t.found) { if (t.mesh) scene.remove(t.mesh); t.mesh = null; t.taken = true; }
+    ready = true;
+  }).catch(() => { ready = true; });
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-  function claim(t) {
-    const d = t.mesh.userData.ticket; scene.remove(t.mesh); t.found = true; t.mesh = null; set('tickets', [...claimed(), d.k]);
+  const pop = (h) => { fx.firstChild.innerHTML = h; fx.style.display = 'flex'; setTimeout(() => { fx.style.display = 'none'; }, 3200); };
+  async function claim(t) {
+    const m = t.mesh, d = m.userData.ticket; scene.remove(m); t.mesh = null;
     const code = `GT-${slot.toString(36).toUpperCase()}-${hash(d.k + start).toString(36).slice(0, 5).toUpperCase()}`;
-    addCredit(d.cents, `Golden ticket · ${t.name}`); refresh();
-    if (HUNT.claimUrl) fetch(`${HUNT.claimUrl}${HUNT.claimUrl.includes('?') ? '&' : '?'}slot=${slot}&store=${d.id}&code=${code}&t=${Date.now()}`, { mode: 'no-cors' }).catch(() => {});
-    fx.firstChild.innerHTML = `GOLDEN TICKET!<br>+${money(d.cents)} shopping credit<div style="font-size:13px;font-weight:600;margin-top:6px">Code ${code}</div>`; fx.style.display = 'flex'; setTimeout(() => { fx.style.display = 'none'; }, 3200);
+    if (HUNT.api) {
+      let res; try { res = await (await fetch(`${HUNT.api}?action=claim&store=${d.id}&code=${code}&slot=${slot}`)).json(); } catch { res = null; }
+      if (!res) { t.mesh = m; scene.add(m); toast("Couldn't reach the ticket desk. Try again in a moment."); return; }
+      if (!res.ok) { t.taken = true; set('tickets', [...claimed(), d.k]); pop('So close!<div style="font-size:15px;font-weight:600;margin-top:6px">Someone already found today\'s ticket here.</div>'); return; }
+    }
+    t.found = true; set('tickets', [...claimed(), d.k]); addCredit(d.cents, `Golden ticket · ${t.name}`); refresh();
+    pop(`GOLDEN TICKET!<br>+${money(d.cents)} shopping credit<div style="font-size:13px;font-weight:600;margin-top:6px">Code ${code}</div>`);
   }
   const ray = new THREE.Raycaster();
   canvas.addEventListener('pointerup', (e) => {
@@ -85,7 +96,7 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   });
   function update(dt, now) {
     for (const t of tickets) if (t.mesh) {
-      const m = t.mesh, d = m.userData.ticket; m.visible = shown(d.item); if (!m.visible) continue;
+      const m = t.mesh, d = m.userData.ticket; m.visible = ready && shown(d.item); if (!m.visible) continue;
       m.rotation.y += dt * 1.5; m.position.y = d.y + Math.sin(now / 400) * 0.015;
       if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < 0.7) claim(t);
     }
@@ -97,9 +108,9 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   function show(name) { cur = name; tabsEl.innerHTML = Object.keys(tabs).map((k) => `<button class="${k === name ? 'on' : ''}">${k}</button>`).join(''); [...tabsEl.children].forEach((b) => { b.onclick = () => show(b.textContent); }); body.innerHTML = ''; tabs[name](); gm.style.display = 'flex'; }
   bPlay.onclick = () => show(cur);
   function hunt() {
-    const left = tickets.filter((t) => t.has && !t.found), mins = HUNT.slotMinutes, next = new Date((slot + 1) * mins * 60000);
+    const left = tickets.filter((t) => t.has && !t.found && !t.taken), mins = HUNT.slotMinutes, next = new Date((slot + 1) * mins * 60000);
     body.innerHTML = `<h3>Golden ticket hunt</h3><p class="m">You started shopping at ${new Date(start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. That time decides which stores hide a golden ticket this visit, and where.</p>
-      <p><span class="gold">${left.length}</span> ticket${left.length === 1 ? '' : 's'} still hidden${left.length ? ' in: ' + left.map((t) => t.name).join(', ') : ''}. Each is worth ${money(HUNT.minCents)}–${money(HUNT.maxCents)} in shopping credit.</p>
+      <p><span class="gold">${left.length}</span> ticket${left.length === 1 ? '' : 's'} still hidden${left.length ? ' in: ' + left.map((t) => t.name).join(', ') : ''}. Each is worth ${money(HUNT.minCents)}–${money(HUNT.maxCents)} in shopping credit.${HUNT.api ? ' One ticket per store per day: the first shopper to find it wins, and it disappears for everyone else.' : ''}</p>
       <p class="m">Look on top of products inside the stores for a spinning gold ticket, then tap it or walk up to it. Open a new tab after ${next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} for a new hunt.</p>`;
   }
   const SEG = [['$1', 100, 24], ['$5', 500, 10], ['Try again', 0, 18], ['$2', 200, 20], ['$10', 1000, 4], ['$3', 300, 16], ['Try again', 0, 18], ['$25', 2500, 1]];
