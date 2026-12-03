@@ -19,8 +19,8 @@ const fit = (obj, size) => {
 const shadows = (o) => o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } });
 
 // Re-express the soldier's Mixamo walk on Michelle's rig: per-bone world-space rotation deltas from each rig's T-pose.
-function retarget(target, source) {
-  const clip = (g, n) => g.animations.find((a) => a.name === n), src = clip(source, 'Walk');
+function retarget(target, source, name = 'Walk', swing = 0.2) {
+  const clip = (g, n) => g.animations.find((a) => a.name === n), src = clip(source, name);
   const sRoot = source.scene, mRoot = target.scene, bones = [];
   mRoot.traverse((o) => { if (o.isBone && sRoot.getObjectByName(o.name)) bones.push(o); });
   const sm = new THREE.AnimationMixer(sRoot), mm = new THREE.AnimationMixer(mRoot);
@@ -46,13 +46,13 @@ function retarget(target, source) {
     const mW = new Map();
     for (const b of bones) {
       const side = /(Left|Right)(Arm|ForeArm|Hand)$/.exec(b.name)?.[1], A = side && arm[side];
-      const w = A ? new THREE.Quaternion().setFromAxisAngle(A.axis, A.sign * 0.2 * Math.sin(2 * Math.PI * t / src.duration)).multiply(A.down).multiply(mT.get(b.name)) : yawFix.clone().multiply(wq(sB.get(b.name)).multiply(sT.get(b.name))).multiply(yawInv).multiply(mT.get(b.name)); mW.set(b.name, w);
+      const w = A ? new THREE.Quaternion().setFromAxisAngle(A.axis, A.sign * swing * Math.sin(2 * Math.PI * t / src.duration)).multiply(A.down).multiply(mT.get(b.name)) : yawFix.clone().multiply(wq(sB.get(b.name)).multiply(sT.get(b.name))).multiply(yawInv).multiply(mT.get(b.name)); mW.set(b.name, w);
       const pw = mW.get(b.parent?.name) || wq(b.parent);
       pw.clone().invert().multiply(w).toArray(vals.get(b.name), i * 4);
     }
   }
   sm.stopAllAction(); mm.stopAllAction();
-  return new THREE.AnimationClip('Walk', src.duration, bones.map((b) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, vals.get(b.name))));
+  return new THREE.AnimationClip(name, src.duration, bones.map((b) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, vals.get(b.name))));
 }
 
 // Ferrari GLB paint: metallic red by default, glossy non-metallic for a custom colour. Returns the materials.
@@ -241,4 +241,20 @@ export async function addModels(scene, world, camera) {
   };
   placeCars();
   return (dt) => { for (let i = tickers.length; i--;) if (tickers[i](dt) === true) tickers.splice(i, 1); };
+}
+
+// Ad mode cast: Michelle and the "3D person", each with the soldier's walk and idle retargeted onto them.
+export async function makeActors() {
+  const [mi, p2, so] = await Promise.all(['michelle.glb', 'person2.glb', 'soldier.glb'].map(load));
+  if (!mi || !p2 || !so) return null;
+  p2.scene.traverse((o) => { if (o.isBone) o.name = 'mixamorig' + o.name.replace(/_\d+$/, ''); });
+  const mk = (g, h, faceFix) => {
+    const walk = retarget(g, so, 'Walk'), idle = retarget(g, so, 'Idle', 0.03), model = fit(skClone(g.scene), h), root = new THREE.Group();
+    if (faceFix) { model.updateMatrixWorld(true); const f = model.getObjectByName('mixamorigLeftFoot'), t = model.getObjectByName('mixamorigLeftToeBase'); if (f && t) { const d = t.getWorldPosition(new THREE.Vector3()).sub(f.getWorldPosition(new THREE.Vector3())); model.rotation.y = -Math.atan2(d.x, d.z); } }
+    shadows(model); root.add(model);
+    const mixer = new THREE.AnimationMixer(model), aw = mixer.clipAction(walk), ai = mixer.clipAction(idle); aw.play(); ai.play(); aw.weight = 0; ai.weight = 1;
+    const samba = g.animations.find((c) => c.name === 'SambaDance'), as = samba ? mixer.clipAction(samba) : null; if (as) { as.play(); as.weight = 0; }
+    return { root, model, mixer, aw, ai, as, head: model.getObjectByName('mixamorigHead'), spine: model.getObjectByName('mixamorigSpine1') || model.getObjectByName('mixamorigSpine'), h };
+  };
+  return [mk(mi, 1.68, false), mk(p2, 1.8, true)];
 }

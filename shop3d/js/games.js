@@ -107,7 +107,7 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   });
   // ---------- ghosts: other live shoppers, shared through the Apps Script cache ----------
   const vid = sessionStorage.getItem('vid') || (() => { const v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('vid', v); return v; })();
-  const room = houses.map((h) => h.id).join('-').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60);
+  const room = houses.map((h) => h.data?.id || h.id).join('-').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60);
   const ghosts = new Map(); let gBusy = false, gNext = 0;
   const gMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9fb4d8, emissiveIntensity: 0.5, transparent: true, opacity: 0.42, depthWrite: false });
   const eMat = new THREE.MeshBasicMaterial({ color: 0x1d2633, transparent: true, opacity: 0.85 });
@@ -133,7 +133,7 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
     gBusy = false;
   }
   function updateGhosts(dt, now) {
-    if (HUNT.api && !gBusy && now > gNext && !document.hidden && !/capture/.test(location.search)) { gNext = now + 4000; pollGhosts(); }
+    if (HUNT.api && !gBusy && now > gNext && !document.hidden && !/capture|[?&]ad\b/.test(location.search)) { gNext = now + 4000; pollGhosts(); }
     const k = 1 - Math.exp(-1.5 * dt);
     for (const g of ghosts.values()) {
       const [x, z, yaw] = g.userData.to; g.position.x += (x - g.position.x) * k; g.position.z += (z - g.position.z) * k;

@@ -648,4 +648,5 @@ if (CAPTURE) {
   if (params.has('tour')) startTour();
 }
 games = initGames({ player, setMode, houses, shoppables, scene, camera, canvas, toast, renderCart, openItemRef: () => openItem });
+if (params.has('ad')) modelsReady.then(() => import('./ad.js')).then((m) => m.startAd({ player, houses, scene, camera, setMode, params })).then((tick) => { const t0 = tickModels; tickModels = (dt) => { t0(dt); tick(dt); }; }).catch((e) => console.error('ad mode', e));
 window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z, world, scene, loadAll: () => Promise.all(lazy.splice(0).map((e) => e.load())) };
