@@ -1,4 +1,4 @@
-// Ad mode (?ad=1): two shoppers chat, joke and laugh their way into the shop while the camera films them.
+// Ad mode (?ad=1): two shoppers chat and joke their way into the shop while the camera films them.
 // ?ad=1&voice=0 turns off the spoken lines; &auto starts without the tap screen (no voice: browsers need a tap to speak).
 import * as THREE from 'three';
 import { makeActors } from './assets.js';
@@ -67,14 +67,14 @@ export async function startAd({ player, houses, scene, camera, setMode, params }
     await say(A, 'No parking, no crowds...');
     await say(B, 'And nobody grabbing the last good mug before me.');
     await say(A, 'That was ONE time!');
-    await bothLaugh(B);
+    await wait(0.5);
     await walk1;
     cut('front');
     await Promise.all([go(A, dx - 0.75, -2.3, 1.2), go(B, dx + 0.75, -2.3, -1.2)]);
     await say(B, `${shop}. Two whole floors of Christmas.`);
     await say(A, 'With snowy mountains out back!');
     await say(B, 'Better view than my apartment.');
-    await bothLaugh(A);
+    await wait(0.5);
     await say(A, 'Come on, let\'s go in!');
     shot = 'enter';
     await Promise.all([go(A, dx - 0.45, dz + 0.6), go(B, dx + 0.45, dz + 0.6)]);
@@ -84,14 +84,14 @@ export async function startAd({ player, houses, scene, camera, setMode, params }
     await say(A, 'Tap anything and it spins right in front of you, in 3D.');
     await say(B, 'I\'ve been spinning this mug for ten minutes.');
     await say(A, 'That\'s not shopping. That\'s hypnosis.');
-    await bothLaugh(A);
+    await wait(0.5);
     await say(B, 'Wait... is that a golden ticket behind the mugs?');
     if (A.as) A.dance = 4.2;
     await say(A, 'Free shopping credit?! Happy dance!');
-    await wait(1.2); B.laugh = 1.8; await wait(1.8);
+    await wait(3);
     await say(B, 'I\'m making my wishlist and sending it to everyone.');
     await say(A, 'Subtle. Very subtle.');
-    await bothLaugh(B);
+    await wait(0.5);
     await wait(0.6);
     end.classList.add('on');
   }
