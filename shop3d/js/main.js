@@ -1,3 +1,4 @@
+import { FRAME } from './frame.js';
 import * as THREE from 'three';
 import { buildWorld, FRONT_Z, BACK_PATH_Z } from './world.js';
 import { buildItem, money, amazonUrl, catalog, builders, modelOf, fetchModel, lazy, twinkleTime } from './products.js';
@@ -19,7 +20,7 @@ const CAPTURE = params.has('capture');
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: CAPTURE });
 const PHONE = matchMedia('(pointer: coarse)').matches;
-renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));
+renderer.setPixelRatio(FRAME ? Math.max(1, Math.min(3, devicePixelRatio * (FRAME.s || 1))) : Math.min(devicePixelRatio, PHONE ? 1.5 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();

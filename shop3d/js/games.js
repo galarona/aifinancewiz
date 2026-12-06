@@ -2,7 +2,8 @@
 // Everything is client-side (localStorage); see IDEAS.md for ways to enforce single winners with a tiny backend.
 import * as THREE from 'three';
 import { catalog, money } from './products.js';
-import { WISH } from './site.js';
+import { WISH, XMAS } from './site.js';
+import { makeBursts } from './fx.js';
 
 // Hunt settings. A visit's start time picks a 15-minute slot; the slot seeds which stores hide a ticket and where.
 export const HUNT = {
@@ -87,6 +88,8 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
     ready = true;
   }).catch(() => { ready = true; });
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const fxb = XMAS ? makeBursts(scene) : null, fwd = new THREE.Vector3();
+  const confetti = () => { if (!fxb) return; camera.getWorldDirection(fwd); fxb.confetti(camera.position.clone().addScaledVector(fwd, 0.9).add(new THREE.Vector3(0, 0.25, 0)), true); };
   const pop = (h) => { fx.firstChild.innerHTML = h; fx.style.display = 'flex'; setTimeout(() => { fx.style.display = 'none'; }, 3200); };
   async function claim(t) {
     const m = t.mesh, d = m.userData.ticket; scene.remove(m); t.mesh = null;
@@ -97,7 +100,7 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
       if (!res.ok) { t.taken = true; set('tickets', [...claimed(), d.k]); pop('So close!<div style="font-size:15px;font-weight:600;margin-top:6px">Someone already found today\'s ticket here.</div>'); return; }
     }
     t.found = true; set('tickets', [...claimed(), d.k]); addCredit(d.cents, `Golden ticket · ${t.name}`); refresh();
-    pop(`GOLDEN TICKET!<br>+${money(d.cents)} shopping credit<div style="font-size:13px;font-weight:600;margin-top:6px">Code ${code}</div>`);
+    confetti(); pop(`GOLDEN TICKET!<br>+${money(d.cents)} shopping credit<div style="font-size:13px;font-weight:600;margin-top:6px">Code ${code}</div>`);
   }
   const ray = new THREE.Raycaster();
   canvas.addEventListener('pointerup', (e) => {
@@ -142,7 +145,7 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
     }
   }
   function update(dt, now) {
-    updateGhosts(dt, now);
+    updateGhosts(dt, now); fxb?.tick(dt);
     for (const t of tickets) if (t.mesh) {
       const m = t.mesh, d = m.userData.ticket; m.visible = ready && shown(d.item); if (!m.visible) continue;
       if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < 0.4) claim(t);
@@ -218,6 +221,6 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
   // Tour preview: a ticket that only shows the win pop-up, labelled as a demo (no credit, no claim).
   const demoTicket = (it) => { if (!it) return null; const m = new THREE.Mesh(tGeo, tMat); tuck(m, it, new THREE.Box3().setFromObject(it), 1, 0.03); scene.add(m); return m; };
   const demoClear = (m) => m && scene.remove(m);
-  const demoClaim = (m) => { demoClear(m); pop(TK3 + 'GOLDEN TICKET!<br>+$10 shopping credit<div style="font-size:14px;font-weight:700;margin-top:8px">Just a demo: this tour ticket adds no credit.</div><div style="font-size:12px;font-weight:600;margin-top:4px">Real tickets hide behind products in each store.</div>'); };
+  const demoClaim = (m) => { demoClear(m); confetti(); pop(TK3 + 'GOLDEN TICKET!<br>+$10 shopping credit<div style="font-size:14px;font-weight:700;margin-top:8px">Just a demo: this tour ticket adds no credit.</div><div style="font-size:12px;font-weight:600;margin-top:4px">Real tickets hide behind products in each store.</div>'); };
   return { update, onCard: (it) => paint(it.userData.key), demoTicket, demoClaim, demoClear };
 }

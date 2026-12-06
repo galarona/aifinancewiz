@@ -47,3 +47,27 @@ export function makeSparkle(scene, n = 90) {
     },
   };
 }
+
+// Exploding particle bursts (fireworks, confetti). burst(at, n, speed, { size, add, map, cols, life, g, drag, even, mix, lift })
+export function makeBursts(scene) {
+  const list = [], cc = new THREE.Color(), rnd = (a, b) => a + Math.random() * (b - a);
+  const burst = (at, n, speed, o) => {
+    const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3), c = new Float32Array(n * 3), vel = new Float32Array(n * 3);
+    const c1 = o.cols[Math.floor(Math.random() * o.cols.length)], c2 = o.cols[Math.floor(Math.random() * o.cols.length)];
+    for (let i = 0; i < n; i++) { const u = rnd(-1, 1), th = rnd(0, Math.PI * 2), r = Math.sqrt(1 - u * u), s = speed * (o.even ? rnd(0.9, 1) : rnd(0.3, 1));
+      vel[i * 3] = r * Math.cos(th) * s; vel[i * 3 + 1] = u * s + (o.lift || 0); vel[i * 3 + 2] = r * Math.sin(th) * s; a[i * 3] = at.x; a[i * 3 + 1] = at.y; a[i * 3 + 2] = at.z;
+      cc.setHex(o.mix ? o.cols[i % o.cols.length] : i % 3 ? c1 : c2); c[i * 3] = cc.r; c[i * 3 + 1] = cc.g; c[i * 3 + 2] = cc.b; }
+    g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size: o.size, map: o.map ? dot() : null, vertexColors: true, transparent: true, depthWrite: false, depthTest: !o.top, fog: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    p.frustumCulled = false; p.renderOrder = 7; scene.add(p); list.push({ p, vel, age: 0, life: o.life, g: o.g, drag: o.drag });
+  };
+  const tick = (dt) => {
+    for (let i = list.length; i--;) { const B = list[i], a = B.p.geometry.attributes.position.array, w = B.vel, dr = Math.pow(B.drag, dt * 60); B.age += dt;
+      for (let j = 0; j < w.length; j += 3) { w[j + 1] -= B.g * dt; w[j] *= dr; w[j + 1] *= dr; w[j + 2] *= dr; a[j] += w[j] * dt; a[j + 1] += w[j + 1] * dt; a[j + 2] += w[j + 2] * dt; }
+      B.p.geometry.attributes.position.needsUpdate = true; const f = B.age / B.life; B.p.material.opacity = f < 0.65 ? 1 : Math.max(0, 1 - (f - 0.65) / 0.35);
+      if (f >= 1) { scene.remove(B.p); B.p.geometry.dispose(); B.p.material.dispose(); list.splice(i, 1); } }
+  };
+  const CONF = [0xffd34d, 0xff3b3b, 0x2fbf62, 0xffffff, 0x6fc3ff, 0xff8ad8];
+  const confetti = (at, top = false) => burst(at, 450, 2.4, { size: 0.022, cols: CONF, mix: true, life: 3.4, g: 2.2, drag: 0.96, lift: 1, top });
+  return { burst, tick, confetti };
+}

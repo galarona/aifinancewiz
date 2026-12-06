@@ -4,7 +4,7 @@
 // &voice=0 no voiceover, &music=0 no music, &auto starts without the tap screen (browsers need a tap for sound).
 import * as THREE from 'three';
 import { money } from './products.js';
-import { dot as dotTex, makeSnow, makeSparkle } from './fx.js';
+import { dot as dotTex, makeSnow, makeSparkle, makeBursts } from './fx.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -25,7 +25,7 @@ const CSS = `body.ad>*:not(#c):not(.ad-ui):not(script):not(#loader){display:none
 .ad2-cap.out{opacity:0;transform:translateY(-64%) scale(1.06)}
 .ad2-cap h1,.ad2-end h1{margin:0;font-size:clamp(34px,8vw,96px);font-weight:700;letter-spacing:.03em;line-height:1.05}
 .ad2-cap h1 span,.ad2-end h1 span{display:inline-block;background:linear-gradient(100deg,#fff4c2 0%,#f5c451 35%,#fffbe8 50%,#d8952b 65%,#fff1b0 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ad2in .9s cubic-bezier(.2,.9,.25,1.2) both,ad2shine 3s linear infinite}
-.ad2-cap h1 .sp,.ad2-end h1 .sp{width:.28em}
+.ad2-cap h1 b,.ad2-end h1 b{font-weight:inherit;white-space:nowrap}
 .ad2-cap p{margin:12px 0 0;color:#fff;font:600 clamp(15px,2.6vw,28px)/1.3 -apple-system,system-ui,sans-serif;letter-spacing:.05em;animation:ad2up .8s .55s both}
 @keyframes ad2in{from{opacity:0;transform:translateY(.5em) scale(1.7) rotate(-9deg);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
 @keyframes ad2shine{from{background-position:100% 0}to{background-position:-200% 0}}
@@ -94,7 +94,7 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
   const h = houses.find((x) => x.data?.id === 'xmas') || houses.find((x) => x.data?.id === 'market') || houses[0];
   const shop = h.data?.name || 'our shop', dx = h.door.x, dz = h.door.z, bd = h.bounds, top = Math.max(2.8, h.data?.id === 'xmas' ? 5.6 : 2.8);
   const url = h.data?.id === 'xmas' ? 'is.gd/MoIYzq' : 'is.gd/warQBR';
-  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+  const st = document.createElement('style'); st.textContent = CSS.replace(/(\d*\.?\d+)v([wh])\b/g, 'calc($1 * var(--v$2, 1v$2))'); document.head.append(st);
   const div = (cls, html = '') => { const d = document.createElement('div'); d.className = 'ad-ui ' + cls; d.innerHTML = html; document.body.append(d); return d; };
   document.body.classList.add('ad'); setMode('walk');
   const inside = (p) => p.x > bd.x0 && p.x < bd.x1 && p.z > bd.z0 && p.z < bd.z1;
@@ -106,7 +106,7 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
     div('ad2-grain').style.backgroundImage = `url(${c.toDataURL()})`; }
   const flash = div('ad2-flash'), sub = div('ad2-sub'), tag = div('ad2-tag');
   let cap = null;
-  const letters = (s) => [...s].map((ch, i) => ch === ' ' ? '<span class="sp"> </span>' : `<span style="animation-delay:${(i * 0.045).toFixed(3)}s,0s">${esc(ch)}</span>`).join('');
+  const letters = (s) => { let i = 0; return s.split(' ').map((w) => `<b>${[...w].map((ch) => `<span style="animation-delay:${(i++ * 0.045).toFixed(3)}s,0s">${esc(ch)}</span>`).join('')}</b>`, i++).join(' '); };
   const capOff = () => { if (cap) { const c = cap; c.classList.add('out'); setTimeout(() => c.remove(), 700); cap = null; } };
   const caption = (title, line = '') => { capOff(); cap = div('ad2-cap', `<h1>${letters(title)}</h1>${line ? `<p>${esc(line)}</p>` : ''}`); };
   const days = (() => { const n = new Date(), y = n.getMonth() === 11 && n.getDate() > 25 ? n.getFullYear() + 1 : n.getFullYear(); return Math.ceil((new Date(y, 11, 25) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5); })();
@@ -136,16 +136,10 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
 
   // ---- particles ----
   const dot = dotTex(), snow = makeSnow(scene), sparkle = makeSparkle(scene);
-  const bursts = [], rockets = [], PAL = [0xff3b3b, 0xffd34d, 0x3bff7a, 0x6fc3ff, 0xff7af5, 0xffffff, 0xffa040];
+  const fxb = makeBursts(scene), burst = fxb.burst, rockets = [], PAL = [0xff3b3b, 0xffd34d, 0x3bff7a, 0x6fc3ff, 0xff7af5, 0xffffff, 0xffa040];
   const pts = (n, size, add, map) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: map ? dot : null, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }));
     p.frustumCulled = false; p.renderOrder = 6; scene.add(p); return p; };
-  const burst = (at, n, speed, o) => { const p = pts(n, o.size, o.add, o.map), a = p.geometry.attributes.position.array, c = p.geometry.attributes.color.array, vel = new Float32Array(n * 3), cc = new THREE.Color();
-    const c1 = o.cols[Math.floor(Math.random() * o.cols.length)], c2 = o.cols[Math.floor(Math.random() * o.cols.length)];
-    for (let i = 0; i < n; i++) { const u = rnd(-1, 1), th = rnd(0, Math.PI * 2), r = Math.sqrt(1 - u * u), s = speed * (o.even ? rnd(0.9, 1) : rnd(0.3, 1));
-      vel[i * 3] = r * Math.cos(th) * s; vel[i * 3 + 1] = u * s + (o.lift || 0); vel[i * 3 + 2] = r * Math.sin(th) * s; a[i * 3] = at.x; a[i * 3 + 1] = at.y; a[i * 3 + 2] = at.z;
-      cc.setHex(o.mix ? o.cols[i % o.cols.length] : i % 3 ? c1 : c2); c[i * 3] = cc.r; c[i * 3 + 1] = cc.g; c[i * 3 + 2] = cc.b; }
-    bursts.push({ p, vel, age: 0, life: o.life, g: o.g, drag: o.drag }); };
   const launch = () => { const p = pts(1, 0.7, true, true), c = p.geometry.attributes.color.array; c[0] = 1; c[1] = 0.85; c[2] = 0.5;
     rockets.push({ p, x: dx + rnd(-16, 16), y: top + 1, z: dz + rnd(-16, -3), y1: rnd(18, 30), vy: rnd(20, 26) }); };
   let fwOn = false, fwT = 0;
@@ -179,7 +173,7 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
   // ---- camera shots: each maps progress k (0..1) to { p, l, fov } ----
   const drone = (() => { const path = new THREE.CatmullRomCurve3([V(dx + 55, 72, 135), V(dx + 34, 42, 70), V(dx + 12, 16, 30), V(dx + 1.5, 4.2, 14)]);
     return (k) => { const e = ease(k), lk = smooth(0.2, 0.92, k); return { p: path.getPoint(e), l: V(dx, 120, -720).lerp(V(dx, 3.2, dz), lk), fov: 55 }; }; })();
-  const vertigo = (k) => { const e = ease(k), z = dz + 28 - 16 * e; return { p: V(dx + 0.6 * (1 - e), 3.2 - 0.7 * e, z), l: V(dx, 3.1, dz), fov: THREE.MathUtils.radToDeg(2 * Math.atan(7.5 / (z - dz))) }; };
+  const vertigo = (k) => { const e = ease(k), z = dz + 28 - 16 * e; return { p: V(dx + 0.6 * (1 - e), 3.2 - 0.7 * e, z), l: V(dx, 3.1, dz), fov: Math.min(95, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(7.5, 10 * innerHeight / innerWidth) / (z - dz)))) }; };
   const pushIn = (k) => { const e = 1 - Math.pow(1 - k, 2); return { p: V(dx, 1.75 - 0.1 * e, dz + 5.5 - 7.7 * e), l: V(dx, 1.7, dz - 12), fov: 60 }; };
   const crane = (k) => { const e = ease(k); return { p: V(dx + 0.4 * e, 1.65 + 2.75 * e, dz - 2.2 - 0.8 * e), l: V(dx, 1.7 + (top - 0.6) * smooth(0.15, 1, k), dz - 12 + 5 * e), fov: 62 }; };
   const orbit = (I, mul = 1, arc = 0.75) => (k) => { const e = ease(k), dist = Math.max(0.7, I.R * 1.8) * mul * (1.18 - 0.28 * e), dir = I.d.clone().applyAxisAngle(UP, (e - 0.5) * arc);
@@ -257,16 +251,13 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
     if (fwOn && (fwT -= dt) <= 0) { launch(); fwT = rnd(0.35, 0.8); }
     for (let i = rockets.length; i--;) { const r = rockets[i], a = r.p.geometry.attributes.position.array; r.y += r.vy * dt; a[0] = r.x; a[1] = r.y; a[2] = r.z; r.p.geometry.attributes.position.needsUpdate = true;
       if (r.y >= r.y1) { scene.remove(r.p); r.p.geometry.dispose(); r.p.material.dispose(); rockets.splice(i, 1); burst(V(r.x, r.y, r.z), 170, rnd(7, 10), { size: 0.9, add: true, map: true, cols: PAL, life: 2.4, g: 4.5, drag: 0.982, even: Math.random() < 0.5 }); audio?.boom(0.35); } }
-    for (let i = bursts.length; i--;) { const B = bursts[i], a = B.p.geometry.attributes.position.array, w = B.vel, dr = Math.pow(B.drag, dt * 60); B.age += dt;
-      for (let j = 0; j < w.length; j += 3) { w[j + 1] -= B.g * dt; w[j] *= dr; w[j + 1] *= dr; w[j + 2] *= dr; a[j] += w[j] * dt; a[j + 1] += w[j + 1] * dt; a[j + 2] += w[j + 2] * dt; }
-      B.p.geometry.attributes.position.needsUpdate = true; const f = B.age / B.life; B.p.material.opacity = f < 0.65 ? 1 : Math.max(0, 1 - (f - 0.65) / 0.35);
-      if (f >= 1) { scene.remove(B.p); B.p.geometry.dispose(); B.p.material.dispose(); bursts.splice(i, 1); } }
+    fxb.tick(dt);
     sparkle.tick(dt);
     // golden ticket: peeks out from behind the product, flies to the camera, confetti
     if (tk && ticket.visible) { tk.t += dt; const k1 = smooth(0, 0.8, tk.t), k2 = ease(clamp((tk.t - 0.8) / 1.6, 0, 1));
       fwd.copy(cs.l).sub(cs.p).normalize(); const tgt = cs.p.clone().addScaledVector(fwd, 0.62).add(V(0, -0.03, 0)), from = tk.from.clone().add(V(0, 0.16 * k1, 0));
       ticket.position.copy(from).lerp(tgt, k2); ticket.lookAt(cs.p); ticket.rotateY((1 - k2) * Math.PI * 6 + Math.sin(T * 2) * 0.22 * k2); ticket.rotateZ(Math.sin(T * 2.4) * 0.07 * k2);
       const out = tk.leave ? smooth(0, 0.6, T - tk.leave) : 0; ticket.scale.setScalar(Math.max(0.001, (0.5 + 0.5 * k1) * (1 - out)));
-      if (tk.t > 2.4 && !tk.boom) { tk.boom = true; cut(true); audio?.chime(); burst(ticket.position, 450, 2.4, { size: 0.022, add: false, map: false, cols: [0xffd34d, 0xff3b3b, 0x2fbf62, 0xffffff, 0x6fc3ff, 0xff8ad8], mix: true, life: 3.4, g: 2.2, drag: 0.96, lift: 1 }); } }
+      if (tk.t > 2.4 && !tk.boom) { tk.boom = true; cut(true); audio?.chime(); fxb.confetti(ticket.position); } }
   };
 }

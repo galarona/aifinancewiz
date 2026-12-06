@@ -17,7 +17,7 @@ export async function startAd({ player, houses, scene, camera, setMode, params }
   const [A, B] = cast; A.name = 'Mia'; B.name = 'Sam';
   const h = houses.find((x) => x.data?.id === 'xmas') || houses.find((x) => x.data?.id === 'market') || houses[0];
   const dx = h.door.x, dz = h.door.z, shop = h.data?.name || 'the shop';
-  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+  const st = document.createElement('style'); st.textContent = CSS.replace(/(\d*\.?\d+)v([wh])\b/g, 'calc($1 * var(--v$2, 1v$2))'); document.head.append(st);
   const div = (cls, html = '') => { const d = document.createElement('div'); d.className = 'ad-ui ' + cls; d.innerHTML = html; document.body.append(d); return d; };
   document.body.classList.add('ad'); setMode('walk');
   for (const a of cast) { a.pos = new THREE.Vector3(); a.yaw = Math.PI / 2; a.goal = null; a.talk = 0; a.laugh = 0; a.bubble = div('ad-b'); a.ph = Math.random() * 9; scene.add(a.root); }
