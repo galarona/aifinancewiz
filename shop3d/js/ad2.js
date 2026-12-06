@@ -4,6 +4,7 @@
 // &voice=0 no voiceover, &music=0 no music, &auto starts without the tap screen (browsers need a tap for sound).
 import * as THREE from 'three';
 import { money } from './products.js';
+import { dot as dotTex, makeSnow, makeSparkle } from './fx.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -134,13 +135,7 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
   const whip = () => { document.body.classList.add('ad2-whip'); audio?.whoosh(0.3); setTimeout(() => document.body.classList.remove('ad2-whip'), 260); };
 
   // ---- particles ----
-  const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const SN = 2600, sp = new Float32Array(SN * 3); for (let i = 0; i < SN; i++) { sp[i * 3] = rnd(-25, 25); sp[i * 3 + 1] = rnd(-15, 15); sp[i * 3 + 2] = rnd(-25, 25); }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  const snow = new THREE.Points(sg, new THREE.PointsMaterial({ map: dot, size: 0.13, transparent: true, depthWrite: false, opacity: 0.9, fog: false }));
-  snow.frustumCulled = false; snow.renderOrder = 5; scene.add(snow);
+  const dot = dotTex(), snow = makeSnow(scene), sparkle = makeSparkle(scene);
   const bursts = [], rockets = [], PAL = [0xff3b3b, 0xffd34d, 0x3bff7a, 0x6fc3ff, 0xff7af5, 0xffffff, 0xffa040];
   const pts = (n, size, add, map) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: map ? dot : null, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }));
@@ -154,14 +149,13 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
   const launch = () => { const p = pts(1, 0.7, true, true), c = p.geometry.attributes.color.array; c[0] = 1; c[1] = 0.85; c[2] = 0.5;
     rockets.push({ p, x: dx + rnd(-16, 16), y: top + 1, z: dz + rnd(-16, -3), y1: rnd(18, 30), vy: rnd(20, 26) }); };
   let fwOn = false, fwT = 0;
-  const ring = pts(90, 0.07, true, true); ring.visible = false; { const c = ring.geometry.attributes.color.array; for (let i = 0; i < 90; i++) { c[i * 3] = 1; c[i * 3 + 1] = 0.82; c[i * 3 + 2] = 0.45; } }
-  let ringAt = null;
 
   // ---- golden ticket ----
   const tex = (back) => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 512, 256);
     gr.addColorStop(0, '#fff2a8'); gr.addColorStop(0.45, '#f2b632'); gr.addColorStop(0.55, '#ffe58a'); gr.addColorStop(1, '#c98a1c'); g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
     g.setLineDash([14, 10]); g.lineWidth = 6; g.strokeStyle = '#7a4a06'; g.strokeRect(16, 16, 480, 224); g.fillStyle = '#6b3d02'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'bold 64px Georgia,serif'; g.fillText(back ? '★ ADMIT ONE ★' : 'GOLDEN TICKET', 256, 112); g.font = 'bold 28px sans-serif'; g.fillText(back ? 'FREE SHOPPING CREDIT' : shop.toUpperCase(), 256, 182);
+    const fit = (txt, px, font, y) => { g.font = `bold ${px}px ${font}`; const w = g.measureText(txt).width; if (w > 400) g.font = `bold ${Math.floor(px * 400 / w)}px ${font}`; g.fillText(txt, 256, y); };
+    fit(back ? '★ ADMIT ONE ★' : 'GOLDEN TICKET', 60, 'Georgia,serif', 108); fit(back ? 'FREE SHOPPING CREDIT' : shop.toUpperCase(), 30, 'sans-serif', 180);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const gm = (map) => new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : 0xe0a62c, metalness: 0.5, roughness: 0.32, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: map ? 0.5 : 0 });
   const edge = gm(null); edge.emissive.setHex(0x553300); edge.emissiveIntensity = 1;
@@ -198,8 +192,8 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
   const shot = (fn, dur) => { shotFn = fn; shotT = 0; shotDur = dur; cs = fn(0); return wait(dur); };
 
   const showTag = (I) => { const p = I.p; tag.innerHTML = `<b>${esc(p.title.length > 54 ? p.title.slice(0, 52) + '…' : p.title)}</b><div class="pr">${money(p.cents)}</div><div class="st">${p.etsy ? 'Handmade · on Etsy' : p.stars ? `★ ${p.stars} · ${p.reviews.toLocaleString()} reviews` : ''}</div><span class="tap">Tap to spin in 3D ⟳</span>`;
-    tag.anchor = V(I.c.x, I.bx.max.y + 0.04, I.c.z); later(0.5, () => { tag.classList.add('on'); audio?.chime(); }); ringAt = I; ring.visible = true; };
-  const hideTag = () => { tag.classList.remove('on'); ring.visible = false; ringAt = null; };
+    tag.anchor = V(I.c.x, I.bx.max.y + 0.04, I.c.z); later(0.5, () => { tag.classList.add('on'); audio?.chime(); }); sparkle.set(I.it); };
+  const hideTag = () => { tag.classList.remove('on'); sparkle.set(null); };
 
   // ---- the trailer ----
   async function run() {
@@ -230,9 +224,9 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
       await narrate('Find one, and win free shopping credit!');
       await s; capOff(); tk.leave = T;
     }
-    const chips = [['Spin the prize wheel', 'Win shopping credit every day'], ['Share your wishlist', 'Friends walk through your gift list'], ['Shop with friends', 'See other shoppers, live']];
+    const chips = [['Spin the prize wheel', 'Win shopping credit every day'], ['Share your wishlist', 'Friends walk through your gift list'], ['Shop with friends', 'See other shoppers in the shop with you']];
     const montage = (async () => { for (let i = 0; i < rooms.length; i++) { whip(); const s = shot(roomShot(rooms[i], i % 2), 2.7); caption(chips[i][0], chips[i][1]); await s; } })();
-    await Promise.all([montage, wait(0.3).then(() => narrate('Spin the prize wheel. Share your wishlist. And see other shoppers, live.'))]);
+    await Promise.all([montage, wait(0.3).then(() => narrate('Spin the prize wheel. Share your wishlist. And shop right alongside other shoppers.'))]);
     capOff(); ticket.visible = false;
     cut(); fwOn = true; launch(); later(0.4, launch);
     await Promise.all([shot(finale, 7.5), wait(0.4).then(() => narrate(`${shop}. Open now, on any phone. No app to install.`))]);
@@ -258,11 +252,7 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
     const fp = cs.p, high = smooth(8, 30, fp.y);
     player.x = fp.x + (dx - fp.x) * high; player.z = fp.z + (dz + 6 - fp.z) * high;
     player.yaw = Math.atan2(-(cs.l.x - fp.x), -(cs.l.z - fp.z)); player.pitch = Math.atan2(cs.l.y - fp.y, Math.hypot(cs.l.x - fp.x, cs.l.z - fp.z));
-    // snow, outdoors only
-    snow.visible = !inside(fp);
-    if (snow.visible) { for (let i = 0; i < SN; i++) { const j = i * 3; sp[j + 1] -= dt * (0.7 + (i % 7) * 0.09); sp[j] += Math.sin(T * 0.8 + i) * dt * 0.3;
-      if (sp[j] - fp.x > 25) sp[j] -= 50; else if (sp[j] - fp.x < -25) sp[j] += 50; if (sp[j + 2] - fp.z > 25) sp[j + 2] -= 50; else if (sp[j + 2] - fp.z < -25) sp[j + 2] += 50;
-      if (sp[j + 1] - fp.y < -15) sp[j + 1] += 30; else if (sp[j + 1] - fp.y > 15) sp[j + 1] -= 30; } sg.attributes.position.needsUpdate = true; }
+    snow.tick(dt, fp, !inside(fp));
     // fireworks
     if (fwOn && (fwT -= dt) <= 0) { launch(); fwT = rnd(0.35, 0.8); }
     for (let i = rockets.length; i--;) { const r = rockets[i], a = r.p.geometry.attributes.position.array; r.y += r.vy * dt; a[0] = r.x; a[1] = r.y; a[2] = r.z; r.p.geometry.attributes.position.needsUpdate = true;
@@ -271,10 +261,7 @@ export async function startAd2({ player, houses, shoppables, scene, camera, setM
       for (let j = 0; j < w.length; j += 3) { w[j + 1] -= B.g * dt; w[j] *= dr; w[j + 1] *= dr; w[j + 2] *= dr; a[j] += w[j] * dt; a[j + 1] += w[j + 1] * dt; a[j + 2] += w[j + 2] * dt; }
       B.p.geometry.attributes.position.needsUpdate = true; const f = B.age / B.life; B.p.material.opacity = f < 0.65 ? 1 : Math.max(0, 1 - (f - 0.65) / 0.35);
       if (f >= 1) { scene.remove(B.p); B.p.geometry.dispose(); B.p.material.dispose(); bursts.splice(i, 1); } }
-    // sparkle ring around the product on screen
-    if (ringAt) { const a = ring.geometry.attributes.position.array, R = Math.max(0.22, ringAt.R * 0.75), H = Math.max(0.2, ringAt.bx.max.y - ringAt.bx.min.y);
-      for (let i = 0; i < 90; i++) { const an = i * 2.4 + T * (0.6 + (i % 5) * 0.15), rr = R * (1 + 0.15 * Math.sin(T * 3 + i)); a[i * 3] = ringAt.c.x + Math.cos(an) * rr; a[i * 3 + 1] = ringAt.c.y + ((i * 0.618) % 1 - 0.5) * H * 1.1 + Math.sin(T * 2 + i) * 0.03; a[i * 3 + 2] = ringAt.c.z + Math.sin(an) * rr; }
-      ring.geometry.attributes.position.needsUpdate = true; ring.material.opacity = 0.65 + 0.35 * Math.sin(T * 6); }
+    sparkle.tick(dt);
     // golden ticket: peeks out from behind the product, flies to the camera, confetti
     if (tk && ticket.visible) { tk.t += dt; const k1 = smooth(0, 0.8, tk.t), k2 = ease(clamp((tk.t - 0.8) / 1.6, 0, 1));
       fwd.copy(cs.l).sub(cs.p).normalize(); const tgt = cs.p.clone().addScaledVector(fwd, 0.62).add(V(0, -0.03, 0)), from = tk.from.clone().add(V(0, 0.16 * k1, 0));

@@ -5,6 +5,7 @@ import { onProgress } from './progress.js';
 import { modelViews } from './modelviews.js';
 import { tourSteps, houseTours } from './tour.js';
 import { XMAS } from './site.js';
+import { makeSnow, makeSparkle } from './fx.js';
 import { initGames, credit } from './games.js';
 import { addModels } from './assets.js';
 import { addFlora } from './flora.js';
@@ -205,6 +206,7 @@ function drawTag(p) {
   g.font = '600 24px -apple-system,system-ui,sans-serif'; g.fillStyle = '#555'; g.fillText((p.stars ? '★ ' + p.stars : 'On Etsy') + '   tap to view', 250, 100); tagTex.needsUpdate = true;
 }
 let hovered = null;
+const xfx = XMAS && params.get('ad') !== '2' ? { snow: makeSnow(scene, 1800), sparkle: makeSparkle(scene) } : null;
 function setGlow(item, on) {
   if (!item) return;
   item.traverse((o) => { if (o.isMesh && o.userData.e0) { o.material.emissive.setHex(on ? 0xff9900 : o.userData.e0.c); o.material.emissiveIntensity = on ? 0.45 : o.userData.e0.i; } });
@@ -592,6 +594,7 @@ function update(dt) {
   if (mode === 'walk' && !(tour && !tour.done)) setHovered(mouseHover || itemAt(0, 0));
   // HUD
   const place = currentPlace();
+  if (xfx) { xfx.snow.tick(dt, camera.position, mode === 'aerial' || !place.house); xfx.sparkle.set(openItem || hovered); xfx.sparkle.tick(dt); }
   if (place.house) world.wasInside = true; else if (world.wasInside) world.leftHouse = true;
   { const rh = mode === 'walk' && !(tour && !tour.done) ? place.house : null; if (rh !== roomsFor) roomButtons(rh); if (rh) for (const b of $('rooms').children) b.classList.toggle('on', b.textContent === place.room?.name); }
   if (world.plantChunks && (plantTick = (plantTick + 1) % 12) === 0) { const cx = camera.position.x, cz = camera.position.z; for (const c of world.plantChunks) c.im.visible = Math.hypot(c.x - cx, c.z - cz) < 75; }
