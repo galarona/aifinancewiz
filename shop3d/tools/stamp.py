@@ -6,7 +6,7 @@ Safari can otherwise reload a page with a mix of old cached modules after a cras
 import json, pathlib, re, sys
 
 root, ver = pathlib.Path(sys.argv[1]), sys.argv[2]
-for html in [root / 'index.html', root / 'xmas.html']:
+for html in [root / 'index.html', root / 'xmas.html', root / 'maple.html']:
   if not html.exists(): continue
   s = html.read_text()
   m = re.search(r'<script type="importmap">(.*?)</script>', s, re.S)
