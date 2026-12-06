@@ -314,7 +314,7 @@ async function openShop() {
     const where = {}; for (const s of shoppables) where[s.userData.key] ||= s.userData.house;
     const tris = await fetch('models/tris.json').then((r) => r.json()).catch(() => ({}));
     const procTris = (k) => { const g = new THREE.Group(); let t = 0; try { builders[k](g); } catch (e) { return 0; } g.traverse((o) => { if (o.isMesh) { t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; o.geometry.dispose(); } }); return t; };
-    const keys = Object.keys(catalog).filter((k) => builders[k] && !(loading && catalog[k].cat === 'Cars')).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'], t: modelOf[k] ? tris[modelOf[k]] || 0 : procTris(k) }))
+    const keys = Object.keys(catalog).filter((k) => builders[k] && !(loading && catalog[k].cat === 'Cars') && (!XMAS || where[k] === 'xmas' || (loading && catalog[k].cat === 'Cards & Gifts'))).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'], t: modelOf[k] ? tris[modelOf[k]] || 0 : procTris(k) }))
       .sort((a, b) => (loading ? a.t - b.t : b.t - a.t));
     $('shopN').textContent = `${keys.length} items`;
     for (const { k, n } of keys) {
