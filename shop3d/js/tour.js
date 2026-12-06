@@ -50,7 +50,7 @@ const mainSteps = [
   { caption: 'The Glass House: travertine deck and lap pool', go: [-17, -21.6], speed: 2.4 },
   { caption: 'Maple Hollow: kidney pool, loungers and fire bowl', go: [-37, -21.6], speed: 2.4 },
   { turn: 0, rate: 1.2 },
-  { caption: '6 items in the cart. All the backyards from above', aerial: 8 },
+  { caption: 'All the backyards from above', aerial: 8 },
 ];
 
 // Per-house tours behind the "Tour house" button; houses without one get a short walk-in built in main.js.

@@ -309,12 +309,12 @@ let shopViews = null, shopOpen = false;
 async function openShop() {
   stopTour(); $('houses').classList.remove('open'); $('shop').style.display = 'block'; shopOpen = true;
   if (!shopViews) {
-    shopViews = modelViews($('shopCanvas'), { root: $('shop'), renderer });
+    const sv = shopViews = modelViews($('shopCanvas'), { root: $('shop'), renderer });
     const num = Object.fromEntries((await fetch('gallery.json').then((r) => r.json()).catch(() => [])).map((i) => [i.id, i.n]));
     const where = {}; for (const s of shoppables) where[s.userData.key] ||= s.userData.house;
-    const tris = await fetch('models/tris.json').then((r) => r.json()).catch(() => ({}));
+    const tris = await fetch('models/tris.json').then((r) => r.json()).catch(() => ({})); if (sv !== shopViews) return;
     const procTris = (k) => { const g = new THREE.Group(); let t = 0; try { builders[k](g); } catch (e) { return 0; } g.traverse((o) => { if (o.isMesh) { t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; o.geometry.dispose(); } }); return t; };
-    const keys = Object.keys(catalog).filter((k) => builders[k] && !(loading && catalog[k].cat === 'Cars') && (!XMAS || where[k] === 'xmas' || (loading && catalog[k].cat === 'Cards & Gifts'))).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'], t: modelOf[k] ? tris[modelOf[k]] || 0 : procTris(k) }))
+    const keys = Object.keys(catalog).filter((k) => builders[k] && !(loading && catalog[k].cat === 'Cars') && (!XMAS || (where[k] === 'xmas' && catalog[k].cat === 'Holiday') || (loading && catalog[k].cat === 'Cards & Gifts'))).map((k) => ({ k, n: num['product:' + k] ?? num['glb:' + modelOf[k]] ?? num['car:' + k.slice(4) + ':None'], t: modelOf[k] ? tris[modelOf[k]] || 0 : procTris(k) }))
       .sort((a, b) => (loading ? a.t - b.t : b.t - a.t));
     $('shopN').textContent = `${keys.length} items`;
     for (const { k, n } of keys) {
@@ -530,8 +530,7 @@ function tourStep(dt) {
     player.pitch += (itemPitch(item) - player.pitch) * Math.min(1, dt * 2.5);
     if (tour.t > 0.9 && !tour.hoverShown) { setHovered(item); tour.hoverShown = true; }
     if (tour.t > 1.8 && !openItem) openCard(item);
-    if (tour.t > 4.0 && !tour.pressed) { $('add').classList.add('pressed'); tour.pressed = true; }
-    if (tour.t > 4.4) { addToCart(); setHovered(null); tour.hoverShown = tour.pressed = false; next(); }
+    if (tour.t > 4.4) { closeCard(); setHovered(null); tour.hoverShown = tour.pressed = false; next(); }
   } else if (s.ticket) {
     if (!tour.tk) tour.tk = games?.demoTicket(findItem(s.house, s.ticket));
     const m = tour.tk; if (!m) { next(); return; }
