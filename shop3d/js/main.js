@@ -34,7 +34,7 @@ const roomLights = Array.from({ length: 4 }, () => { const l = new THREE.PointLi
 try { const f = new FontFace('Great Vibes', 'url(vendor/fonts/GreatVibes-Regular.ttf)'); await f.load(); document.fonts.add(f); } catch (e) { console.warn('sign font', e); }
 let loading = !CAPTURE;
 const world = buildWorld(scene);
-let tickModels = () => {};
+let tickModels = () => {}, adCam = null;
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 let warmChain = Promise.resolve();
 setWarm((obj) => (warmChain = warmChain.then(async () => {
@@ -583,6 +583,7 @@ function update(dt) {
     if (aerial.from && aerial.t < 3) { const k = aerial.t / 3, e = k * k * (3 - 2 * k); camera.position.lerpVectors(aerial.from, target, e); const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(target, look, new THREE.Vector3(0, 1, 0))); camera.quaternion.slerpQuaternions(aerial.fromQ, q, e); }
     else { camera.position.copy(target); camera.lookAt(look); }
   }
+  if (adCam) adCam(camera);
   const so = PRESETS[sky].sunOff; sun.position.set(player.x + so[0], so[1], player.z + so[2]); sun.target.position.set(player.x, 0, player.z);
   if (mode === 'aerial') { sun.position.set(so[0], so[1] + 10, so[2] - 8); sun.target.position.set(0, 0, -8); sun.shadow.camera.left = sun.shadow.camera.bottom = -60; sun.shadow.camera.right = sun.shadow.camera.top = 60; }
   else { sun.shadow.camera.left = sun.shadow.camera.bottom = -26; sun.shadow.camera.right = sun.shadow.camera.top = 26; }
@@ -648,5 +649,5 @@ if (CAPTURE) {
   if (params.has('tour')) startTour();
 }
 games = initGames({ player, setMode, houses, shoppables, scene, camera, canvas, toast, renderCart, openItemRef: () => openItem });
-if (params.has('ad')) modelsReady.then(() => import('./ad.js')).then((m) => m.startAd({ player, houses, scene, camera, setMode, params })).then((tick) => { const t0 = tickModels; tickModels = (dt) => { t0(dt); tick(dt); }; }).catch((e) => console.error('ad mode', e));
+if (params.has('ad')) modelsReady.then(() => import(params.get('ad') === '2' ? './ad2.js' : './ad.js')).then((m) => (m.startAd2 || m.startAd)({ player, houses, shoppables, scene, camera, setMode, params, setCam: (f) => { adCam = f; } })).then((tick) => { const t0 = tickModels; tickModels = (dt) => { t0(dt); tick(dt); }; }).catch((e) => console.error('ad mode', e));
 window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z, world, scene, loadAll: () => Promise.all(lazy.splice(0).map((e) => e.load())) };
