@@ -95,7 +95,7 @@ export async function startAd({ player, houses, scene, camera, setMode, params }
     await wait(0.6);
     end.classList.add('on');
   }
-  const url = h.data?.id === 'xmas' ? 'is.gd/MoIYzq' : 'is.gd/warQBR';
+  const url = h.data?.id === 'xmas' ? 'waveshops.com' : 'waveshops.com/maple.html';
   const end = div('ad-full ad-end', `<h1>${shop}</h1><h2>Walk in. Tap anything. Shop in 3D.</h2><p>Spin every product &middot; Hunt golden tickets &middot; Share your wishlist</p><p>No app to install. Works on your phone.</p><div class="u">${url}</div>`);
   const ready = () => !document.body.classList.contains('loading');
   if (params.has('auto')) { const t = setInterval(() => { if (ready()) { clearInterval(t); setTimeout(run, 800); } }, 300); } else {

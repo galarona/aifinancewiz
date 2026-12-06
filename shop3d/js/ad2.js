@@ -93,7 +93,7 @@ function makeAudio(musicOn) {
 export async function startAd2({ player, houses, shoppables, scene, camera, setMode, setCam, params }) {
   const h = houses.find((x) => x.data?.id === 'xmas') || houses.find((x) => x.data?.id === 'market') || houses[0];
   const shop = h.data?.name || 'our shop', dx = h.door.x, dz = h.door.z, bd = h.bounds, top = Math.max(2.8, h.data?.id === 'xmas' ? 5.6 : 2.8);
-  const url = h.data?.id === 'xmas' ? 'is.gd/MoIYzq' : 'is.gd/warQBR';
+  const url = h.data?.id === 'xmas' ? 'waveshops.com' : 'waveshops.com/maple.html';
   const st = document.createElement('style'); st.textContent = CSS.replace(/(\d*\.?\d+)v([wh])\b/g, 'calc($1 * var(--v$2, 1v$2))'); document.head.append(st);
   const div = (cls, html = '') => { const d = document.createElement('div'); d.className = 'ad-ui ' + cls; d.innerHTML = html; document.body.append(d); return d; };
   document.body.classList.add('ad'); setMode('walk');
