@@ -33,5 +33,26 @@ export class Logger {
   }
 }
 
-const local = /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname) || new URLSearchParams(location.search).has('capture');
-export const logger = new Logger(local ? [consoleSink] : [consoleSink, googleFormSink]);
+// Google Analytics 4 measurement ID for waveshops.com; empty turns GA off.
+export const GA_ID = 'G-WB2CMJS79K';
+
+function startGA() {
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', GA_ID);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+  document.head.append(s);
+  return (event, props) => {
+    const p = {};
+    for (const k in props) p[k] = props[k] !== null && typeof props[k] === 'object' ? JSON.stringify(props[k]) : props[k];
+    window.gtag('event', event, p);
+  };
+}
+
+const params = new URLSearchParams(location.search);
+const local = /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname) || params.has('capture');
+const searchesOnly = (event, props, meta) => event.startsWith('search') && googleFormSink(event, props, meta);
+export const logger = new Logger(local ? [consoleSink] : [consoleSink, searchesOnly, ...(GA_ID && !params.has('ad') ? [startGA()] : [])]);

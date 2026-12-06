@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { catalog, money } from './products.js';
 import { WISH, XMAS } from './site.js';
 import { makeBursts } from './fx.js';
+import { logger } from './logger.js';
 
 // Hunt settings. A visit's start time picks a 15-minute slot; the slot seeds which stores hide a ticket and where.
 export const HUNT = {
@@ -99,7 +100,7 @@ export function initGames({ player, setMode, houses, shoppables, scene, camera, 
       if (!res) { t.mesh = m; scene.add(m); toast("Couldn't reach the ticket desk. Try again in a moment."); return; }
       if (!res.ok) { t.taken = true; set('tickets', [...claimed(), d.k]); pop('So close!<div style="font-size:15px;font-weight:600;margin-top:6px">Someone already found today\'s ticket here.</div>'); return; }
     }
-    t.found = true; set('tickets', [...claimed(), d.k]); addCredit(d.cents, `Golden ticket · ${t.name}`); refresh();
+    t.found = true; set('tickets', [...claimed(), d.k]); logger.event('golden_ticket', { house: d.id, credit: d.cents / 100 }); addCredit(d.cents, `Golden ticket · ${t.name}`); refresh();
     confetti(); pop(`GOLDEN TICKET!<br>+${money(d.cents)} shopping credit<div style="font-size:13px;font-weight:600;margin-top:6px">Code ${code}</div>`);
   }
   const ray = new THREE.Raycaster();

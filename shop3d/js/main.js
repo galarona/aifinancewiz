@@ -50,7 +50,7 @@ setWarm((obj) => (warmChain = warmChain.then(async () => {
 addFlora(scene, world);
 {
   let idle = null; const bar = document.querySelector('#ldBar i');
-  const finish = () => { if (!loading) return; loading = false; for (const t of $('shopGrid').children) t.style.display = ''; bar.style.width = '100%'; document.body.classList.remove('loading'); if (shopOpen) closeShop(); const el = document.getElementById('loader'); el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
+  const finish = () => { if (!loading) return; loading = false; logger.event('shop_loaded', { load_ms: Math.round(performance.now()) }); for (const t of $('shopGrid').children) t.style.display = ''; bar.style.width = '100%'; document.body.classList.remove('loading'); if (shopOpen) closeShop(); const el = document.getElementById('loader'); el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
   onProgress((d, t) => { bar.style.width = `${Math.round(100 * (t ? d / t : 0) * 0.95)}%`; clearTimeout(idle); if (t && d === t) idle = setTimeout(() => warmChain.then(finish), 800); });
   setTimeout(finish, 25000);
   if (!loading) { document.body.classList.remove('loading'); document.getElementById('loader').remove(); }
@@ -174,7 +174,7 @@ $('expand').onclick = () => setFull(true); $('unexpand').onclick = () => setFull
 addEventListener('resize', () => { if (pFull) setFull(true); });
 function spinPreview(dt) { if (pItem && openItem && !pDrag) pItem.rotation.y += dt * 0.9; if (openItem && (pAnims.length || sAnims.length)) { animT += dt; for (const f of pAnims) f(animT); for (const f of sAnims) f(animT); } }
 function openCard(item) {
-  const p = item.userData.product; openItem = item;
+  const p = item.userData.product; openItem = item; if (!touring()) logger.event('view_item', { item_id: item.userData.key, item_name: p.title, house: item.userData.house || '', store: p.etsy ? 'etsy' : 'amazon', price: p.cents / 100 });
   if (pItem) pScene.remove(pItem);
   pItem = buildItem(item.userData.key); const b = new THREE.Box3().setFromObject(pItem), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
   pItem.position.sub(c); const holder = new THREE.Group(); holder.add(pItem); pScene.add(holder); pItem = holder; for (const f of sAnims) f(0); pAnims = anims(pItem); sAnims = anims(item); animT = 0;
@@ -192,8 +192,9 @@ function openCard(item) {
 function closeCard() { setFull(false); $('panel').style.display = 'none'; openItem = null; for (const f of sAnims) f(0); sAnims = []; }
 function addToCart() { if (!openItem) return; const p = openItem.userData.product; cart.push(p); renderCart(); toast('Added to cart: ' + p.title); closeCard(); }
 $('add').onclick = addToCart; $('close').onclick = closeCard;
-$('amz').onclick = () => { if (openItem) window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
-$('amzView').onclick = () => { if (openItem) window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
+const logBuy = (action) => { const p = openItem.userData.product; logger.event('buy_click', { action, item_id: openItem.userData.key, item_name: p.title, house: openItem.userData.house || '', store: p.etsy ? 'etsy' : 'amazon', price: p.cents / 100 }); };
+$('amz').onclick = () => { if (openItem) logBuy('buy'), window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
+$('amzView').onclick = () => { if (openItem) logBuy('view'), window.open(amazonUrl(openItem.userData.product), '_blank', 'noopener'); };
 
 // hover tag (one shared sprite)
 const tagCanvas = document.createElement('canvas'); tagCanvas.width = 512; tagCanvas.height = 150;
@@ -307,7 +308,7 @@ function houseThumbs() {
 // "Products": every purchasable item as a scrolling grid of spinning previews; tap one for its product card.
 let shopViews = null, shopOpen = false;
 async function openShop() {
-  stopTour(); $('houses').classList.remove('open'); $('shop').style.display = 'block'; shopOpen = true;
+  stopTour(); $('houses').classList.remove('open'); $('shop').style.display = 'block'; shopOpen = true; if (!loading) logger.event('open_products');
   if (!shopViews) {
     const sv = shopViews = modelViews($('shopCanvas'), { root: $('shop'), renderer });
     const num = Object.fromEntries((await fetch('gallery.json').then((r) => r.json()).catch(() => [])).map((i) => [i.id, i.n]));
@@ -447,8 +448,10 @@ function navTap(nx, ny) {
 // Aerial tap: drop back to walk view and walk to whatever was tapped.
 let roomsFor = null, plantTick = 0;
 let lazyTick = 0;
+function touring() { try { return !!tour; } catch { return false; } }
 function loadNearby() {
   const hid = currentPlace().house?.data.id, v = new THREE.Vector3();
+  if (hid !== loadNearby.hid) { loadNearby.hid = hid; if (hid) logger.event('enter_house', { house: hid, tour: touring() }); }
   const near = (id) => { const h = houses.find((q) => q.data.id === id); return h && Math.hypot(h.door.x - player.x, h.door.z - player.z) < 16; };
   for (let i = lazy.length; i--;) { const e = lazy[i]; if (e.inside ? (e.house === hid || near(e.house)) : (e.g.getWorldPosition(v), Math.hypot(v.x - player.x, v.z - player.z) < 60)) { lazy.splice(i, 1); e.load(); } }
 }
@@ -488,6 +491,7 @@ function updateNavPoints(t) {
 // ---------- tour (scripted walk-through) ----------
 let tour = null;
 function startTour(steps = tourSteps) {
+  logger.event('tour_start');
   nav = null;
   stopTour(); closeCard(); setMode('walk');
   const savedCart = cart.splice(0); renderCart();
