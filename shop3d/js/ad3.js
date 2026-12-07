@@ -92,13 +92,14 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
   // flying ornaments
   const flyM = orns.map((m) => m.material), flyers = [], flyG = new THREE.SphereGeometry(0.06, 12, 8);
   // dancer
-  const dmode = params.has('dance') ? (/pup|dog/i.test(params.get('dance')) ? 'puppy' : 'person') : null;
+  const dmode = params.has('dance') ? (/mix|both|all/i.test(params.get('dance')) ? 'mix' : /pup|dog/i.test(params.get('dance')) ? 'puppy' : 'person') : null;
   const crew = [];
   if (dmode) {
-    const A = await import('./assets.js'), pup = dmode === 'puppy';
-    const spots = med ? [0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2; return [Math.sin(a) * 1.3, Math.cos(a) * 1.3, a]; }) : [[-0.95, pup ? 1.1 : 1.0, pup ? 0.25 : 0.35]];
-    const made = await Promise.all(spots.map(() => pup ? A.makePuppy('shiba.glb', 0.8) : A.makeActors().then((r) => r?.[0])));
-    made.forEach((d, i) => { if (!d) return; const [x, z, ry] = spots[i]; if (!pup) { d.ai.weight = 0; d.aw.weight = 0; if (d.as) d.as.weight = 1; } d.root.position.set(S.x + x, S.y, S.z + z); d.root.rotation.y = d.ry = ry; scene.add(d.root); crew.push(d); });
+    // &dance=mix alternates people and puppies, each a split second behind the dancer before it
+    const A = await import('./assets.js'), mix = dmode === 'mix', isPup = (i) => mix ? i % 2 === 1 : dmode === 'puppy';
+    const spots = med ? [0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2; return [Math.sin(a) * 1.3, Math.cos(a) * 1.3, a]; }) : mix ? [[-0.95, 1.0, 0.35], [0.95, 1.1, -0.25]] : [[-0.95, isPup(0) ? 1.1 : 1.0, isPup(0) ? 0.25 : 0.35]];
+    const made = await Promise.all(spots.map((_, i) => isPup(i) ? A.makePuppy('shiba.glb', 0.8) : A.makeActors().then((r) => r?.[0])));
+    made.forEach((d, i) => { if (!d) return; const [x, z, ry] = spots[i]; d.pup = isPup(i); d.lag = mix ? i * 0.16 : 0; if (!d.pup) { d.ai.weight = 0; d.aw.weight = 0; if (d.as) d.as.weight = 1; d.mixer.update(0.64 - d.lag); } d.root.position.set(S.x + x, S.y, S.z + z); d.root.rotation.y = d.ry = ry; scene.add(d.root); crew.push(d); });
   }
 
   const snow = makeSnow(scene, 1800), sparkle = makeSparkle(scene, 140), fxb = makeBursts(scene), PAL = [0xff3b3b, 0xffd34d, 0x3bff7a, 0x6fc3ff, 0xff7af5, 0xffffff];
@@ -187,10 +188,10 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
     if (b >= DROP && b < 42 && (fwT -= dt) <= 0) { fwT = rnd(0.3, 0.7); fxb.burst(V(S.x + rnd(-9, 9), rnd(9, 15), S.z - rnd(10, 20)), 150, rnd(5, 8), { size: 0.7, add: true, map: true, cols: PAL, life: 2.2, g: 4, drag: 0.982, even: Math.random() < 0.5 }); }
     // dancer
     for (const dancer of crew) { dancer.mixer.update(dt);
-      if (dmode === 'puppy') { const ph = lb * Math.PI, r = dancer.root, hop = Math.abs(Math.sin(ph)) * (b >= DROP ? 0.32 : 0.16);
+      if (dancer.pup) { const pb = b - dancer.lag / BEAT, ph = (lb - dancer.lag / BEAT) * Math.PI, r = dancer.root, hop = Math.abs(Math.sin(ph)) * (pb >= DROP ? 0.32 : 0.16);
         r.position.y = S.y + hop; dancer.model.rotation.z = Math.sin(ph) * 0.22; dancer.model.rotation.x = -0.15 * Math.abs(Math.sin(ph));
-        const spin = (b % 8 > 6) ? ease((b % 8) - 6) * Math.PI * 2 : 0; r.rotation.y = dancer.ry + spin + Math.sin(ph * 0.5) * 0.35;
-        if (b >= DROP && b < 26) { r.position.y = S.y + Math.sin(clamp((b - DROP) / 2, 0, 1) * Math.PI) * 0.9; dancer.model.rotation.x = -clamp((b - DROP) / 2, 0, 1) * Math.PI * 2; } } }
+        const spin = (pb % 8 > 6) ? ease((pb % 8) - 6) * Math.PI * 2 : 0; r.rotation.y = dancer.ry + spin + Math.sin(ph * 0.5) * 0.35;
+        if (pb >= DROP && pb < 26) { r.position.y = S.y + Math.sin(clamp((pb - DROP) / 2, 0, 1) * Math.PI) * 0.9; dancer.model.rotation.x = -clamp((pb - DROP) / 2, 0, 1) * Math.PI * 2; } } }
     if (DN) { const boost = b >= DROP ? 1.6 : 1;
       for (let i = 0; i < DN; i++) { dA[i] += dt * dS[i] * boost / dR[i]; dY[i] += dt * 0.12 * boost; if (dY[i] > 3.6) dY[i] = 0; const j = i * 3, rr = dR[i] + Math.sin(T * 0.8 + dP[i]) * 0.12;
         dpos[j] = S.x + Math.cos(dA[i]) * rr; dpos[j + 1] = dY[i] + Math.sin(T * 1.3 + dP[i]) * 0.08; dpos[j + 2] = S.z + Math.sin(dA[i]) * rr;
