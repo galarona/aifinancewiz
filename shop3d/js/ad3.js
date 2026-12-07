@@ -55,6 +55,9 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
   const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = (k) => k * k * (3 - 2 * k), rnd = (a, b) => a + Math.random() * (b - a);
   const back = (k) => { const c = 2.2; k -= 1; return 1 + (c + 1) * k * k * k + c * k * k; };
   const S = V(h.door.x, 0, h.door.z + 3.2), BEAT = 0.45, LOOP = 44, DROP = 24;
+  // &median: the tree stands on the green median strip, between its palms and shrubs, with four copies of the dancer around it
+  const med = params.has('median');
+  if (med) { const c = [0, 1, -1, 2, -2, 3, -3].map((k) => Math.round((h.door.x - 2.5) / 3 + k) * 3 + 2.5).find((x) => [5.5, 8.5].includes(((x % 12) + 12) % 12)); S.set(c ?? h.door.x, 0.125, 9); }
 
   // the tree: product model with its ornaments, lights and star hidden until they land
   const tree = buildItem('xmastree'); tree.position.copy(S); scene.add(tree); tree.updateMatrixWorld(true);
@@ -73,7 +76,7 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
   const glow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(lp).setAttribute('color', new THREE.Float32BufferAttribute(gcol, 3)), new THREE.PointsMaterial({ map: dot(), size: 0.3, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   glow.visible = false; glow.frustumCulled = false; scene.add(glow);
   // sparkling dust swirling around the tree (&drone, or &dust on its own)
-  const DN = params.has('drone') || params.has('dust') ? 1800 : 0, dA = new Float32Array(DN), dR = new Float32Array(DN), dY = new Float32Array(DN), dS = new Float32Array(DN), dP = new Float32Array(DN);
+  const DN = params.has('drone') || params.has('dust') || med ? 1800 : 0, dA = new Float32Array(DN), dR = new Float32Array(DN), dY = new Float32Array(DN), dS = new Float32Array(DN), dP = new Float32Array(DN);
   const dpos = new Float32Array(DN * 3), dcol = new Float32Array(DN * 3), dbase = new Float32Array(DN * 3);
   for (let i = 0; i < DN; i++) { dA[i] = Math.random() * 6.283; dR[i] = 0.5 + Math.pow(Math.random(), 0.7) * 2.2; dY[i] = Math.random() * 3.6; dS[i] = 0.25 + Math.random() * 0.6; dP[i] = Math.random() * 6.283;
     const c = [[1, 0.85, 0.45], [1, 0.95, 0.75], [1, 1, 1], [1, 0.7, 0.3]][i % 4]; dbase.set(c, i * 3); }
@@ -84,17 +87,18 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
   const gar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.026, 8, 6), new THREE.MeshStandardMaterial({ color: 0xb3121c, roughness: 0.3 }), gp.length);
   gp.forEach(([x, y, z], i) => { m4.makeTranslation(x, y, z); gar.setMatrixAt(i, m4); }); gar.count = 0; tree.add(gar);
   // gifts and the flying star
-  const gifts = [['giftbox', -0.62, 0.42, 0.3], ['ornbin', 0.6, 0.48, -0.4], ['giftbox', 0.05, 0.85, 1.9]].map(([k, x, z, ry], i) => { const g = buildItem(k); g.position.set(S.x + x, 0, S.z + z); g.rotation.y = ry; g.visible = false; scene.add(g); return { g, at: (16 + i) * BEAT, y: 0 }; });
+  const gifts = [['giftbox', -0.62, 0.42, 0.3], ['ornbin', 0.6, 0.48, -0.4], ['giftbox', 0.05, 0.85, 1.9]].map(([k, x, z, ry], i) => { const g = buildItem(k); g.position.set(S.x + x, S.y, S.z + z); g.rotation.y = ry; g.visible = false; scene.add(g); return { g, at: (16 + i) * BEAT, y: 0 }; });
   const bigStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshStandardMaterial({ color: 0xe3c164, metalness: 0.9, roughness: 0.2, emissive: 0xffb23a, emissiveIntensity: 0 })); bigStar.scale.set(1, 1.4, 0.4); scene.add(bigStar);
   // flying ornaments
   const flyM = orns.map((m) => m.material), flyers = [], flyG = new THREE.SphereGeometry(0.06, 12, 8);
   // dancer
   const dmode = params.has('dance') ? (/pup|dog/i.test(params.get('dance')) ? 'puppy' : 'person') : null;
-  let dancer = null;
+  const crew = [];
   if (dmode) {
-    const A = await import('./assets.js');
-    if (dmode === 'puppy') { const p = await A.makePuppy('shiba.glb', 0.8); if (p) { dancer = p; p.root.position.set(S.x - 0.95, 0, S.z + 1.1); p.root.rotation.y = 0.25; scene.add(p.root); } }
-    else { const a = (await A.makeActors())?.[0]; if (a) { dancer = a; a.ai.weight = 0; a.aw.weight = 0; if (a.as) a.as.weight = 1; a.root.position.set(S.x - 0.95, 0, S.z + 1.0); a.root.rotation.y = 0.35; scene.add(a.root); } }
+    const A = await import('./assets.js'), pup = dmode === 'puppy';
+    const spots = med ? [0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2; return [Math.sin(a) * 1.3, Math.cos(a) * 1.3, a]; }) : [[-0.95, pup ? 1.1 : 1.0, pup ? 0.25 : 0.35]];
+    const made = await Promise.all(spots.map(() => pup ? A.makePuppy('shiba.glb', 0.8) : A.makeActors().then((r) => r?.[0])));
+    made.forEach((d, i) => { if (!d) return; const [x, z, ry] = spots[i]; if (!pup) { d.ai.weight = 0; d.aw.weight = 0; if (d.as) d.as.weight = 1; } d.root.position.set(S.x + x, S.y, S.z + z); d.root.rotation.y = d.ry = ry; scene.add(d.root); crew.push(d); });
   }
 
   const snow = makeSnow(scene, 1800), sparkle = makeSparkle(scene, 140), fxb = makeBursts(scene), PAL = [0xff3b3b, 0xffd34d, 0x3bff7a, 0x6fc3ff, 0xff7af5, 0xffffff];
@@ -120,8 +124,8 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
   const reset = () => { document.body.classList.remove('tk-glow', 'tk-dark'); sparkle.set(null); rc.classList.remove('on'); rc.querySelectorAll('div').forEach((d) => d.classList.remove('on')); timer.classList.remove('hot'); };
 
   // camera
-  const look = V(0, 0, 0), cp = V(0, 0, 0), pose = (a, d, y, ly) => { d += dmode ? 1.3 : 0; cp.set(S.x + Math.sin(a) * d, y, S.z + Math.cos(a) * d); look.set(S.x - (dmode ? 0.4 : 0), ly, S.z + (dmode ? 0.4 : 0)); };
-  const drone = params.has('drone');
+  const look = V(0, 0, 0), cp = V(0, 0, 0), pose = (a, d, y, ly) => { d += med ? 2.4 : dmode ? 1.3 : 0; cp.set(S.x + Math.sin(a) * d, y, S.z + Math.cos(a) * d); look.set(S.x - (dmode && !med ? 0.4 : 0), S.y + ly, S.z + (dmode && !med ? 0.4 : 0)); };
+  const drone = params.has('drone') || med;
   const camAt = (b) => {
     if (drone) { const k = b / LOOP, hk = 0.5 - 0.5 * Math.cos(k * Math.PI * 6); pose(k * Math.PI * 4 - 0.3, 4.6 - 4.2 * hk, 1.2 + 5.6 * hk, 1.25 - 0.3 * hk); return; }
     const s = (a, z) => ease(clamp((b - a) / (z - a), 0, 1));
@@ -170,8 +174,8 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
     gar.count = Math.floor(gp.length * clamp((b - 10) / 6, 0, 1));
     // gifts drop with a bounce and squash
     for (const G of gifts) { const a = t - G.at; G.g.visible = a > -0.4; if (!G.g.visible) continue;
-      if (a < 0) { G.g.position.y = 3.2 * (a / -0.4) ** 2; G.g.scale.set(0.9, 1.15, 0.9); }
-      else { const k = clamp(a / 0.35, 0, 1), sq = Math.sin(k * Math.PI) * (1 - k) * 0.35; G.g.position.y = Math.abs(Math.sin(k * Math.PI)) * 0.18 * (1 - k); G.g.scale.set(1 + sq, 1 - sq, 1 + sq);
+      if (a < 0) { G.g.position.y = S.y + 3.2 * (a / -0.4) ** 2; G.g.scale.set(0.9, 1.15, 0.9); }
+      else { const k = clamp(a / 0.35, 0, 1), sq = Math.sin(k * Math.PI) * (1 - k) * 0.35; G.g.position.y = S.y + Math.abs(Math.sin(k * Math.PI)) * 0.18 * (1 - k); G.g.scale.set(1 + sq, 1 - sq, 1 + sq);
         if (!G.hit) { G.hit = true; audio?.thud(); fxb.burst(V(G.g.position.x, 0.05, G.g.position.z), 60, 1.6, { size: 0.06, map: true, cols: [0xffffff, 0xe8f2ff], life: 0.9, g: 2, drag: 0.92, lift: 0.8 }); } } }
     if (b < 1) gifts.forEach((G) => { G.hit = false; });
     // star flies up and lands on the drop; lights snap on
@@ -182,11 +186,11 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
     // fireworks behind the shop after the drop
     if (b >= DROP && b < 42 && (fwT -= dt) <= 0) { fwT = rnd(0.3, 0.7); fxb.burst(V(S.x + rnd(-9, 9), rnd(9, 15), S.z - rnd(10, 20)), 150, rnd(5, 8), { size: 0.7, add: true, map: true, cols: PAL, life: 2.2, g: 4, drag: 0.982, even: Math.random() < 0.5 }); }
     // dancer
-    if (dancer) { dancer.mixer.update(dt);
+    for (const dancer of crew) { dancer.mixer.update(dt);
       if (dmode === 'puppy') { const ph = lb * Math.PI, r = dancer.root, hop = Math.abs(Math.sin(ph)) * (b >= DROP ? 0.32 : 0.16);
-        r.position.y = hop; dancer.model.rotation.z = Math.sin(ph) * 0.22; dancer.model.rotation.x = -0.15 * Math.abs(Math.sin(ph));
-        const spin = (b % 8 > 6) ? ease((b % 8) - 6) * Math.PI * 2 : 0; r.rotation.y = 0.25 + spin + Math.sin(ph * 0.5) * 0.35;
-        if (b >= DROP && b < 26) { r.position.y = Math.sin(clamp((b - DROP) / 2, 0, 1) * Math.PI) * 0.9; dancer.model.rotation.x = -clamp((b - DROP) / 2, 0, 1) * Math.PI * 2; } } }
+        r.position.y = S.y + hop; dancer.model.rotation.z = Math.sin(ph) * 0.22; dancer.model.rotation.x = -0.15 * Math.abs(Math.sin(ph));
+        const spin = (b % 8 > 6) ? ease((b % 8) - 6) * Math.PI * 2 : 0; r.rotation.y = dancer.ry + spin + Math.sin(ph * 0.5) * 0.35;
+        if (b >= DROP && b < 26) { r.position.y = S.y + Math.sin(clamp((b - DROP) / 2, 0, 1) * Math.PI) * 0.9; dancer.model.rotation.x = -clamp((b - DROP) / 2, 0, 1) * Math.PI * 2; } } }
     if (DN) { const boost = b >= DROP ? 1.6 : 1;
       for (let i = 0; i < DN; i++) { dA[i] += dt * dS[i] * boost / dR[i]; dY[i] += dt * 0.12 * boost; if (dY[i] > 3.6) dY[i] = 0; const j = i * 3, rr = dR[i] + Math.sin(T * 0.8 + dP[i]) * 0.12;
         dpos[j] = S.x + Math.cos(dA[i]) * rr; dpos[j + 1] = dY[i] + Math.sin(T * 1.3 + dP[i]) * 0.08; dpos[j + 2] = S.z + Math.sin(dA[i]) * rr;
