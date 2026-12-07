@@ -258,3 +258,12 @@ export async function makeActors() {
   };
   return [mk(mi, 1.68, false), mk(p2, 1.8, true)];
 }
+
+// A dog (Shiba by default) for the ?ad=3&dance=puppy clip and the stand-up page; the caller animates the dance or talking.
+export async function makePuppy(file = 'shiba.glb', size = 0.62) {
+  const d = await load(file); if (!d) return null;
+  const model = fit(skClone(d.scene), size), root = new THREE.Group(); model.rotation.y = DOG_YAW; shadows(model); root.add(model);
+  const mixer = new THREE.AnimationMixer(model), clip = d.animations.find((c) => c.name === 'Idle_2') || d.animations.find((c) => c.name === 'Idle');
+  if (clip) mixer.clipAction(clip).play();
+  return { root, model, mixer, clips: d.animations };
+}

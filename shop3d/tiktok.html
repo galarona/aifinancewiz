@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-site="xmas"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Holly &amp; Pine · Decorate my tree in 10 seconds</title>
+<script>(function(){var q=new URLSearchParams(location.search);if(q.has("ad"))return;q.set("ad","3");if(!q.has("full"))q.set("iphone","");history.replaceState(null,"","?"+q.toString().replace(/=(&|$)/g,"$1"))})()</script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#111;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:#1d1d1f}
+canvas#c{display:block;width:100%;height:100%;touch-action:none}
+.card{position:fixed;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.muted{color:#666;font-size:12px}.warn{color:#ff3b30;font-weight:600;font-size:12px}
+.bar{height:8px;border-radius:4px;background:#e5e5ea;overflow:hidden;margin:4px 0 6px}.bar i{display:block;height:100%;background:#34c759}.bar.over i{background:#ff3b30}
+#cart{top:12px;left:12px;padding:10px 14px;width:250px;font-size:13px}#cart .row1{display:flex;justify-content:space-between;margin-bottom:4px}
+#cart .lines{margin:6px 0 0;padding:0;list-style:none;font-size:12px}#cart .lines li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #eee}
+#cart .lines li{white-space:nowrap;overflow:hidden}#cart .icon{display:none;align-items:center;gap:4px;cursor:pointer}#cart .icon b{background:#e4572e;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px}#cart .lines span{font-weight:600}
+#room{top:12px;left:50%;transform:translateX(-50%);padding:6px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+#bSearch{position:fixed;z-index:6;top:calc(110px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:44px;height:44px;border-radius:22px;border:0;display:flex;align-items:center;justify-content:center;color:#1d1d1f;cursor:pointer;padding:0}#shopQ{flex-basis:100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #ccc8bf;border-radius:10px;background:#fff;color:#1d1d1f;-webkit-appearance:none;appearance:none}#shopNone{padding:24px 16px;text-align:center;font-size:15px}#shopNone:empty{display:none}#mini{top:12px;right:12px;padding:6px;line-height:0}#mini canvas{border-radius:8px}
+#prompt{top:52px;left:50%;transform:translateX(-50%);padding:6px 14px;font-size:13px;display:none;white-space:nowrap}
+#caption{bottom:70px;left:50%;transform:translateX(-50%);padding:10px 18px;font-size:17px;font-weight:600;display:none;background:rgba(20,20,22,.78);color:#fff;white-space:nowrap}
+@font-face{font-family:'Great Vibes';src:url(vendor/fonts/GreatVibes-Regular.ttf)}
+#hname{position:fixed;z-index:5;top:46px;left:50%;transform:translateX(-50%);padding:0 26px 6px;background:#1c1c1e;border:5px solid #c08a52;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.35);color:#d6a062;font:46px/1.25 'Great Vibes',cursive;white-space:nowrap;display:none;pointer-events:none}
+#speed{top:50%;right:12px;transform:translateY(-50%);padding:5px;display:flex;flex-direction:column;align-items:center;gap:4px}#speed button{width:38px;height:38px;padding:0;font-size:22px;line-height:1}#spVal{font-size:12px;font-weight:700}
+#seen{position:fixed;left:14px;bottom:96px;max-width:340px;max-height:132px;overflow:hidden;display:none;pointer-events:none;opacity:.5;color:#fff;font-size:12px;line-height:1.5;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.6)}#seen div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#help{bottom:12px;left:12px;padding:8px 12px;font-size:12px;color:#444;max-width:380px}
+#modes{bottom:12px;right:12px;padding:6px;display:flex;gap:6px}
+button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:#e5e5ea;cursor:pointer}
+button.primary{background:#ff9900;color:#111;font-weight:600}button.on{background:#1d1d1f;color:#fff}button.pressed{transform:scale(.94);filter:brightness(.85)}
+#panel{top:110px;right:12px;width:300px;padding:14px;display:none;max-height:calc(100% - 180px);overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:520px){#panel{top:56px;max-height:calc(100% - 68px)}#preview{height:90px}}
+#preview{touch-action:none;cursor:grab;width:272px;height:150px;border-radius:10px;background:linear-gradient(#f3f4f6,#dfe3e8);display:block}
+#panel h3{margin:4px 0 2px;font-size:16px}#panel .price{font-size:22px;font-weight:700;margin:6px 0}
+#panel ul{margin:6px 0;padding-left:18px;font-size:12px;color:#333}#panel .row{display:flex;gap:8px;margin-top:10px}#panel .row button{flex:1}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;border:2px solid rgba(255,255,255,.85);pointer-events:none}
+#joy{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:none;pointer-events:none}
+#joy i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.7)}
+#toast{bottom:128px;left:50%;transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none;white-space:nowrap}
+#houses{bottom:64px;right:12px;padding:8px;display:none;width:280px}#houses.open{display:block}
+#houses button{display:block;width:100%;text-align:left;margin:4px 0;background:#f2f2f5}#houses span{display:block;font-size:12px;color:#666}
+#houses button{display:flow-root}#houses button img{float:left;width:84px;height:48px;object-fit:cover;border-radius:6px;margin:0 8px 0 0}
+@media (max-width:700px){#help{display:none}#seen{bottom:calc(170px + env(safe-area-inset-bottom));max-width:60%}#modes{left:12px;bottom:calc(24px + env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:flex-end}#houses{bottom:calc(120px + env(safe-area-inset-bottom))}#modes button{padding:7px 9px;font-size:13px}#cart{width:190px;cursor:pointer}#cart:not(.open){width:auto;padding:8px 10px}#cart:not(.open)>*{display:none}#cart:not(.open)>.icon{display:flex}#mini{display:none}#panel{left:12px;right:12px;width:auto;top:auto;bottom:calc(120px + env(safe-area-inset-bottom))}#caption{font-size:14px;white-space:normal;width:90%;bottom:calc(120px + env(safe-area-inset-bottom))}#toast{bottom:calc(200px + env(safe-area-inset-bottom))}}
+#cart,#help{left:calc(12px + env(safe-area-inset-left))}#seen{left:calc(14px + env(safe-area-inset-left))}#mini,#speed,#modes,#panel,#houses{right:calc(12px + env(safe-area-inset-right))}
+#caption,#toast,#prompt,#room,#hname{max-width:calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));white-space:normal;text-align:center}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}#speed .lbl{font-size:10px;font-weight:700;color:#666;text-transform:uppercase}
+@media (max-width:700px){#modes,#panel{left:calc(12px + env(safe-area-inset-left))}#hname{font-size:30px}#room{max-width:44%;font-size:13px}#speed button{width:34px;height:34px;font-size:20px}}
+#shop{position:fixed;inset:0;z-index:50;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f3f1ec;padding-bottom:env(safe-area-inset-bottom)}
+#shopCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#shopHead{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));background:rgba(243,241,236,.96);border-bottom:1px solid #ddd}
+#shopHead{flex-wrap:wrap}#shopCats{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}#shopHead #shopCats button{background:#e4e0d6;color:#1d1d1f;padding:6px 12px;border-radius:16px;white-space:nowrap;font-size:13px}#shopHead #shopCats button.on{background:#1d1d1f;color:#fff}
+#shopHead b{font-size:18px}#shopHead .sp{flex:1}#shopHead button{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:0;background:#1d1d1f;color:#fff}
+#shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:12px calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
+#shopGrid .tile{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px #0002;cursor:pointer}
+#shopGrid .view{aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#fff,#e4dfd4)}
+#shopGrid .lbl{padding:8px 10px 10px;font-size:13px;line-height:1.3}#shopGrid .price{font-weight:700;margin-top:4px}
+#panel{z-index:60}
+#expand{display:block;width:100%;margin-top:6px}#preview.full{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;border-radius:0;z-index:70}#unexpand{display:none;position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:71;padding:10px 16px;font-size:16px;font-weight:600}#panel.full #unexpand{display:block}#toast{z-index:61}
+#dpad{right:calc(12px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));padding:4px;display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:2px;touch-action:none;user-select:none;-webkit-user-select:none}#dpad button{width:34px;height:34px;padding:0;font-size:15px;line-height:1}@media (max-width:700px){#dpad{right:auto;left:calc(12px + env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom))}}
+#bStart{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;font:700 28px system-ui,sans-serif;padding:20px 48px;border:0;border-radius:44px;background:#e4572e;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:pointer}
+#rooms{position:absolute;top:92px;left:50%;transform:translateX(-50%);display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw;z-index:6;pointer-events:auto}#rooms button{border:0;border-radius:999px;padding:7px 12px;background:rgba(255,255,255,.92);font:600 13px system-ui,sans-serif;color:#222;box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}#rooms button.on{background:#222;color:#fff}
+body.loading>*:not(#c):not(#loader):not(#shop):not(script){visibility:hidden}body.loading #shopHead{display:none}body.loading .tile{pointer-events:none}#loader{position:fixed;top:0;left:0;right:0;z-index:60;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:rgba(255,255,255,.96);box-shadow:0 2px 10px rgba(0,0,0,.12);font:600 15px system-ui,sans-serif;color:#222;text-align:center;transition:opacity .5s;pointer-events:none}#ldBar{height:6px;border-radius:3px;background:#e6e1d8;overflow:hidden;margin:8px auto 0;max-width:420px}#ldBar i{display:block;height:100%;width:0;background:#e4572e;transition:width .3s}
+</style>
+<script type="importmap">{"imports": {"three": "./vendor/three.module.js", "./js/ad.js": "./js/ad.js?v=ac54e65", "./js/ad2.js": "./js/ad2.js?v=ac54e65", "./js/ad3.js": "./js/ad3.js?v=ac54e65", "./js/assets.js": "./js/assets.js?v=ac54e65", "./js/flora.js": "./js/flora.js?v=ac54e65", "./js/frame.js": "./js/frame.js?v=ac54e65", "./js/fx.js": "./js/fx.js?v=ac54e65", "./js/games.js": "./js/games.js?v=ac54e65", "./js/houses.js": "./js/houses.js?v=ac54e65", "./js/logger.js": "./js/logger.js?v=ac54e65", "./js/main.js": "./js/main.js?v=ac54e65", "./js/modelviews.js": "./js/modelviews.js?v=ac54e65", "./js/products.js": "./js/products.js?v=ac54e65", "./js/progress.js": "./js/progress.js?v=ac54e65", "./js/scanned.js": "./js/scanned.js?v=ac54e65", "./js/site.js": "./js/site.js?v=ac54e65", "./js/standup.js": "./js/standup.js?v=ac54e65", "./js/tour.js": "./js/tour.js?v=ac54e65", "./js/warm.js": "./js/warm.js?v=ac54e65", "./js/world.js": "./js/world.js?v=ac54e65"}}</script>
+<style>#cart,#add{display:none!important}</style>
+</head><body class="loading">
+<canvas id="c"></canvas><div id="loader"><span>Loading tour…</span><div id="ldBar"><i></i></div></div><div id="cross"></div><div id="joy"><i></i></div>
+<div id="cart" class="card"></div>
+<div id="room" class="card">Holly &amp; Pine · Christmas Shop</div>
+<div id="hname"></div>
+<div id="rooms"></div>
+<div id="speed" class="card"><div class="lbl">Zoom</div><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><div class="lbl" title="Walking speed (+/− keys)">Speed</div><button id="spUp" aria-label="Faster">+</button><div id="spVal">1×</div><button id="spDn" aria-label="Slower">−</button></div>
+<div id="prompt" class="card"></div>
+<button id="bSearch" class="card" aria-label="Search products"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><div id="mini" class="card"><canvas id="map" width="200" height="84"></canvas></div>
+<div id="panel" class="card"><canvas id="preview" width="272" height="150"></canvas><button id="expand">&#x2922; Expand</button><button id="unexpand">&#x2715; Close full screen</button><div id="info"></div>
+  <div class="row"><button class="primary" id="add">Add to Cart</button><button id="amz" style="display:none">Buy on Amazon</button><button id="amzView">View on Amazon</button><button id="close">Close</button></div><div id="amzLink" style="font-size:11px;color:#777;word-break:break-all;margin-top:6px"></div></div>
+<div id="toast" class="card"></div>
+<div id="shop"><canvas id="shopCanvas"></canvas><div id="shopHead"><b>All products</b><span class="muted" id="shopN"></span><span class="sp"></span><span class="muted" id="shopCart"></span><button id="shopClose">Close</button><input id="shopQ" type="search" placeholder="Search products" autocomplete="off" enterkeyhint="search" aria-label="Search products"><div id="shopCats"></div></div>
+<div id="shopGrid"></div><div id="shopNone" class="muted"></div><div class="muted" style="padding:18px 16px">Tap an item for price, reviews and Buy. <a href="gallery.html">See every 3D model</a></div></div>
+<div id="caption" class="card"></div>
+<div id="seen"></div><div id="help" class="card"><b>Walk:</b> WASD / arrows (Shift or +/− = speed), drag to look. <b>Shop:</b> click a glowing item. <b>Phone:</b> left thumb walks, right thumb looks, tap items. Tap anything to walk to it; white circles mark doors, rooms and houses.</div>
+<div id="houses" class="card"><div class="muted" style="padding:2px 4px">Go to the shop</div><div id="housesList"></div></div>
+<div id="dpad" class="card"><button data-k="ArrowUp" style="grid-area:1/2" aria-label="Forward">▲</button><button data-k="ArrowLeft" style="grid-area:2/1" aria-label="Turn left">◀</button><button id="dTap" style="grid-area:2/2" aria-label="Tap what you face">●</button><button data-k="ArrowRight" style="grid-area:2/3" aria-label="Turn right">▶</button><button data-k="ArrowDown" style="grid-area:3/2" aria-label="Back">▼</button></div>
+<button id="bStart">Start tour</button>
+<div id="modes" class="card"><button id="bHouses">Shop</button><button id="bShop">Products</button><button id="bTour">Full tour</button><button id="bSky">Day</button><button id="bWalk" class="on">Walk</button><button id="bAerial">Aerial</button></div>
+<script type="module" src="./js/main.js?v=ac54e65"></script>
+</body></html>

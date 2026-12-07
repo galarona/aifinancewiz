@@ -208,7 +208,7 @@ function drawTag(p) {
   g.font = '600 24px -apple-system,system-ui,sans-serif'; g.fillStyle = '#555'; g.fillText((p.stars ? '★ ' + p.stars : 'On Etsy') + '   tap to view', 250, 100); tagTex.needsUpdate = true;
 }
 let hovered = null;
-const xfx = XMAS && params.get('ad') !== '2' ? { snow: makeSnow(scene, 1800), sparkle: makeSparkle(scene) } : null;
+const xfx = XMAS && !['2', '3'].includes(params.get('ad')) ? { snow: makeSnow(scene, 1800), sparkle: makeSparkle(scene) } : null;
 function setGlow(item, on) {
   if (!item) return;
   item.traverse((o) => { if (o.isMesh && o.userData.e0) { o.material.emissive.setHex(on ? 0xff9900 : o.userData.e0.c); o.material.emissiveIntensity = on ? 0.45 : o.userData.e0.i; } });
@@ -656,5 +656,5 @@ if (CAPTURE) {
   if (params.has('tour')) startTour();
 }
 games = initGames({ player, setMode, houses, shoppables, scene, camera, canvas, toast, renderCart, openItemRef: () => openItem });
-if (params.has('ad')) modelsReady.then(() => import(params.get('ad') === '2' ? './ad2.js' : './ad.js')).then((m) => (m.startAd2 || m.startAd)({ player, houses, shoppables, scene, camera, setMode, params, setCam: (f) => { adCam = f; } })).then((tick) => { const t0 = tickModels; tickModels = (dt) => { t0(dt); tick(dt); }; }).catch((e) => console.error('ad mode', e));
+if (params.has('ad')) modelsReady.then(() => import({ 2: './ad2.js', 3: './ad3.js' }[params.get('ad')] || './ad.js')).then((m) => (m.startAd3 || m.startAd2 || m.startAd)({ player, houses, shoppables, scene, camera, setMode, params, setCam: (f) => { adCam = f; } })).then((tick) => { const t0 = tickModels; tickModels = (dt) => { t0(dt); tick(dt); }; }).catch((e) => console.error('ad mode', e));
 window.__debug = { player, setMode, houses, shoppables, openCard, FRONT_Z, world, scene, loadAll: () => Promise.all(lazy.splice(0).map((e) => e.load())) };
