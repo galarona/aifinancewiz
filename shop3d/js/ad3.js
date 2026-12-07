@@ -1,6 +1,6 @@
 // ?ad=3: TikTok-style looping "decorate my tree in 10 seconds" glow-up in front of the Christmas shop.
 // Ornaments fly onto a bare tree on the beat, garland wraps, gifts drop, lights go dark, then the star lands and everything lights up.
-// &dance adds a dancing person beside the tree; &dance=puppy a dancing puppy instead.
+// &dance adds a dancing person beside the tree; &dance=puppy a dancing puppy instead. &drone circles the camera at changing heights, up to overhead.
 import * as THREE from 'three';
 import { catalog, buildItem, money } from './products.js';
 import { dot, makeSnow, makeSparkle, makeBursts } from './fx.js';
@@ -114,7 +114,9 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
 
   // camera
   const look = V(0, 0, 0), cp = V(0, 0, 0), pose = (a, d, y, ly) => { d += dmode ? 1.3 : 0; cp.set(S.x + Math.sin(a) * d, y, S.z + Math.cos(a) * d); look.set(S.x - (dmode ? 0.4 : 0), ly, S.z + (dmode ? 0.4 : 0)); };
+  const drone = params.has('drone');
   const camAt = (b) => {
+    if (drone) { const k = b / LOOP, hk = 0.5 - 0.5 * Math.cos(k * Math.PI * 6); pose(k * Math.PI * 4 - 0.3, 4.6 - 4.2 * hk, 1.2 + 5.6 * hk, 1.25 - 0.3 * hk); return; }
     const s = (a, z) => ease(clamp((b - a) / (z - a), 0, 1));
     if (b < 20) pose(-0.32 + 0.5 * s(0, 20), 4.7 - 0.6 * s(0, 20), 1.55, 1.2);
     else if (b < DROP) pose(0.18, 4.1 - 0.9 * s(20, DROP), 1.55 - 0.2 * s(20, DROP), 1.2 + 0.5 * s(20, DROP));
