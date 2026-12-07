@@ -72,6 +72,13 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
   const gcol = []; lp.forEach((_, i) => gcol.push(...[[1, 0.8, 0.4], [1, 0.25, 0.25], [0.3, 1, 0.45], [0.4, 0.6, 1], [1, 0.5, 0.9]][i % 5]));
   const glow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(lp).setAttribute('color', new THREE.Float32BufferAttribute(gcol, 3)), new THREE.PointsMaterial({ map: dot(), size: 0.3, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   glow.visible = false; glow.frustumCulled = false; scene.add(glow);
+  // sparkling dust swirling around the tree (&drone, or &dust on its own)
+  const DN = params.has('drone') || params.has('dust') ? 1800 : 0, dA = new Float32Array(DN), dR = new Float32Array(DN), dY = new Float32Array(DN), dS = new Float32Array(DN), dP = new Float32Array(DN);
+  const dpos = new Float32Array(DN * 3), dcol = new Float32Array(DN * 3), dbase = new Float32Array(DN * 3);
+  for (let i = 0; i < DN; i++) { dA[i] = Math.random() * 6.283; dR[i] = 0.5 + Math.pow(Math.random(), 0.7) * 2.2; dY[i] = Math.random() * 3.6; dS[i] = 0.25 + Math.random() * 0.6; dP[i] = Math.random() * 6.283;
+    const c = [[1, 0.85, 0.45], [1, 0.95, 0.75], [1, 1, 1], [1, 0.7, 0.3]][i % 4]; dbase.set(c, i * 3); }
+  const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dpos, 3)).setAttribute('color', new THREE.BufferAttribute(dcol, 3)), new THREE.PointsMaterial({ map: dot(), size: 0.06, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  dust.frustumCulled = false; dust.renderOrder = 6; dust.visible = DN > 0; scene.add(dust);
   // garland: red bead spiral that wraps on
   const gp = []; for (let i = 0; i < 260; i++) { const k = i / 259, y = 0.4 + k * 1.75, r = 0.9 * (1 - (y - 0.25) / 1.95 * 0.85) * 1.07 + 0.03; gp.push([Math.sin(k * Math.PI * 9) * r, y, Math.cos(k * Math.PI * 9) * r]); }
   const gar = new THREE.InstancedMesh(new THREE.SphereGeometry(0.026, 8, 6), new THREE.MeshStandardMaterial({ color: 0xb3121c, roughness: 0.3 }), gp.length);
@@ -180,6 +187,11 @@ export async function startAd3({ player, houses, scene, camera, setMode, setCam,
         r.position.y = hop; dancer.model.rotation.z = Math.sin(ph) * 0.22; dancer.model.rotation.x = -0.15 * Math.abs(Math.sin(ph));
         const spin = (b % 8 > 6) ? ease((b % 8) - 6) * Math.PI * 2 : 0; r.rotation.y = 0.25 + spin + Math.sin(ph * 0.5) * 0.35;
         if (b >= DROP && b < 26) { r.position.y = Math.sin(clamp((b - DROP) / 2, 0, 1) * Math.PI) * 0.9; dancer.model.rotation.x = -clamp((b - DROP) / 2, 0, 1) * Math.PI * 2; } } }
+    if (DN) { const boost = b >= DROP ? 1.6 : 1;
+      for (let i = 0; i < DN; i++) { dA[i] += dt * dS[i] * boost / dR[i]; dY[i] += dt * 0.12 * boost; if (dY[i] > 3.6) dY[i] = 0; const j = i * 3, rr = dR[i] + Math.sin(T * 0.8 + dP[i]) * 0.12;
+        dpos[j] = S.x + Math.cos(dA[i]) * rr; dpos[j + 1] = dY[i] + Math.sin(T * 1.3 + dP[i]) * 0.08; dpos[j + 2] = S.z + Math.sin(dA[i]) * rr;
+        const tw = Math.max(0, Math.sin(T * (2 + dS[i] * 5) + dP[i])) ** 3 * boost; dcol[j] = dbase[j] * tw; dcol[j + 1] = dbase[j + 1] * tw; dcol[j + 2] = dbase[j + 2] * tw; }
+      dust.geometry.attributes.position.needsUpdate = dust.geometry.attributes.color.needsUpdate = true; }
     snow.tick(dt, cp, true); sparkle.tick(dt); fxb.tick(dt);
   };
 }
